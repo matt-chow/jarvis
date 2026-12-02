@@ -680,7 +680,8 @@ try {
     // The Unscheduled panel starts closed on narrow screens.
     const openInbox = async () => {
       await waitFor("calendar toolbar", () => page.evaluate(`!!document.querySelector('[aria-label="Calendar view"]')`));
-      await page.evaluate(`document.querySelector('aside[aria-label^="unscheduled"]') || [...document.querySelectorAll("button")].find((b) => /^unscheduled/i.test(b.innerText.trim()))?.click()`);
+      // Return a boolean: an open panel is a DOM node, which CDP can't return by value.
+      await page.evaluate(`!!document.querySelector('aside[aria-label^="unscheduled"]') || ([...document.querySelectorAll("button")].find((b) => /^unscheduled/i.test(b.innerText.trim()))?.click(), true)`);
     };
     await page.hash("/calendar?view=week");
     await page.reload();
@@ -712,15 +713,33 @@ try {
         if (!el) return false;
         el.scrollIntoView({ block: "center" });
         const r = el.getBoundingClientRect();
-        return { x: r.left + r.width / 2, y: r.top + Math.min(8, r.height / 2) };
+        const at = { x: r.left + r.width / 2, y: r.top + Math.min(8, r.height / 2) };
+        // Below 1024 px the Unscheduled panel is a sheet over the grid: close
+        // it rather than press on the panel (it covers later weekdays).
+        if (!el.contains(document.elementFromPoint(at.x, at.y))) {
+          document.querySelector('button[aria-label="Close panel"]')?.click();
+          return false;
+        }
+        return at;
       })()`)),
-    );
+    ).catch(async (e) => {
+      const seen = await page.evaluate(`(() => {
+        const el = document.querySelector('[role=button][aria-label^="Write the report"]');
+        if (!el) return "no session element";
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(8, r.height / 2));
+        return JSON.stringify({ rect: [r.left, r.top, r.width, r.height], hit: hit ? hit.tagName + " " + (hit.getAttribute("aria-label") ?? hit.className).slice(0, 80) : null, panels: document.querySelectorAll('button[aria-label="Close panel"]').length });
+      })()`);
+      throw new Error(`${e.message}: ${seen}`);
+    });
     const mouse = (type, y) => page.send("Input.dispatchMouseEvent", { type, x: box.x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
     await mouse("mousePressed", box.y);
     for (let i = 1; i <= 6; i++) await mouse("mouseMoved", box.y + i * 8);
     await mouse("mouseReleased", box.y + 48);
     const later = (t) => `${String(Number(t.slice(0, 2)) + 1).padStart(2, "0")}${t.slice(2)}`;
-    await waitFor("moved an hour later", async () => (await api("GET", "/api/v1/blocks")).blocks[0].start_time === later(placed.start_time));
+    await waitFor("moved an hour later", async () => (await api("GET", "/api/v1/blocks")).blocks[0].start_time === later(placed.start_time)).catch(async (e) => {
+      throw new Error(`${e.message}: placed ${JSON.stringify(placed)}, grabbed at ${JSON.stringify(box)}, now ${JSON.stringify((await api("GET", "/api/v1/blocks")).blocks)}`);
+    });
     await page.waitForText("Moved “Write the report”");
     await page.click("Undo");
     await waitFor("undone", async () => (await api("GET", "/api/v1/blocks")).blocks[0].start_time === placed.start_time);
@@ -1343,6 +1362,38 @@ ${today},Cafe,-4.00
     await page.waitForText("JARVIS uses its defaults again.");
     const reset = await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`);
     if (reset.jarvis !== undefined && reset.jarvis !== null) throw new Error(`reset: ${JSON.stringify(reset)}`);
+  });
+
+  await step("Partner invite (D-051): the owner makes a link in Settings, a second browser joins with its own passkey, the owner removes them", async () => {
+    await page.hash("/settings");
+    await page.click("Invite your partner");
+    await page.waitForText("Send this link to your partner");
+    const link = await page.evaluate(`[...document.querySelectorAll("code")].map((c) => c.innerText).find((t) => t.includes("/#/join?invite=")) ?? ""`);
+    if (!link.includes("invite=inv_")) throw new Error(`no invite link shown: ${link}`);
+    const second = await launch();
+    try {
+      await second.page.addVirtualAuthenticator();
+      await second.page.navigate(link);
+      await second.page.waitForText("Join as a partner");
+      await second.page.fill("your name", "Browser Partner");
+      await second.page.click("Create passkey and join");
+      await waitFor("partner signed in", async () => /Good (morning|afternoon|evening)/.test(await second.page.text()), 15_000);
+      await second.page.hash("/settings");
+      await second.page.waitForText("Browser Owner manages invites and members");
+      const tasks = await second.page.evaluate(`fetch("/api/v1/tasks").then((r) => r.json())`);
+      if ((tasks.tasks ?? tasks).length !== 0) throw new Error(`partner sees tasks: ${JSON.stringify(tasks).slice(0, 200)}`);
+    } finally {
+      await second.close();
+    }
+    // The owner sees the partner (the panel reloads when Settings mounts), then removes them.
+    await page.hash("/home");
+    await page.hash("/settings");
+    await page.waitForText("Browser Partner");
+    await page.click("Remove partner…");
+    await page.waitForText("Remove Browser Partner?");
+    await page.click("Remove partner");
+    await page.waitForText("Browser Partner was removed");
+    await page.waitForText("Invite your partner");
   });
 
   // Design review (D-050): key screens on a phone, a tablet, and a desktop, in

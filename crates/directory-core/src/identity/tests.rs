@@ -399,3 +399,229 @@ fn resolve_session_reports_the_unrefreshed_expiry_within_a_day() {
     assert_eq!(info.expires_at, T0 + SESSION_TTL_MS);
     assert!(!info.remember);
 }
+
+// ---- Households and partner invites (D-051 slice 1b) ----
+
+fn principal_of(f: &Fixture, at: i64, issued: &IssuedSession) -> Principal {
+    block_on(f.at(at).authenticate_session(&issued.token))
+        .unwrap()
+        .expect("signed in")
+}
+
+/// Begin and finish a join with `key`, returning the result of finish.
+fn join(
+    f: &Fixture,
+    at: i64,
+    secret: &str,
+    key: &SoftKey,
+    remember: bool,
+) -> Result<IssuedSession, IdentityError> {
+    let svc = f.at(at);
+    let opts = block_on(svc.begin_join(secret, Some("Sam")))?;
+    let mut input = registration_input(key, &opts);
+    input.remember = remember;
+    block_on(svc.finish_join(&input))
+}
+
+#[test]
+fn owner_invites_partner_who_joins_once_with_their_own_passkey() {
+    let f = Fixture::new();
+    let owner = f.setup_owner(&SoftKey::new(1));
+    let op = principal_of(&f, T0, &owner);
+    let (info, secret) = block_on(f.at(T0).create_invite(&op)).unwrap();
+    assert!(secret.starts_with(INVITE_PREFIX));
+    assert_eq!(info.status, InviteStatus::Active);
+    assert_eq!(info.expires_at, T0 + INVITE_TTL_MS);
+
+    // Only the hash is stored.
+    let stored = f.repo.invites.borrow()[0].clone();
+    assert_eq!(stored.token_hash, sha256_hex(secret.as_bytes()));
+    assert!(!format!("{stored:?}").contains(&secret));
+
+    let partner = join(&f, T0 + 1000, &secret, &SoftKey::new(2), true).unwrap();
+    assert_eq!(partner.user.display_name, "Sam");
+    assert_eq!(
+        partner.expires_at,
+        T0 + 1000 + REMEMBER_TTL_MS,
+        "remember honoured"
+    );
+    let pp = principal_of(&f, T0 + 1000, &partner);
+    assert_ne!(pp.user_id, op.user_id);
+
+    let members = block_on(f.at(T0).list_members(&pp)).unwrap();
+    assert_eq!(members.len(), 2);
+    assert_eq!(members[0].role, MemberRole::Owner);
+    assert!(!members[0].you);
+    assert_eq!(members[1].role, MemberRole::Partner);
+    assert!(members[1].you);
+
+    // The partner signs in later with their own passkey.
+    let svc = f.at(T0 + 2000);
+    let opts = block_on(svc.begin_login()).unwrap();
+    let again =
+        block_on(svc.finish_login(&assertion_input(&SoftKey::new(2), &opts, None))).unwrap();
+    assert_eq!(again.user.id, pp.user_id);
+
+    // The link works once, and the list shows it used.
+    assert_eq!(
+        join(&f, T0 + 3000, &secret, &SoftKey::new(3), false).unwrap_err(),
+        IdentityError::InviteInvalid
+    );
+    let list = block_on(f.at(T0 + 3000).list_invites(&op)).unwrap();
+    assert_eq!(list[0].status, InviteStatus::Used);
+}
+
+#[test]
+fn invites_expire_and_can_be_revoked_or_replaced() {
+    let f = Fixture::new();
+    let owner = f.setup_owner(&SoftKey::new(1));
+    let op = principal_of(&f, T0, &owner);
+
+    let (_, expired) = block_on(f.at(T0).create_invite(&op)).unwrap();
+    assert_eq!(
+        join(&f, T0 + INVITE_TTL_MS, &expired, &SoftKey::new(2), false).unwrap_err(),
+        IdentityError::InviteInvalid
+    );
+
+    // A new invite replaces the unused one.
+    let (first, first_secret) = block_on(f.at(T0).create_invite(&op)).unwrap();
+    let (second, second_secret) = block_on(f.at(T0 + 1).create_invite(&op)).unwrap();
+    let list = block_on(f.at(T0 + 2).list_invites(&op)).unwrap();
+    assert_eq!(list[0].id, second.id);
+    assert_eq!(
+        list.iter().find(|i| i.id == first.id).unwrap().status,
+        InviteStatus::Revoked
+    );
+    assert_eq!(
+        join(&f, T0 + 2, &first_secret, &SoftKey::new(2), false).unwrap_err(),
+        IdentityError::InviteInvalid
+    );
+
+    // Revoking stops it; revoking again finds nothing.
+    block_on(f.at(T0 + 3).revoke_invite(&op, &second.id)).unwrap();
+    assert_eq!(
+        join(&f, T0 + 4, &second_secret, &SoftKey::new(2), false).unwrap_err(),
+        IdentityError::InviteInvalid
+    );
+    assert_eq!(
+        block_on(f.at(T0 + 5).revoke_invite(&op, &second.id)).unwrap_err(),
+        IdentityError::NotFound
+    );
+
+    // Garbage and unknown secrets give the same answer.
+    for bad in ["", "nope", "inv_unknown"] {
+        assert_eq!(
+            block_on(f.at(T0).begin_join(bad, None)).unwrap_err(),
+            IdentityError::InviteInvalid
+        );
+    }
+
+    // An invite that expires between begin and finish is refused at finish.
+    let (_, late) = block_on(f.at(T0).create_invite(&op)).unwrap();
+    let opts = block_on(f.at(T0 + INVITE_TTL_MS - 1000).begin_join(&late, None)).unwrap();
+    let input = registration_input(&SoftKey::new(2), &opts);
+    assert_eq!(
+        block_on(f.at(T0 + INVITE_TTL_MS).finish_join(&input)).unwrap_err(),
+        IdentityError::InviteInvalid
+    );
+    assert_eq!(f.repo.users.borrow().len(), 1, "nothing written");
+}
+
+#[test]
+fn a_second_partner_is_refused() {
+    let f = Fixture::new();
+    let owner = f.setup_owner(&SoftKey::new(1));
+    let op = principal_of(&f, T0, &owner);
+    let (_, secret) = block_on(f.at(T0).create_invite(&op)).unwrap();
+
+    // Two people open the same link; the first to finish wins.
+    let svc = f.at(T0 + 1);
+    let a = block_on(svc.begin_join(&secret, Some("A"))).unwrap();
+    let b = block_on(svc.begin_join(&secret, Some("B"))).unwrap();
+    block_on(svc.finish_join(&registration_input(&SoftKey::new(2), &a))).unwrap();
+    assert_eq!(
+        block_on(svc.finish_join(&registration_input(&SoftKey::new(3), &b))).unwrap_err(),
+        IdentityError::InviteInvalid
+    );
+    assert_eq!(f.repo.members.borrow().len(), 2);
+
+    // With a partner, no new invite can be made.
+    assert_eq!(
+        block_on(f.at(T0 + 2).create_invite(&op)).unwrap_err(),
+        IdentityError::PartnerExists
+    );
+}
+
+#[test]
+fn only_the_owner_manages_invites_and_members() {
+    let f = Fixture::new();
+    let owner = f.setup_owner(&SoftKey::new(1));
+    let op = principal_of(&f, T0, &owner);
+    let (invite, secret) = block_on(f.at(T0).create_invite(&op)).unwrap();
+    let partner = join(&f, T0 + 1, &secret, &SoftKey::new(2), false).unwrap();
+    let pp = principal_of(&f, T0 + 1, &partner);
+    let svc = f.at(T0 + 2);
+    assert_eq!(
+        block_on(svc.create_invite(&pp)).unwrap_err(),
+        IdentityError::OwnerOnly
+    );
+    assert_eq!(
+        block_on(svc.list_invites(&pp)).unwrap_err(),
+        IdentityError::OwnerOnly
+    );
+    assert_eq!(
+        block_on(svc.revoke_invite(&pp, &invite.id)).unwrap_err(),
+        IdentityError::OwnerOnly
+    );
+    assert_eq!(
+        block_on(svc.remove_member(&pp, &op.user_id)).unwrap_err(),
+        IdentityError::OwnerOnly
+    );
+    // The owner can't remove themselves, or someone who isn't the partner.
+    assert_eq!(
+        block_on(svc.remove_member(&op, &op.user_id)).unwrap_err(),
+        IdentityError::InvalidInput("member")
+    );
+    assert_eq!(
+        block_on(svc.remove_member(&op, "someone")).unwrap_err(),
+        IdentityError::NotFound
+    );
+}
+
+#[test]
+fn removing_the_partner_revokes_access_but_keeps_their_account_row() {
+    let f = Fixture::new();
+    let owner = f.setup_owner(&SoftKey::new(1));
+    let op = principal_of(&f, T0, &owner);
+    let (_, secret) = block_on(f.at(T0).create_invite(&op)).unwrap();
+    let partner = join(&f, T0 + 1, &secret, &SoftKey::new(2), false).unwrap();
+    let pp = principal_of(&f, T0 + 1, &partner);
+    let (_, token) = block_on(
+        f.at(T0 + 1)
+            .create_api_token(&pp, Some("Phone"), TokenScope::Full),
+    )
+    .unwrap();
+
+    block_on(f.at(T0 + 2).remove_member(&op, &pp.user_id)).unwrap();
+    let svc = f.at(T0 + 3);
+    assert_eq!(
+        block_on(svc.authenticate_session(&partner.token)).unwrap(),
+        None
+    );
+    assert_eq!(block_on(svc.authenticate_api_token(&token)).unwrap(), None);
+    let opts = block_on(svc.begin_login()).unwrap();
+    assert_eq!(
+        block_on(svc.finish_login(&assertion_input(&SoftKey::new(2), &opts, None))).unwrap_err(),
+        IdentityError::UnknownCredential
+    );
+    assert!(
+        f.repo.users.borrow().iter().any(|u| u.id == pp.user_id),
+        "user row kept"
+    );
+    assert_eq!(block_on(svc.list_members(&op)).unwrap().len(), 1);
+    // The owner still works and can invite someone again.
+    assert!(block_on(svc.authenticate_session(&owner.token))
+        .unwrap()
+        .is_some());
+    block_on(svc.create_invite(&op)).unwrap();
+}

@@ -67,6 +67,11 @@ new backend, such as SQLite on a desktop client, implements the core traits.
 - **Fail closed:** if `DIRECTORY_RP_ID`/`DIRECTORY_ORIGINS` are missing, every
   auth flow returns `503 auth_not_configured`. A missing or weak setup token
   disables setup.
+- **Household (D-051):** one per deployment, created with the owner
+  (`households`, `household_members` with role `owner` or `partner`, at most
+  one of each). The owner invites a partner with a single-use link
+  (`household_invites`, secret hashed, 7-day expiry); the partner registers
+  their own passkey through a `join` challenge. See docs/SECURITY.md.
 - **Authorization:** every private handler resolves a `Principal` via
   `http::auth::authenticate`. Data is scoped by `principal.user_id`, and R2 keys
   are physically prefixed `u/<user_id>/`.
@@ -86,6 +91,12 @@ new backend, such as SQLite on a desktop client, implements the core traits.
 | DELETE | `/api/v1/auth/passkeys/{id}` | session only | `409 last_passkey` for the final one |
 | GET / POST | `/api/v1/auth/tokens` | session only | List / create device token (secret returned once). Create takes `{ name, scope? }`; `scope` is `full` (default) or `jarvis` (only `/jarvis/ask`, D-042). |
 | DELETE | `/api/v1/auth/tokens/{id}` | session only | Revoke |
+| GET / POST | `/api/v1/auth/invites` | session only, owner | List the household's invites (`{ id, created_at, expires_at, status }`, never the secret) / create one → `201 { invite, secret }` (secret shown once; replaces an unused invite; `409 partner_exists`; partner → `403 owner_only`). D-051. |
+| DELETE | `/api/v1/auth/invites/{id}` | session only, owner | Revoke an unused invite |
+| POST | `/api/v1/auth/join/options` | — (rate limited) | `{ invite, displayName? }` → creation options. Any unusable invite → `410 invite_invalid`. |
+| POST | `/api/v1/auth/join/verify` | — (rate limited) | Registration (plus optional `remember`) → `201` + session cookie. Claims the invite atomically. |
+| GET | `/api/v1/auth/members` | session only | `{ members: [{ id, display_name, role, joined_at, you }] }`, owner first |
+| DELETE | `/api/v1/auth/members/{id}` | session only, owner | Remove the partner: their passkeys, sessions, and tokens are deleted; their data stays |
 | POST | `/api/v1/jarvis/ask` | session, token, or JARVIS-only token | Apple Shortcuts (D-042, docs/JARVIS_SHORTCUTS.md). `{ text, today?, confirm? }` → `{ speech, status, needs_confirmation, plan_id? }`. Same approval as `plan`; a `confirm` answer runs or cancels the plan once. Understanding errors are 200 with `speech`. |
 | POST | `/api/v1/jarvis/plan` | session or token | `{ input, today }` → plan with typed actions. Read-only plans come back `executed`; writes are `pending` (10-minute expiry). Errors: `400 not_understood { message, examples }`, `422 unresolved`. |
 | POST | `/api/v1/jarvis/chat` | session only | JARVIS 2.0 conversation (D-048). `{ text, today, time?, conversation_id?, screen?, skip?, undo? }` → `{ conversation_id, status, say, plan?, choices?, via, ai, examples? }`. Parser first, then the optional free model with bounded read-only lookups; changes come back as `pending` plans. |

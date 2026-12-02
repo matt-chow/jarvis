@@ -17,7 +17,8 @@ Rust API backed by D1 (structured data) and a private R2 bucket (files).
 | Assistant | **JARVIS** (typed and spoken commands; changes need confirmation) · **Ask** (JARVIS 2.0 conversation: natural language with an optional free model, multi-step plans you preview, edit, and confirm, undo, and screen context; the iPhone Home Screen app's default start page; [JARVIS_ASK](docs/JARVIS_ASK.md), DECISIONS D-048) · **Automations** |
 | Everywhere | **Home** dashboard with widgets · **Search** · quick task capture · **Settings** (passkeys, device tokens, export and restore, diagnostics) |
 
-Sign-in is by passkey. All data lives in your own Cloudflare account on the
+Sign-in is by passkey. The owner can invite one partner from Settings with a
+single-use link; the partner gets their own account and passkey (D-051). All data lives in your own Cloudflare account on the
 free tier, and edits made offline queue and sync when the connection returns.
 
 ## Repository layout

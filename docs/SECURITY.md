@@ -1,6 +1,7 @@
 # Security
 
-How Directory protects a single owner's personal data, what is checked
+How Directory protects its members' personal data (an owner and, since
+D-051, at most one partner), what is checked
 automatically, and what is still open. Changing anything here needs owner
 approval (AGENTS.md).
 
@@ -9,10 +10,23 @@ approval (AGENTS.md).
 - **One owner per deployment.** Setup is open only until the first passkey
   is registered, and needs `DIRECTORY_SETUP_TOKEN`. After that it answers
   `409 setup_unavailable`.
+- **At most one partner** (D-051, owner-approved 2026-12-02). Only the owner,
+  from an interactive session, can create an invite. Its secret (`inv_…`,
+  256 random bits) is shown once; only its SHA-256 hash is stored. One invite
+  is active at a time (a new one revokes the old), and it expires after 7
+  days. Joining registers the partner's own passkey through a `join`
+  challenge bound to the invite; the claim, the new user, their membership,
+  and the passkey are one D1 transaction, so a link works once and a second
+  partner is refused (`UNIQUE (household_id, role)` backs this up). Every
+  unusable invite answers the same `410 invite_invalid`. Join is rate limited
+  like setup. Removing the partner deletes their passkeys, sessions, and
+  device tokens; their user row and data stay, private to them. Each member
+  still sees only their own data: every query is scoped by
+  `principal.user_id` (sharing is a later slice).
 - **Every personal-data route resolves a `Principal`** (`http::auth::principal`).
   Core services scope every query by `principal.user_id`. Public routes are
-  only health, the sign-in and setup ceremony, the session probe, and
-  sign-out.
+  only health, the sign-in, setup, and join ceremonies, the session probe,
+  and sign-out.
 - **Passkeys only** (WebAuthn, ES256/RS256, user verification required). No
   passwords exist to phish or reuse.
 - **Sessions:** a random token whose SHA-256 hash is stored. The cookie is

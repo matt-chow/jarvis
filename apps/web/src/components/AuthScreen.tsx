@@ -143,7 +143,7 @@ export function AuthScreen({ setupRequired, unavailable, onSignedIn, onRetry }: 
 }
 
 /** "Remember me" (D-051): a year from last use instead of 30 days. */
-function RememberMe({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+export function RememberMe({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex min-h-10 items-start gap-2 text-sm">
       <input

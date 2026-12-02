@@ -79,6 +79,9 @@ pub fn identity_error(e: IdentityError) -> Result<Response> {
         IdentityError::UnknownCredential => error(401, "authentication_failed"),
         IdentityError::LastPasskey => error(409, "last_passkey"),
         IdentityError::NotFound => error(404, "not_found"),
+        IdentityError::OwnerOnly => error(403, "owner_only"),
+        IdentityError::PartnerExists => error(409, "partner_exists"),
+        IdentityError::InviteInvalid => error(410, "invite_invalid"),
         IdentityError::Backend(detail) => {
             worker::console_error!("identity backend error: {detail}");
             error(502, "backend_unavailable")
@@ -451,6 +454,113 @@ pub async fn delete_token(req: Request, ctx: RouteContext<()>) -> Result<Respons
     let id = ctx.param("id").cloned().unwrap_or_default();
     match identity.service().delete_api_token(&p, &id).await {
         Ok(()) => no_content(),
+        Err(e) => identity_error(e),
+    }
+}
+
+// ---- Households and partner invites (D-051 slice 1b) ----
+
+/// Owner only, interactive session only. The secret is in the response once.
+pub async fn create_invite(req: Request, ctx: RouteContext<()>) -> Result<Response> {
+    let identity = Identity::from_env(&ctx.env)?;
+    let p = principal!(req, identity);
+    if let Some(resp) = require_session(&p) {
+        return resp;
+    }
+    match identity.service().create_invite(&p).await {
+        Ok((invite, secret)) => json(
+            201,
+            &serde_json::json!({ "invite": invite, "secret": secret }),
+        ),
+        Err(e) => identity_error(e),
+    }
+}
+
+pub async fn list_invites(req: Request, ctx: RouteContext<()>) -> Result<Response> {
+    let identity = Identity::from_env(&ctx.env)?;
+    let p = principal!(req, identity);
+    if let Some(resp) = require_session(&p) {
+        return resp;
+    }
+    match identity.service().list_invites(&p).await {
+        Ok(list) => json(200, &serde_json::json!({ "invites": list })),
+        Err(e) => identity_error(e),
+    }
+}
+
+pub async fn revoke_invite(req: Request, ctx: RouteContext<()>) -> Result<Response> {
+    let identity = Identity::from_env(&ctx.env)?;
+    let p = principal!(req, identity);
+    if let Some(resp) = require_session(&p) {
+        return resp;
+    }
+    let id = ctx.param("id").cloned().unwrap_or_default();
+    match identity.service().revoke_invite(&p, &id).await {
+        Ok(()) => no_content(),
+        Err(e) => identity_error(e),
+    }
+}
+
+pub async fn list_members(req: Request, ctx: RouteContext<()>) -> Result<Response> {
+    let identity = Identity::from_env(&ctx.env)?;
+    let p = principal!(req, identity);
+    if let Some(resp) = require_session(&p) {
+        return resp;
+    }
+    match identity.service().list_members(&p).await {
+        Ok(list) => json(200, &serde_json::json!({ "members": list })),
+        Err(e) => identity_error(e),
+    }
+}
+
+pub async fn remove_member(req: Request, ctx: RouteContext<()>) -> Result<Response> {
+    let identity = Identity::from_env(&ctx.env)?;
+    let p = principal!(req, identity);
+    if let Some(resp) = require_session(&p) {
+        return resp;
+    }
+    let id = ctx.param("id").cloned().unwrap_or_default();
+    match identity.service().remove_member(&p, &id).await {
+        Ok(()) => no_content(),
+        Err(e) => identity_error(e),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JoinRequest {
+    invite: String,
+    #[serde(default)]
+    display_name: Option<String>,
+}
+
+/// Unauthenticated, rate limited like setup.
+pub async fn join_options(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
+    throttled!(req, ctx);
+    let body: JoinRequest = try_or_respond!(read_json(&mut req).await?);
+    let identity = Identity::from_env(&ctx.env)?;
+    match identity
+        .service()
+        .begin_join(&body.invite, body.display_name.as_deref())
+        .await
+    {
+        Ok(opts) => json(200, &opts),
+        Err(e) => identity_error(e),
+    }
+}
+
+pub async fn join_verify(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
+    throttled!(req, ctx);
+    let input: RegistrationInput = try_or_respond!(read_json(&mut req).await?);
+    let identity = Identity::from_env(&ctx.env)?;
+    match identity.service().finish_join(&input).await {
+        Ok(issued) => {
+            let body = UserBody {
+                id: issued.user.id.clone(),
+                display_name: issued.user.display_name.clone(),
+            };
+            with_session(json(201, &body)?, &issued, identity.now)
+        }
         Err(e) => identity_error(e),
     }
 }

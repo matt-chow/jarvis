@@ -86,8 +86,8 @@ function routeTable() {
   const src = readFileSync(new URL("../crates/directory-worker/src/lib.rs", import.meta.url), "utf8");
   return [...src.matchAll(/\.(get|post|put|patch|delete)_async\("([^"]+)"/g)].map((m) => [m[1].toUpperCase(), m[2]]);
 }
-/** Public by design: health, the sign-in/setup ceremony, the session probe, and sign-out. */
-const isPublicRoute = (path) => /^\/api\/v1\/(health|auth\/(session|login\/|setup\/|logout))/.test(path);
+/** Public by design: health, the sign-in/setup/join ceremonies, the session probe, and sign-out. */
+const isPublicRoute = (path) => /^\/api\/v1\/(health|auth\/(session|login\/|setup\/|join\/|logout))/.test(path);
 const fillRoute = (path) => path.replace(/:date/g, "2026-01-01").replace(/:kind/g, "notes").replace(/:[a-z_]+/g, "0".repeat(32));
 const bodyFor = (method) => (method === "GET" || method === "DELETE" ? undefined : {});
 
@@ -1404,6 +1404,49 @@ async function local() {
       const opts3 = await api.req("POST", "/api/v1/auth/login/options", { body: {} });
       const noUv = await api.req("POST", "/api/v1/auth/login/verify", { body: key.assert(opts3.json, { flags: 0x01 }), cookie: false });
       expect(noUv.status === 401, `no UV → ${noUv.status}`);
+    });
+
+    await check("partner invite (D-051): owner invites, partner joins once with their own passkey, sees none of the owner's data, removal ends access", async () => {
+      const partner = new Client(baseUrl, origin);
+      const partnerKey = new SoftAuthenticator({ rpId, origin });
+      const ownerTask = await api.req("POST", "/api/v1/tasks", { body: { title: "Owner-only smoke task" } });
+      expect(ownerTask.status === 201, `owner task ${ownerTask.status}`);
+
+      const members0 = await api.req("GET", "/api/v1/auth/members");
+      expect(members0.status === 200 && members0.json.members.length === 1 && members0.json.members[0].role === "owner", JSON.stringify(members0.json));
+      const made = await api.req("POST", "/api/v1/auth/invites", { body: {} });
+      expect(made.status === 201 && made.json.secret.startsWith("inv_") && made.json.invite.status === "active", `${made.status} ${made.text}`);
+      expect(!JSON.stringify((await api.req("GET", "/api/v1/auth/invites")).json).includes(made.json.secret), "secret not listed");
+      // Device tokens can't manage invites.
+      const tokenTry = await api.req("POST", "/api/v1/auth/invites", { body: {}, cookie: false, headers: { Authorization: `Bearer ${deviceSecret}` } });
+      expect(tokenTry.status === 403 && tokenTry.json.error === "session_required", `token → ${tokenTry.status}`);
+
+      const bad = await partner.req("POST", "/api/v1/auth/join/options", { body: { invite: "inv_nope", displayName: "Sam" } });
+      expect(bad.status === 410 && bad.json.error === "invite_invalid", `bad invite → ${bad.status}`);
+      const opts = await partner.req("POST", "/api/v1/auth/join/options", { body: { invite: made.json.secret, displayName: "Smoke Partner" } });
+      expect(opts.status === 200, `join options ${opts.status} ${opts.text}`);
+      const joined = await partner.req("POST", "/api/v1/auth/join/verify", { body: { ...partnerKey.register(opts.json, "Partner key"), remember: true } });
+      expect(joined.status === 201 && partner.cookie && partner.cookie !== api.cookie, `join ${joined.status} ${joined.text}`);
+      const ps = await partner.req("GET", "/api/v1/auth/session");
+      expect(ps.json.authenticated && ps.json.user.displayName === "Smoke Partner", JSON.stringify(ps.json));
+
+      const theirTasks = await partner.req("GET", "/api/v1/tasks");
+      expect(theirTasks.status === 200 && !theirTasks.text.includes("Owner-only smoke task"), "partner can't see the owner's tasks");
+      expect((await partner.req("POST", "/api/v1/auth/invites", { body: {} })).json.error === "owner_only", "partner can't invite");
+
+      const reuse = await new Client(baseUrl, origin).req("POST", "/api/v1/auth/join/options", { body: { invite: made.json.secret } });
+      expect(reuse.status === 410, `reused invite → ${reuse.status}`);
+      const again = await api.req("POST", "/api/v1/auth/invites", { body: {} });
+      expect(again.status === 409 && again.json.error === "partner_exists", `second invite → ${again.status}`);
+
+      const members = await api.req("GET", "/api/v1/auth/members");
+      const p = members.json.members.find((m) => m.role === "partner");
+      expect(members.json.members.length === 2 && p && !p.you, JSON.stringify(members.json));
+      expect((await api.req("DELETE", `/api/v1/auth/members/${p.id}`)).status === 204, "remove partner");
+      expect((await partner.req("GET", "/api/v1/tasks")).status === 401, "removed partner → 401");
+      const after = await api.req("GET", "/api/v1/auth/members");
+      expect(after.json.members.length === 1, "one member left");
+      await api.req("DELETE", `/api/v1/tasks/${ownerTask.json.id}`);
     });
 
     await check("passkeys: list, add a second, cannot delete the last", async () => {

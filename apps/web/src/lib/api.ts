@@ -71,6 +71,25 @@ export interface DeviceToken {
   last_used_at: number | null;
 }
 
+/** A household member (D-051). `you` marks the caller. */
+export interface Member {
+  id: string;
+  display_name: string;
+  role: "owner" | "partner";
+  joined_at: number;
+  you: boolean;
+}
+
+export type InviteStatus = "active" | "used" | "revoked" | "expired";
+
+/** A partner invite as listed to the owner; never carries the secret. */
+export interface InviteInfo {
+  id: string;
+  created_at: number;
+  expires_at: number;
+  status: InviteStatus;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -156,6 +175,18 @@ export class Api {
   createToken = (name: string, scope: TokenScope = "full") =>
     this.call<{ token: DeviceToken; secret: string }>("POST", "/api/v1/auth/tokens", { name, scope });
   deleteToken = (id: string) => this.call<void>("DELETE", `/api/v1/auth/tokens/${encodeURIComponent(id)}`);
+
+  // ---- Household (D-051) ----
+  members = async () => (await this.call<{ members: Member[] }>("GET", "/api/v1/auth/members")).members;
+  removeMember = (id: string) => this.call<void>("DELETE", `/api/v1/auth/members/${encodeURIComponent(id)}`);
+  invites = async () => (await this.call<{ invites: InviteInfo[] }>("GET", "/api/v1/auth/invites")).invites;
+  /** Owner only. The secret comes back once. */
+  createInvite = () => this.call<{ invite: InviteInfo; secret: string }>("POST", "/api/v1/auth/invites", {});
+  revokeInvite = (id: string) => this.call<void>("DELETE", `/api/v1/auth/invites/${encodeURIComponent(id)}`);
+  joinOptions = (invite: string, displayName: string) =>
+    this.call<CreationOptionsJson>("POST", "/api/v1/auth/join/options", { invite, displayName });
+  joinVerify = (reg: RegistrationJson, remember = false) =>
+    this.call<SessionUser>("POST", "/api/v1/auth/join/verify", { ...reg, remember });
 
   // ---- Links ----
   links = async (e: EntityRef) =>

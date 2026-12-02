@@ -3,7 +3,8 @@
 use super::{changes, err, int, opt_int, opt_text, stmt, text};
 use directory_core::encoding::{b64url_decode, b64url_encode};
 use directory_core::identity::{
-    ApiToken, Challenge, ChallengePurpose, IdentityRepository, Passkey, Session, TokenScope, User,
+    household_id_for, ApiToken, Challenge, ChallengePurpose, HouseholdRepository,
+    IdentityRepository, Invite, MemberRole, Membership, Passkey, Session, TokenScope, User,
 };
 use serde::Deserialize;
 use worker::D1Database;
@@ -72,6 +73,7 @@ struct ChallengeRow {
     purpose: String,
     user_id: Option<String>,
     display_name: Option<String>,
+    invite_id: Option<String>,
     expires_at: f64,
 }
 
@@ -87,6 +89,11 @@ impl TryFrom<ChallengeRow> for Challenge {
             "login" => ChallengePurpose::Login,
             "add_passkey" => ChallengePurpose::AddPasskey {
                 user_id: r.user_id.ok_or_else(missing)?,
+            },
+            "join" => ChallengePurpose::Join {
+                user_id: r.user_id.ok_or_else(missing)?,
+                display_name: r.display_name.ok_or_else(missing)?,
+                invite_id: r.invite_id.ok_or_else(missing)?,
             },
             _ => return Err(missing()),
         };
@@ -175,6 +182,7 @@ impl IdentityRepository for D1IdentityRepository {
     async fn create_owner(&self, user: &User, passkey: &Passkey) -> Result<bool, String> {
         // One transaction: the user insert is skipped if any owner exists, and the
         // passkey insert only succeeds if that user row was just created.
+        let household = household_id_for(&user.id);
         let results = self
             .db
             .batch(vec![
@@ -197,6 +205,21 @@ impl IdentityRepository for D1IdentityRepository {
                         text(&passkey.name),
                         int(passkey.created_at),
                     ],
+                )?,
+                // The owner's household (D-051), only alongside a new owner row.
+                stmt(
+                    &self.db,
+                    "INSERT INTO households (id, created_at)
+                     SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM users WHERE id = ?3)
+                       AND NOT EXISTS (SELECT 1 FROM household_members WHERE user_id = ?3)",
+                    &[text(&household), int(user.created_at), text(&user.id)],
+                )?,
+                stmt(
+                    &self.db,
+                    "INSERT INTO household_members (user_id, household_id, role, joined_at)
+                     SELECT ?1, ?2, 'owner', ?3 WHERE EXISTS (SELECT 1 FROM households WHERE id = ?2)
+                       AND NOT EXISTS (SELECT 1 FROM household_members WHERE user_id = ?1)",
+                    &[text(&user.id), text(&household), int(user.created_at)],
                 )?,
             ])
             .await
@@ -275,29 +298,45 @@ impl IdentityRepository for D1IdentityRepository {
     }
 
     async fn save_challenge(&self, c: &Challenge, now: i64) -> Result<(), String> {
-        let (purpose, user_id, display_name) = match &c.purpose {
+        let (purpose, user_id, display_name, invite_id) = match &c.purpose {
             ChallengePurpose::Setup {
                 user_id,
                 display_name,
-            } => ("setup", Some(user_id.as_str()), Some(display_name.as_str())),
-            ChallengePurpose::Login => ("login", None, None),
+            } => (
+                "setup",
+                Some(user_id.as_str()),
+                Some(display_name.as_str()),
+                None,
+            ),
+            ChallengePurpose::Login => ("login", None, None, None),
             ChallengePurpose::AddPasskey { user_id } => {
-                ("add_passkey", Some(user_id.as_str()), None)
+                ("add_passkey", Some(user_id.as_str()), None, None)
             }
+            ChallengePurpose::Join {
+                user_id,
+                display_name,
+                invite_id,
+            } => (
+                "join",
+                Some(user_id.as_str()),
+                Some(display_name.as_str()),
+                Some(invite_id.as_str()),
+            ),
         };
         self.db
             .batch(vec![
                 stmt(&self.db, "DELETE FROM auth_challenges WHERE expires_at <= ?1", &[int(now)])?,
                 stmt(
                     &self.db,
-                    "INSERT INTO auth_challenges (id, challenge, purpose, user_id, display_name, expires_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                    "INSERT INTO auth_challenges (id, challenge, purpose, user_id, display_name, invite_id, expires_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                     &[
                         text(&c.id),
                         text(&b64url_encode(&c.challenge)),
                         text(purpose),
                         opt_text(user_id),
                         opt_text(display_name),
+                        opt_text(invite_id),
                         int(c.expires_at),
                     ],
                 )?,
@@ -311,7 +350,7 @@ impl IdentityRepository for D1IdentityRepository {
         stmt(
             &self.db,
             "DELETE FROM auth_challenges WHERE id = ?1
-             RETURNING id, challenge, purpose, user_id, display_name, expires_at",
+             RETURNING id, challenge, purpose, user_id, display_name, invite_id, expires_at",
             &[text(id)],
         )?
         .first::<ChallengeRow>(None)
@@ -436,5 +475,267 @@ impl IdentityRepository for D1IdentityRepository {
         .await
         .map_err(err)?;
         Ok(changes(&r) > 0)
+    }
+}
+
+#[derive(Deserialize)]
+struct MemberRow {
+    user_id: String,
+    household_id: String,
+    role: String,
+    joined_at: f64,
+    display_name: String,
+    created_at: f64,
+}
+
+#[derive(Deserialize)]
+struct MembershipRow {
+    user_id: String,
+    household_id: String,
+    role: String,
+    joined_at: f64,
+}
+
+fn membership(
+    user_id: String,
+    household_id: String,
+    role: &str,
+    joined_at: f64,
+) -> Result<Membership, String> {
+    Ok(Membership {
+        household_id,
+        user_id,
+        role: MemberRole::parse(role).ok_or("corrupt member role")?,
+        joined_at: joined_at as i64,
+    })
+}
+
+#[derive(Deserialize)]
+struct InviteRow {
+    id: String,
+    household_id: String,
+    token_hash: String,
+    created_by: String,
+    created_at: f64,
+    expires_at: f64,
+    used_at: Option<f64>,
+    used_by: Option<String>,
+    revoked_at: Option<f64>,
+}
+
+impl From<InviteRow> for Invite {
+    fn from(r: InviteRow) -> Self {
+        Self {
+            id: r.id,
+            household_id: r.household_id,
+            token_hash: r.token_hash,
+            created_by: r.created_by,
+            created_at: r.created_at as i64,
+            expires_at: r.expires_at as i64,
+            used_at: r.used_at.map(|t| t as i64),
+            used_by: r.used_by,
+            revoked_at: r.revoked_at.map(|t| t as i64),
+        }
+    }
+}
+
+const INVITE_COLUMNS: &str =
+    "id, household_id, token_hash, created_by, created_at, expires_at, used_at, used_by, revoked_at";
+
+impl HouseholdRepository for D1IdentityRepository {
+    async fn membership(&self, user_id: &str) -> Result<Option<Membership>, String> {
+        stmt(
+            &self.db,
+            "SELECT user_id, household_id, role, joined_at FROM household_members WHERE user_id = ?1",
+            &[text(user_id)],
+        )?
+        .first::<MembershipRow>(None)
+        .await
+        .map_err(err)?
+        .map(|r| membership(r.user_id, r.household_id, &r.role, r.joined_at))
+        .transpose()
+    }
+
+    async fn list_members(&self, household_id: &str) -> Result<Vec<(Membership, User)>, String> {
+        let rows = stmt(
+            &self.db,
+            "SELECT m.user_id, m.household_id, m.role, m.joined_at, u.display_name, u.created_at
+               FROM household_members m JOIN users u ON u.id = m.user_id
+              WHERE m.household_id = ?1
+              ORDER BY m.role = 'partner', m.joined_at",
+            &[text(household_id)],
+        )?
+        .all()
+        .await
+        .map_err(err)?
+        .results::<MemberRow>()
+        .map_err(err)?;
+        rows.into_iter()
+            .map(|r| {
+                let user = User {
+                    id: r.user_id.clone(),
+                    display_name: r.display_name,
+                    created_at: r.created_at as i64,
+                };
+                Ok((
+                    membership(r.user_id, r.household_id, &r.role, r.joined_at)?,
+                    user,
+                ))
+            })
+            .collect()
+    }
+
+    async fn create_invite(&self, i: &Invite) -> Result<(), String> {
+        self.db
+            .batch(vec![
+                stmt(
+                    &self.db,
+                    "UPDATE household_invites SET revoked_at = ?2
+                      WHERE household_id = ?1 AND used_at IS NULL AND revoked_at IS NULL",
+                    &[text(&i.household_id), int(i.created_at)],
+                )?,
+                stmt(
+                    &self.db,
+                    "INSERT INTO household_invites (id, household_id, token_hash, created_by, created_at, expires_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                    &[
+                        text(&i.id),
+                        text(&i.household_id),
+                        text(&i.token_hash),
+                        text(&i.created_by),
+                        int(i.created_at),
+                        int(i.expires_at),
+                    ],
+                )?,
+            ])
+            .await
+            .map_err(err)?;
+        Ok(())
+    }
+
+    async fn list_invites(&self, household_id: &str) -> Result<Vec<Invite>, String> {
+        let rows = stmt(
+            &self.db,
+            &format!(
+                "SELECT {INVITE_COLUMNS} FROM household_invites WHERE household_id = ?1
+                 ORDER BY created_at DESC LIMIT 20"
+            ),
+            &[text(household_id)],
+        )?
+        .all()
+        .await
+        .map_err(err)?
+        .results::<InviteRow>()
+        .map_err(err)?;
+        Ok(rows.into_iter().map(Invite::from).collect())
+    }
+
+    async fn find_invite(&self, token_hash: &str) -> Result<Option<Invite>, String> {
+        Ok(stmt(
+            &self.db,
+            &format!("SELECT {INVITE_COLUMNS} FROM household_invites WHERE token_hash = ?1"),
+            &[text(token_hash)],
+        )?
+        .first::<InviteRow>(None)
+        .await
+        .map_err(err)?
+        .map(Invite::from))
+    }
+
+    async fn revoke_invite(&self, household_id: &str, id: &str, at: i64) -> Result<bool, String> {
+        let result = stmt(
+            &self.db,
+            "UPDATE household_invites SET revoked_at = ?3
+              WHERE household_id = ?1 AND id = ?2 AND used_at IS NULL AND revoked_at IS NULL",
+            &[text(household_id), text(id), int(at)],
+        )?
+        .run()
+        .await
+        .map_err(err)?;
+        Ok(changes(&result) == 1)
+    }
+
+    async fn join_household(
+        &self,
+        invite_id: &str,
+        user: &User,
+        passkey: &Passkey,
+        now: i64,
+    ) -> Result<bool, String> {
+        // One transaction. The claim succeeds only for a live invite in a
+        // household without a partner; every later insert requires that
+        // claim (used_by = this new user), so a lost race writes nothing.
+        let claimed = "EXISTS (SELECT 1 FROM household_invites WHERE id = ?1 AND used_by = ?2)";
+        let results = self
+            .db
+            .batch(vec![
+                stmt(
+                    &self.db,
+                    "UPDATE household_invites SET used_at = ?3, used_by = ?2
+                      WHERE id = ?1 AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?3
+                        AND NOT EXISTS (SELECT 1 FROM household_members m
+                                         WHERE m.household_id = household_invites.household_id
+                                           AND m.role = 'partner')",
+                    &[text(invite_id), text(&user.id), int(now)],
+                )?,
+                stmt(
+                    &self.db,
+                    &format!(
+                        "INSERT INTO users (id, display_name, created_at)
+                         SELECT ?2, ?3, ?4 WHERE {claimed}"
+                    ),
+                    &[text(invite_id), text(&user.id), text(&user.display_name), int(user.created_at)],
+                )?,
+                stmt(
+                    &self.db,
+                    "INSERT INTO household_members (user_id, household_id, role, joined_at)
+                     SELECT ?2, household_id, 'partner', ?3 FROM household_invites
+                      WHERE id = ?1 AND used_by = ?2",
+                    &[text(invite_id), text(&user.id), int(now)],
+                )?,
+                stmt(
+                    &self.db,
+                    &format!(
+                        "INSERT INTO passkeys (id, user_id, public_key, algorithm, sign_count, name, created_at)
+                         SELECT ?3, ?2, ?4, ?5, ?6, ?7, ?8 WHERE {claimed}"
+                    ),
+                    &[
+                        text(invite_id),
+                        text(&user.id),
+                        text(&passkey.id),
+                        text(&b64url_encode(&passkey.public_key)),
+                        int(passkey.algorithm),
+                        int(passkey.sign_count.into()),
+                        text(&passkey.name),
+                        int(passkey.created_at),
+                    ],
+                )?,
+            ])
+            .await
+            .map_err(err)?;
+        Ok(results.first().is_some_and(|r| changes(r) == 1))
+    }
+
+    async fn remove_partner(&self, household_id: &str, user_id: &str) -> Result<bool, String> {
+        // Credentials first, each guarded by the partner membership, which is
+        // deleted last. The user row and their data stay.
+        let guard = "EXISTS (SELECT 1 FROM household_members
+                              WHERE user_id = ?1 AND household_id = ?2 AND role = 'partner')";
+        let args = [text(user_id), text(household_id)];
+        let results = self
+            .db
+            .batch(vec![
+                stmt(&self.db, &format!("DELETE FROM passkeys WHERE user_id = ?1 AND {guard}"), &args)?,
+                stmt(&self.db, &format!("DELETE FROM sessions WHERE user_id = ?1 AND {guard}"), &args)?,
+                stmt(&self.db, &format!("DELETE FROM api_tokens WHERE user_id = ?1 AND {guard}"), &args)?,
+                stmt(
+                    &self.db,
+                    "DELETE FROM household_members WHERE user_id = ?1 AND household_id = ?2 AND role = 'partner'",
+                    &args,
+                )?,
+            ])
+            .await
+            .map_err(err)?;
+        Ok(results.last().is_some_and(|r| changes(r) == 1))
     }
 }

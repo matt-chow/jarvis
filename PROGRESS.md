@@ -133,10 +133,11 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 ### Next task
 00000. **Refocus (D-051, 2026-12-02):** a shared home for two partners with
    Claude or ChatGPT as the assistant over MCP. Milestone M6 in
-   docs/ROADMAP.md. Slice 1a (remember me, migration 0029) is done; the
-   partner invite (1b) is next. Known issue: the browser e2e Planner step
-   fails on 2026-12-02 on the base commit too (CDP "Object reference chain
-   is too long"); not caused by D-051, still to investigate.
+   docs/ROADMAP.md. Slices 1a (remember me, migration 0029) and 1b (partner
+   invite, migration 0030) are done; sharing (slice 2: Private/Shared per
+   item, default and lock) is next. Staging now needs migrations 0025–0030.
+   Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
+   e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).
 0000. **Personal home redesign (D-050) is committed and pushed, not
    deployed** (slices 0–7). It adds migration 0028 (Budget, schema v28),
    which needs 0025–0027 first (item 000). Owner: look through the review

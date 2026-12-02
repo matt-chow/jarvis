@@ -87,7 +87,7 @@ part of every slice, not deferred to the end.
 | Slice | Status |
 | --- | --- |
 | Remember me (one year, sliding; migration 0029) | ✅ done |
-| Members: partner invite | planned |
+| Members: partner invite, members list, remove partner (migration 0030) | ✅ done |
 | Sharing: Private/Shared per item, default and lock per person | planned |
 | Coordination: both calendars, free time, assignment, shared-change alerts | planned |
 | Chat between partners (polling, push, offline queue) | planned |

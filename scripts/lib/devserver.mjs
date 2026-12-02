@@ -25,7 +25,14 @@ function wrangler(args) {
 function killTree(child) {
   if (child.exitCode !== null) return;
   if (IS_WIN) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-  else process.kill(-child.pid, "SIGTERM");
+  else {
+    try {
+      process.kill(-child.pid, "SIGTERM");
+    } catch (e) {
+      // Already gone (stopped twice, e.g. by the offline step and then at exit).
+      if (e.code !== "ESRCH") throw e;
+    }
+  }
 }
 
 /**

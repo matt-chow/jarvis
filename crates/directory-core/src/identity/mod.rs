@@ -6,7 +6,10 @@
 //! - Browsers hold an opaque session token in an HttpOnly cookie; native
 //!   clients use revocable `dir_…` bearer tokens. Only SHA-256 hashes are stored.
 
+pub mod household;
 pub mod webauthn;
+
+pub use household::*;
 
 use crate::encoding::{b64url_decode, b64url_encode, constant_time_eq, sha256_hex};
 use serde::{Deserialize, Serialize};
@@ -55,6 +58,12 @@ pub enum ChallengePurpose {
     Login,
     AddPasskey {
         user_id: String,
+    },
+    /// A partner joining through an invite (D-051).
+    Join {
+        user_id: String,
+        display_name: String,
+        invite_id: String,
     },
 }
 
@@ -122,7 +131,8 @@ impl TokenScope {
 pub trait IdentityRepository {
     async fn owner_exists(&self) -> Result<bool, String>;
     async fn get_user(&self, id: &str) -> Result<Option<User>, String>;
-    /// Insert owner and first passkey atomically; `false` if an owner already exists.
+    /// Insert owner, first passkey, and the owner's household (D-051)
+    /// atomically; `false` if an owner already exists.
     async fn create_owner(&self, user: &User, passkey: &Passkey) -> Result<bool, String>;
     async fn add_passkey(&self, passkey: &Passkey) -> Result<(), String>;
     async fn find_passkey(&self, id: &str) -> Result<Option<Passkey>, String>;
@@ -161,6 +171,12 @@ pub enum IdentityError {
     UnknownCredential,
     LastPasskey,
     NotFound,
+    /// Only the household owner may do this (D-051).
+    OwnerOnly,
+    /// The household already has a partner.
+    PartnerExists,
+    /// The invite is unknown, used, revoked, or expired (never says which).
+    InviteInvalid,
     Backend(String),
 }
 

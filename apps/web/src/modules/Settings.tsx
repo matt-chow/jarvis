@@ -3,6 +3,7 @@ import type { ModuleProps } from "../App";
 import { deviceLabel } from "../components/AuthScreen";
 import { JarvisSettings } from "../components/JarvisSettings";
 import { NotificationSettings } from "../components/NotificationSettings";
+import { PartnerPanel } from "../components/PartnerPanel";
 import { Button, Panel } from "../components/ui";
 import { reportIfUnauthorized } from "../hooks/useSession";
 import { localDb } from "../lib/db";
@@ -190,6 +191,10 @@ export function Settings({ online, session }: ModuleProps) {
           </p>
         )}
       </Panel>
+
+      <div className="lg:col-span-2">
+        <PartnerPanel online={online} />
+      </div>
 
       <Panel
         title={`passkeys${passkeys ? ` · ${passkeys.length}` : ""}`}

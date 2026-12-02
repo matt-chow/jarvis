@@ -52,6 +52,13 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         .get_async("/api/v1/auth/tokens", auth::list_tokens)
         .post_async("/api/v1/auth/tokens", auth::create_token)
         .delete_async("/api/v1/auth/tokens/:id", auth::delete_token)
+        .get_async("/api/v1/auth/invites", auth::list_invites)
+        .post_async("/api/v1/auth/invites", auth::create_invite)
+        .delete_async("/api/v1/auth/invites/:id", auth::revoke_invite)
+        .post_async("/api/v1/auth/join/options", auth::join_options)
+        .post_async("/api/v1/auth/join/verify", auth::join_verify)
+        .get_async("/api/v1/auth/members", auth::list_members)
+        .delete_async("/api/v1/auth/members/:id", auth::remove_member)
         // JARVIS
         .post_async("/api/v1/jarvis/ask", jarvis::ask)
         .post_async("/api/v1/jarvis/chat", jarvis::chat)

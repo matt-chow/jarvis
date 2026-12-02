@@ -70,6 +70,8 @@ function useLocal<T>(key: string, initial: T): [T, (v: T) => void] {
 }
 
 const isPhone = () => typeof matchMedia === "function" && matchMedia("(max-width: 767px)").matches;
+/** Below `lg` the side panel is a sheet over the grid, so it must close (phones and tablets). */
+const panelOverlays = () => typeof matchMedia === "function" && matchMedia("(max-width: 1023px)").matches;
 
 function useNow(zone: string) {
   const [now, setNow] = useState(() => wallClock(Date.now(), zone));
@@ -95,7 +97,7 @@ export function Calendar({ online }: ModuleProps) {
   const [device, setDevice] = useDevice();
   const split = device.splitCalendar;
   // In the split view the tasks pane stands in for the unscheduled panel.
-  const [panel, setPanel] = useState<Panel | undefined>(isPhone() || readDevice().splitCalendar ? undefined : { kind: "inbox" });
+  const [panel, setPanel] = useState<Panel | undefined>(panelOverlays() || readDevice().splitCalendar ? undefined : { kind: "inbox" });
   const [placing, setPlacing] = useState<Task>();
   const [sort, setSort] = useState<InboxSort>("due");
   const [inboxProject, setInboxProject] = useState("");
@@ -148,7 +150,7 @@ export function Calendar({ online }: ModuleProps) {
     setAnchor(d);
     setView("day");
   };
-  const close = () => setPanel(isPhone() || split ? undefined : { kind: "inbox" });
+  const close = () => setPanel(panelOverlays() || split ? undefined : { kind: "inbox" });
   const toggleSplit = () => {
     setDevice({ splitCalendar: !split });
     if (!split) setPanel(panel?.kind === "inbox" ? undefined : panel);
@@ -176,7 +178,7 @@ export function Calendar({ online }: ModuleProps) {
     else {
       setPlacing(t);
       if (view === "month") setView("week");
-      if (isPhone()) setPanel(undefined);
+      if (panelOverlays()) setPanel(undefined);
     }
   };
 
@@ -356,7 +358,7 @@ export function Calendar({ online }: ModuleProps) {
           >
             + New
           </Button>
-          <Button className="min-h-9 px-3" aria-pressed={panel?.kind === "inbox"} onClick={() => setPanel(panel?.kind === "inbox" && isPhone() ? undefined : { kind: "inbox" })}>
+          <Button className="min-h-9 px-3" aria-pressed={panel?.kind === "inbox"} onClick={() => setPanel(panel?.kind === "inbox" && panelOverlays() ? undefined : { kind: "inbox" })}>
             Unscheduled · {inbox.length}
           </Button>
           <span className="hidden lg:contents">
@@ -541,7 +543,7 @@ export function Calendar({ online }: ModuleProps) {
                   ✕
                 </button>
               )}
-              {panel?.kind === "inbox" && isPhone() && (
+              {panel?.kind === "inbox" && panelOverlays() && (
                 <button type="button" onClick={() => setPanel(undefined)} aria-label="Close panel" className="grid size-9 place-items-center rounded-full text-muted hover:bg-sunken">
                   ✕
                 </button>

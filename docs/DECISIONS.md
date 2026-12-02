@@ -1282,3 +1282,32 @@ UI removed. 7. Long-distance extras.
   expiry.
 - The checkbox is on by default, with a note to leave it off on shared
   devices.
+
+### Slice 1b: Partner invite (done)
+
+- Migration 0030 (schema v30): `households`, `household_members`
+  (`UNIQUE (household_id, role)`: one owner, at most one partner), and
+  `household_invites`. The existing owner is backfilled into a household
+  `home-<owner id>`; new owners get one in the same transaction as setup.
+  `auth_challenges` is rebuilt (its rows live five minutes) to allow the
+  `join` purpose and an `invite_id`.
+- Core `identity::household`: create, list, and revoke invites (owner only),
+  begin and finish join, list members, remove the partner. Typed errors
+  `OwnerOnly` (403), `PartnerExists` (409), `InviteInvalid` (410, the same for
+  unknown, used, revoked, and expired so a link can't be probed).
+- A new invite revokes the unused one, so a lost link is fixed by making
+  another. The join claim, user, membership, and passkey are one D1 batch;
+  every insert requires the claim, so a lost race writes nothing.
+- Removing the partner keeps their user row and data (private to them) and
+  deletes their passkeys, sessions, and device tokens. The owner can invite
+  again afterwards.
+- Web: Settings › Partner (invite, copy the link once, cancel, members,
+  remove with a confirm) and the `#/join?invite=…` screen (name, passkey,
+  Keep me signed in). A browser that is already signed in is told to use
+  another browser.
+- Found while testing: on tablets (768–1023 px) Calendar's Unscheduled sheet
+  covered the grid with no way to close it, and opened on load. It now
+  starts closed below 1024 px and has a close button there. The browser
+  e2e had two test bugs (returning a DOM node through CDP; a teardown that
+  stopped the dev server twice), both fixed; the Planner step had failed
+  because of the tablet sheet on later weekdays.

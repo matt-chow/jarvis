@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from "react";
 import { AuthScreen } from "./components/AuthScreen";
+import { JoinScreen } from "./components/JoinScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon } from "./components/icons";
 import { installGlobalErrorReporting } from "./hooks/reportError";
@@ -15,6 +16,7 @@ import { useSync } from "./hooks/useSync";
 import { useServiceWorker, type SwState } from "./hooks/useServiceWorker";
 import { useDevice } from "./lib/device";
 import { noteRoute } from "./lib/focus";
+import { inviteFromHash, isJoinRoute } from "./lib/household";
 import { MODULES, SIDEBAR_GROUPS, TABS, moduleFromHash, sidebarModules, type ModuleId } from "./lib/modules";
 import { ariaKeys, isTyping, keyLabel, matchShortcut, shortcutById } from "./lib/shortcuts";
 import { Home } from "./modules/Home";
@@ -90,6 +92,13 @@ export function App() {
   const sync = useSync(online);
   const [device, setDevice] = useDevice();
   const [help, setHelp] = useState(false);
+  // `#/join?invite=…` (D-051): the partner join screen, before or instead of sign-in.
+  const [joinHash, setJoinHash] = useState(() => (isJoinRoute(location.hash) ? location.hash : undefined));
+  useEffect(() => {
+    const onHash = () => setJoinHash(isJoinRoute(location.hash) ? location.hash : undefined);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const main = useRef<HTMLElement>(null);
   const activeRef = useRef(active);
   activeRef.current = active;
@@ -146,6 +155,23 @@ export function App() {
   }, []);
 
   const status = session.status;
+  if (joinHash && status.kind !== "loading" && status.kind !== "unavailable") {
+    const leave = () => {
+      setJoinHash(undefined);
+      location.hash = "/home";
+    };
+    return (
+      <JoinScreen
+        invite={inviteFromHash(joinHash)}
+        signedInAs={status.kind === "signed-in" ? status.user.displayName : undefined}
+        onJoined={(user) => {
+          session.signedIn(user);
+          leave();
+        }}
+        onLeave={leave}
+      />
+    );
+  }
   if (status.kind === "loading") {
     return (
       <div className="flex h-full items-center justify-center">
