@@ -131,6 +131,9 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 - Whether to delete the retired OneDrive copy of the repo (D-040).
 
 ### Next task
+00000. **Refocus (D-051, 2026-12-02):** a shared home for two partners with
+   Claude or ChatGPT as the assistant over MCP. Milestone M6 in
+   docs/ROADMAP.md; slice 1 (partner invite, remember me) is next.
 0000. **Personal home redesign (D-050) is committed and pushed, not
    deployed** (slices 0–7). It adds migration 0028 (Budget, schema v28),
    which needs 0025–0027 first (item 000). Owner: look through the review

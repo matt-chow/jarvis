@@ -1202,3 +1202,71 @@ DESIGN.md.
   pass. Layouts and behaviour are unchanged, so no new aesthetic is invented
   (D-013 still applies to screens without a design).
 - Library and its reader were excluded, as the brief asked.
+## D-051 — Refocus: a shared home for a couple, with Claude or ChatGPT as the assistant
+**Status:** accepted (owner, 2026-12-02). Supersedes D-001's "one owner per
+deployment" assumption in docs/SECURITY.md once slice 1 lands, and replaces
+JARVIS as the assistant (D-042, D-043, D-048). The owner approved the
+auth and security changes below; each slice still records its details here.
+
+### Goal
+
+Directory becomes a planning home for two partners, including long distance,
+that Claude or ChatGPT can use as a personal assistant through an MCP
+connector, using the partners' own subscriptions.
+
+### People and sign-in
+
+- **Two members per deployment** (the owner and one partner). Each has their
+  own passkeys. The partner joins through a single-use invite link that the
+  owner creates in Settings (short expiry, hashed at rest, revocable). The
+  setup token stays the first-run path only.
+- **Remember me** on sign-in: the session lasts one year from last use
+  (sliding), instead of 30 days sliding with a 90-day cap. Without it the
+  current policy applies. Every session stays revocable in Settings. An
+  installed iPhone app and Safari keep separate cookies, so each signs in
+  once.
+
+### Sharing
+
+- **Private or Shared on every item**, chosen per item with a toggle. Shared
+  items are visible to the partner in full; a private calendar item shows to
+  the partner only as busy time.
+- **Default for new items**, per person, in Settings: Private or Shared.
+  An optional **lock** makes every new item use the default and hides the
+  per-item toggle until unlocked. The lock never changes existing items.
+- Records keep their `owner_id`; access becomes "mine, or shared with my
+  household". Every query is still scoped through the `Principal`.
+
+### Coordination and long distance
+
+Both calendars side by side, free time for both, tasks assigned to either
+partner, notifications on shared changes, a home time zone per person shown
+together, visits with countdowns, and a "both awake" call finder.
+
+### Chat between partners
+
+A built-in conversation with item links, push notifications, and offline
+queueing. To stay on the free tier it polls while open; real-time delivery
+is a later option.
+
+### Assistant
+
+- **MCP server** on the Worker (`/mcp`), with OAuth sign-in per partner and
+  read-only or read-and-write scopes. Tools cover the agenda, free time,
+  search, and creating or changing items. Writes keep JARVIS's rules: typed,
+  revalidated, logged, and undoable.
+- **Claude** (custom connectors: Free with one connector, Pro, Max; mobile
+  included) and **ChatGPT** (custom connectors; plan support to be verified
+  before it is documented as working).
+- **No AI inside Directory.** Consumer subscriptions can't be used from a
+  third-party app, so the Ask button hands off to the Claude or ChatGPT app
+  with the connector attached. An in-app API-key mode was offered and
+  declined (paid service).
+- **JARVIS:** the console and the OpenRouter model are removed from the UI.
+  Its plan, validation, and undo code is reused by the MCP write tools.
+
+### Order
+
+1. Members and sign-in (invite, remember me). 2. Sharing. 3. Coordination.
+4. Chat. 5. MCP read tools. 6. MCP write tools and the Ask hand-off, JARVIS
+UI removed. 7. Long-distance extras.

@@ -12,6 +12,7 @@ part of every slice, not deferred to the end.
 | M3 Knowledge & Offline Beta | Wiki, library, files, search, sync (P3) | 🟡 core slices done; reader awaits a dependency decision |
 | M4 Personal OS | Habits, calendar, automations, music, dashboards (P4) | 🟡 in progress |
 | M5 1.0 | Production hardening (P5) | planned |
+| **M6 Together** | Two partners, sharing, chat, Claude/ChatGPT connector (D-051) | 🟡 planned |
 
 ## M1 Private Alpha: P1 functional core
 
@@ -80,6 +81,18 @@ part of every slice, not deferred to the end.
 | Automations: event-driven rules running pre-approved JARVIS commands (D-024) | ✅ done; time-based triggers **need owner approval** (unattended runs via Cron are a security-policy change) |
 | Music: audio from Files, playlists, app-wide player with seeking, offline saved tracks | ✅ done (uses the existing per-owner storage quota) |
 | Customizable dashboard (widgets, layout saved to the account) | ✅ done |
+
+## M6 Together (D-051)
+
+| Slice | Status |
+| --- | --- |
+| Members: partner invite, remember me (one year, sliding) | planned |
+| Sharing: Private/Shared per item, default and lock per person | planned |
+| Coordination: both calendars, free time, assignment, shared-change alerts | planned |
+| Chat between partners (polling, push, offline queue) | planned |
+| MCP server: OAuth per partner, read tools | planned |
+| MCP write tools with undo; Ask hands off to Claude/ChatGPT; JARVIS UI removed | planned |
+| Long distance: home time zones, visits, "both awake" finder | planned |
 
 ## M5 1.0 (P5)
 
