@@ -17,7 +17,11 @@ approval (AGENTS.md).
   passwords exist to phish or reuse.
 - **Sessions:** a random token whose SHA-256 hash is stored. The cookie is
   `__Host-dir_session` (HttpOnly, Secure, SameSite=Strict, Path=/). It slides
-  to 30 days, with a hard 90-day maximum. Sign-out revokes it server-side.
+  to 30 days, with a hard 90-day maximum. With "Remember me" (D-051,
+  owner-approved 2026-12-02) it slides to one year from last use with no
+  hard maximum; the session check re-sends the cookie so the browser's
+  expiry matches. Sign-out revokes it server-side. Leave Remember me off on
+  shared devices.
 - **CSRF:** on top of SameSite=Strict, cookie-authenticated writes must send
   an `Origin` in `DIRECTORY_ORIGINS`, or get `403 origin_not_allowed`.
 - **Device tokens** (`dir_…` bearer) are for native clients and scripts.

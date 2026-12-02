@@ -141,9 +141,12 @@ export class Api {
   session = () => this.call<SessionState>("GET", "/api/v1/auth/session");
   setupOptions = (setupToken: string, displayName: string) =>
     this.call<CreationOptionsJson>("POST", "/api/v1/auth/setup/options", { setupToken, displayName });
-  setupVerify = (reg: RegistrationJson) => this.call<SessionUser>("POST", "/api/v1/auth/setup/verify", reg);
+  /** `remember` keeps this device signed in for a year from last use (D-051). */
+  setupVerify = (reg: RegistrationJson, remember = false) =>
+    this.call<SessionUser>("POST", "/api/v1/auth/setup/verify", { ...reg, remember });
   loginOptions = () => this.call<RequestOptionsJson>("POST", "/api/v1/auth/login/options", {});
-  loginVerify = (a: AssertionJson) => this.call<SessionUser>("POST", "/api/v1/auth/login/verify", a);
+  loginVerify = (a: AssertionJson, remember = false) =>
+    this.call<SessionUser>("POST", "/api/v1/auth/login/verify", { ...a, remember });
   logout = () => this.call<void>("POST", "/api/v1/auth/logout");
   passkeys = async () => (await this.call<{ passkeys: PasskeyInfo[] }>("GET", "/api/v1/auth/passkeys")).passkeys;
   addPasskeyOptions = () => this.call<CreationOptionsJson>("POST", "/api/v1/auth/passkeys/options", {});

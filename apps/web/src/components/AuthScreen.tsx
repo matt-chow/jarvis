@@ -38,6 +38,7 @@ export function AuthScreen({ setupRequired, unavailable, onSignedIn, onRetry }: 
   const [error, setError] = useState<string>();
   const [setupToken, setSetupToken] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [remember, setRemember] = useState(true);
   const supported = passkeysSupported();
 
   async function run(fn: () => Promise<SessionUser>) {
@@ -57,7 +58,7 @@ export function AuthScreen({ setupRequired, unavailable, onSignedIn, onRetry }: 
       const opts = await api.loginOptions();
       const cred = (await navigator.credentials.get(assertionRequest(opts))) as PublicKeyCredential | null;
       if (!cred) throw new Error("No passkey was selected.");
-      return api.loginVerify(encodeAssertion(opts.challengeId, cred));
+      return api.loginVerify(encodeAssertion(opts.challengeId, cred), remember);
     });
 
   const setup = (e: FormEvent) => {
@@ -66,7 +67,7 @@ export function AuthScreen({ setupRequired, unavailable, onSignedIn, onRetry }: 
       const opts = await api.setupOptions(setupToken.trim(), displayName.trim());
       const cred = (await navigator.credentials.create(creationRequest(opts))) as PublicKeyCredential | null;
       if (!cred) throw new Error("No passkey was created.");
-      return api.setupVerify(encodeRegistration(opts.challengeId, cred, deviceLabel()));
+      return api.setupVerify(encodeRegistration(opts.challengeId, cred, deviceLabel()), remember);
     });
   };
 
@@ -109,6 +110,7 @@ export function AuthScreen({ setupRequired, unavailable, onSignedIn, onRetry }: 
                   className="min-h-10 rounded-sm border border-line bg-sunken/40 px-3 font-mono text-sm focus:border-accent"
                 />
               </label>
+              <RememberMe checked={remember} onChange={setRemember} />
               <Button type="submit" variant="primary" disabled={busy || !supported || !setupToken.trim()}>
                 {busy ? "Waiting for passkey…" : "Create passkey"}
               </Button>
@@ -117,6 +119,9 @@ export function AuthScreen({ setupRequired, unavailable, onSignedIn, onRetry }: 
         ) : (
           <Panel title="sign in">
             <p className="text-sm text-muted">Use the passkey you registered for Directory.</p>
+            <div className="mt-3">
+              <RememberMe checked={remember} onChange={setRemember} />
+            </div>
             <Button className="mt-4 w-full" variant="primary" onClick={() => void signIn()} disabled={busy || !supported}>
               {busy ? "Waiting for passkey…" : "Sign in with passkey"}
             </Button>
@@ -134,6 +139,26 @@ export function AuthScreen({ setupRequired, unavailable, onSignedIn, onRetry }: 
         )}
       </div>
     </div>
+  );
+}
+
+/** "Remember me" (D-051): a year from last use instead of 30 days. */
+function RememberMe({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex min-h-10 items-start gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-1 h-4 w-4 accent-[var(--accent)]"
+      />
+      <span>
+        Keep me signed in on this device
+        <span className="block text-xs text-muted">
+          For a year from when you last use it. Leave this off on a shared device.
+        </span>
+      </span>
+    </label>
   );
 }
 

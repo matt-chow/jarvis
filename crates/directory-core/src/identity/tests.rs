@@ -28,6 +28,7 @@ fn registration_for(key: &SoftKey, challenge_id: &str, challenge_b64: &str) -> R
         public_key: b64url_encode(&reg.public_key),
         algorithm: reg.algorithm,
         name: Some("Laptop".into()),
+        remember: false,
     }
 }
 
@@ -45,6 +46,7 @@ fn assertion_input(
         authenticator_data: b64url_encode(&a.authenticator_data),
         signature: b64url_encode(&a.signature),
         user_handle: user_handle.map(|h| b64url_encode(h.as_bytes())),
+        remember: false,
     }
 }
 
@@ -346,4 +348,54 @@ fn bearer_parsing() {
     assert_eq!(bearer_token(Some("Basic abc")), None);
     assert_eq!(bearer_token(Some("Bearer ")), None);
     assert_eq!(bearer_token(None), None);
+}
+
+#[test]
+fn remembered_sessions_slide_for_a_year_without_a_cap() {
+    let f = Fixture::new();
+    let key = SoftKey::new(1);
+    let first = f.setup_owner(&key);
+    assert!(
+        !f.repo.sessions.borrow()[0].remember,
+        "setup defaults to not remembered"
+    );
+
+    // Sign in again with "Remember me".
+    let svc = f.at(T0);
+    let opts = block_on(svc.begin_login()).unwrap();
+    let mut input = assertion_input(&key, &opts, None);
+    input.remember = true;
+    let issued = block_on(svc.finish_login(&input)).unwrap();
+    assert_eq!(issued.expires_at, T0 + REMEMBER_TTL_MS);
+    block_on(svc.logout(&first.token)).unwrap();
+
+    // Used every 200 days for two years: well past the 90-day cap, still valid,
+    // and each use pushes the expiry a year out.
+    let mut t = T0;
+    for _ in 0..4 {
+        t += 200 * DAY_MS;
+        let info = block_on(f.at(t).resolve_session(&issued.token))
+            .unwrap()
+            .expect("still signed in");
+        assert!(info.remember);
+        assert_eq!(info.expires_at, t + REMEMBER_TTL_MS);
+        assert_eq!(info.principal.method, AuthMethod::Session);
+    }
+
+    // A year without use ends it.
+    assert_eq!(
+        block_on(f.at(t + REMEMBER_TTL_MS).resolve_session(&issued.token)).unwrap(),
+        None
+    );
+}
+
+#[test]
+fn resolve_session_reports_the_unrefreshed_expiry_within_a_day() {
+    let f = Fixture::new();
+    let issued = f.setup_owner(&SoftKey::new(1));
+    let info = block_on(f.at(T0 + 1000).resolve_session(&issued.token))
+        .unwrap()
+        .unwrap();
+    assert_eq!(info.expires_at, T0 + SESSION_TTL_MS);
+    assert!(!info.remember);
 }

@@ -1270,3 +1270,15 @@ is a later option.
 1. Members and sign-in (invite, remember me). 2. Sharing. 3. Coordination.
 4. Chat. 5. MCP read tools. 6. MCP write tools and the Ask hand-off, JARVIS
 UI removed. 7. Long-distance extras.
+
+### Slice 1a: Remember me (done)
+
+- Migration 0029 (schema v29) adds `sessions.remember`. Setup and sign-in
+  take `remember`; a remembered session expires one year after last use,
+  with no absolute cap. Others keep 30 days sliding with a 90-day cap.
+- The cookie's `Max-Age` used to be fixed at sign-in, so the browser
+  dropped a session the server would still have honoured. `GET /auth/session`
+  (called on every app start) now re-sends the cookie with the current
+  expiry.
+- The checkbox is on by default, with a note to leave it off on shared
+  devices.

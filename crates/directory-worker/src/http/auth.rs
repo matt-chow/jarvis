@@ -251,14 +251,28 @@ pub async fn session(req: Request, ctx: RouteContext<()>) -> Result<Response> {
         },
         Err(_) => None,
     };
-    json(
+    let signed_in = user.is_some();
+    let mut resp = json(
         200,
         &SessionBody {
-            authenticated: user.is_some(),
+            authenticated: signed_in,
             setup_required,
             user,
         },
-    )
+    )?;
+    // Extend the cookie to the session's sliding expiry, so a remembered
+    // session (D-051) outlives the cookie's original Max-Age.
+    let bearer = bearer_token(req.headers().get("Authorization")?.as_deref()).is_some();
+    if signed_in && !bearer {
+        if let Some(token) = read_cookie(&req, SESSION_COOKIE)? {
+            if let Ok(Some(info)) = svc.resolve_session(&token).await {
+                let max_age = ((info.expires_at - identity.now) / 1000).max(0);
+                resp.headers_mut()
+                    .append("Set-Cookie", &session_cookie(&token, max_age))?;
+            }
+        }
+    }
+    Ok(resp)
 }
 
 #[derive(Deserialize)]

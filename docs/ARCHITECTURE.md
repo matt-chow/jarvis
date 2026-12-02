@@ -47,7 +47,10 @@ new backend, such as SQLite on a desktop client, implements the core traits.
 - **Browser sessions:** a random 256-bit token is stored as SHA-256 in D1 and
   sent as `__Host-dir_session` (HttpOnly; Secure; SameSite=Strict). Expiry is
   30 days, sliding (refreshed at most daily), with a 90-day absolute cap.
-  Logout deletes the session server-side.
+  With **Remember me** (D-051, checked by default on the sign-in and setup
+  screens) it is one year from last use, with no absolute cap.
+  `GET /auth/session` re-sends the cookie with the session's current expiry,
+  so the browser's copy slides too. Logout deletes the session server-side.
 - **Device tokens** (`dir_…` bearer tokens) are for native apps and scripts.
   They are stored hashed, revocable, and shown once at creation. They can use
   data APIs but can't manage passkeys or tokens (`403 session_required`).
@@ -77,7 +80,7 @@ new backend, such as SQLite on a desktop client, implements the core traits.
 | POST | `/api/v1/auth/setup/options` | setup token | Body `{ setupToken, displayName }` → creation options. `409` once an owner exists. |
 | POST | `/api/v1/auth/setup/verify` | — | Registration → `201` + session cookie |
 | POST | `/api/v1/auth/login/options` | — | Request options (discoverable credentials) |
-| POST | `/api/v1/auth/login/verify` | — | Assertion → `200` + session cookie |
+| POST | `/api/v1/auth/login/verify` | — | Assertion (plus optional `remember`, D-051) → `200` + session cookie |
 | POST | `/api/v1/auth/logout` | session | Revokes the session and clears the cookie |
 | GET / POST | `/api/v1/auth/passkeys`, `/passkeys/options`, `/passkeys/verify` | session only | List / add passkeys |
 | DELETE | `/api/v1/auth/passkeys/{id}` | session only | `409 last_passkey` for the final one |

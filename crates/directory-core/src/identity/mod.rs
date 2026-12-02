@@ -14,6 +14,8 @@ use webauthn::{Assertion, Registration, RelyingParty, WebAuthnError};
 
 pub const SESSION_TTL_MS: i64 = 30 * DAY_MS;
 pub const SESSION_MAX_AGE_MS: i64 = 90 * DAY_MS;
+/// "Remember me" (D-051): one year from last use, with no absolute cap.
+pub const REMEMBER_TTL_MS: i64 = 365 * DAY_MS;
 const SESSION_REFRESH_AFTER_MS: i64 = DAY_MS;
 pub const CHALLENGE_TTL_MS: i64 = 5 * 60 * 1000;
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
@@ -71,6 +73,8 @@ pub struct Session {
     pub created_at: i64,
     pub expires_at: i64,
     pub last_seen_at: i64,
+    /// Signed in with "Remember me" (D-051).
+    pub remember: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -288,6 +292,9 @@ pub struct RegistrationInput {
     pub algorithm: i64,
     #[serde(default)]
     pub name: Option<String>,
+    /// Keep this device signed in for a year from last use (D-051).
+    #[serde(default)]
+    pub remember: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -300,6 +307,9 @@ pub struct AssertionInput {
     pub signature: String,
     #[serde(default)]
     pub user_handle: Option<String>,
+    /// Keep this device signed in for a year from last use (D-051).
+    #[serde(default)]
+    pub remember: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -327,6 +337,14 @@ pub struct IssuedSession {
     pub user: User,
     pub token: String,
     pub expires_at: i64,
+}
+
+/// A resolved browser session: who it is and when it now expires.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionInfo {
+    pub principal: Principal,
+    pub expires_at: i64,
+    pub remember: bool,
 }
 
 fn decode(field: &'static str, value: &str) -> Result<Vec<u8>, IdentityError> {
@@ -468,14 +486,24 @@ impl<'a, R: IdentityRepository, E: Entropy> IdentityService<'a, R, E> {
         }
     }
 
-    async fn issue_session(&self, user: User) -> Result<IssuedSession, IdentityError> {
+    async fn issue_session(
+        &self,
+        user: User,
+        remember: bool,
+    ) -> Result<IssuedSession, IdentityError> {
         let token = b64url_encode(&self.random(32));
         let session = Session {
             token_hash: sha256_hex(token.as_bytes()),
             user_id: user.id.clone(),
             created_at: self.now,
-            expires_at: self.now + SESSION_TTL_MS,
+            expires_at: self.now
+                + if remember {
+                    REMEMBER_TTL_MS
+                } else {
+                    SESSION_TTL_MS
+                },
             last_seen_at: self.now,
+            remember,
         };
         self.repo.create_session(&session).await.map_err(backend)?;
         Ok(IssuedSession {
@@ -566,7 +594,7 @@ impl<'a, R: IdentityRepository, E: Entropy> IdentityService<'a, R, E> {
         {
             return Err(IdentityError::SetupUnavailable);
         }
-        self.issue_session(user).await
+        self.issue_session(user, input.remember).await
     }
 
     pub async fn begin_login(&self) -> Result<RequestOptions, IdentityError> {
@@ -624,7 +652,7 @@ impl<'a, R: IdentityRepository, E: Entropy> IdentityService<'a, R, E> {
             .await
             .map_err(backend)?
             .ok_or(IdentityError::UnknownCredential)?;
-        self.issue_session(user).await
+        self.issue_session(user, input.remember).await
     }
 
     pub async fn begin_add_passkey(
@@ -707,6 +735,12 @@ impl<'a, R: IdentityRepository, E: Entropy> IdentityService<'a, R, E> {
         &self,
         token: &str,
     ) -> Result<Option<Principal>, IdentityError> {
+        Ok(self.resolve_session(token).await?.map(|s| s.principal))
+    }
+
+    /// Like [`Self::authenticate_session`], with the (possibly refreshed)
+    /// expiry, so the caller can extend the cookie to match.
+    pub async fn resolve_session(&self, token: &str) -> Result<Option<SessionInfo>, IdentityError> {
         let hash = sha256_hex(token.as_bytes());
         let Some(session) = self.repo.find_session(&hash).await.map_err(backend)? else {
             return Ok(None);
@@ -715,16 +749,25 @@ impl<'a, R: IdentityRepository, E: Entropy> IdentityService<'a, R, E> {
             self.repo.delete_session(&hash).await.map_err(backend)?;
             return Ok(None);
         }
+        let mut expires_at = session.expires_at;
         if self.now - session.last_seen_at >= SESSION_REFRESH_AFTER_MS {
-            let expires = (self.now + SESSION_TTL_MS).min(session.created_at + SESSION_MAX_AGE_MS);
+            expires_at = if session.remember {
+                self.now + REMEMBER_TTL_MS
+            } else {
+                (self.now + SESSION_TTL_MS).min(session.created_at + SESSION_MAX_AGE_MS)
+            };
             self.repo
-                .touch_session(&hash, self.now, expires)
+                .touch_session(&hash, self.now, expires_at)
                 .await
                 .map_err(backend)?;
         }
-        Ok(Some(Principal {
-            user_id: session.user_id,
-            method: AuthMethod::Session,
+        Ok(Some(SessionInfo {
+            principal: Principal {
+                user_id: session.user_id,
+                method: AuthMethod::Session,
+            },
+            expires_at,
+            remember: session.remember,
         }))
     }
 

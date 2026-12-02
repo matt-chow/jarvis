@@ -106,6 +106,7 @@ struct SessionRow {
     created_at: f64,
     expires_at: f64,
     last_seen_at: f64,
+    remember: f64,
 }
 
 impl From<SessionRow> for Session {
@@ -116,6 +117,7 @@ impl From<SessionRow> for Session {
             created_at: r.created_at as i64,
             expires_at: r.expires_at as i64,
             last_seen_at: r.last_seen_at as i64,
+            remember: r.remember != 0.0,
         }
     }
 }
@@ -322,8 +324,8 @@ impl IdentityRepository for D1IdentityRepository {
     async fn create_session(&self, s: &Session) -> Result<(), String> {
         stmt(
             &self.db,
-            "INSERT INTO sessions (token_hash, user_id, created_at, expires_at, last_seen_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-            &[text(&s.token_hash), text(&s.user_id), int(s.created_at), int(s.expires_at), int(s.last_seen_at)],
+            "INSERT INTO sessions (token_hash, user_id, created_at, expires_at, last_seen_at, remember) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            &[text(&s.token_hash), text(&s.user_id), int(s.created_at), int(s.expires_at), int(s.last_seen_at), int(i64::from(s.remember))],
         )?
         .run()
         .await
@@ -334,7 +336,7 @@ impl IdentityRepository for D1IdentityRepository {
     async fn find_session(&self, token_hash: &str) -> Result<Option<Session>, String> {
         let row = stmt(
             &self.db,
-            "SELECT token_hash, user_id, created_at, expires_at, last_seen_at FROM sessions WHERE token_hash = ?1",
+            "SELECT token_hash, user_id, created_at, expires_at, last_seen_at, remember FROM sessions WHERE token_hash = ?1",
             &[text(token_hash)],
         )?
         .first::<SessionRow>(None)

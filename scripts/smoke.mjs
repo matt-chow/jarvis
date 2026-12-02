@@ -1376,6 +1376,19 @@ async function local() {
       expect(s.json.authenticated, "authenticated");
     });
 
+    await check("remember me: a one-year cookie that the session check keeps extending (D-051)", async () => {
+      const maxAge = (r) => Number(/Max-Age=(\d+)/.exec(r.setCookie.find((c) => c.startsWith("__Host-dir_session=")) ?? "")?.[1]);
+      const day = 86_400;
+      const plainOpts = await api.req("POST", "/api/v1/auth/login/options", { body: {} });
+      const plain = await api.req("POST", "/api/v1/auth/login/verify", { body: key.assert(plainOpts.json), cookie: false });
+      expect(plain.status === 200 && Math.abs(maxAge(plain) - 30 * day) < 60, `plain Max-Age ${maxAge(plain)}`);
+      const opts = await api.req("POST", "/api/v1/auth/login/options", { body: {} });
+      const r = await api.req("POST", "/api/v1/auth/login/verify", { body: { ...key.assert(opts.json), remember: true } });
+      expect(r.status === 200 && Math.abs(maxAge(r) - 365 * day) < 60, `remembered Max-Age ${maxAge(r)}`);
+      const s = await api.req("GET", "/api/v1/auth/session");
+      expect(s.json.authenticated && Math.abs(maxAge(s) - 365 * day) < 60, `session check Max-Age ${maxAge(s)}`);
+    });
+
     await check("login rejects replayed challenges, bad signatures, and missing user verification", async () => {
       const opts = await api.req("POST", "/api/v1/auth/login/options", { body: {} });
       const good = key.assert(opts.json);
