@@ -30,6 +30,7 @@ import {
   type BudgetData,
   type Cadence,
   type Flow,
+  type Goal,
   type ImportRow,
   type RangePreset,
   type Template,
@@ -44,12 +45,13 @@ import { localDate } from "../lib/tasks";
 // Budget (D-050): records on the server, figures derived on the device.
 // No bank connections; nothing here is financial advice.
 
-type View = "overview" | "transactions" | "accounts" | "budgets" | "recurring" | "files";
+type View = "overview" | "transactions" | "accounts" | "budgets" | "goals" | "recurring" | "files";
 const VIEWS_: { id: View; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "transactions", label: "Transactions" },
   { id: "accounts", label: "Accounts" },
   { id: "budgets", label: "Categories" },
+  { id: "goals", label: "Goals" },
   { id: "recurring", label: "Recurring" },
   { id: "files", label: "Import and export" },
 ];
@@ -152,6 +154,7 @@ export function Budget({ online }: ModuleProps) {
           {view === "transactions" && <Transactions data={data} state={state} today={today} />}
           {view === "accounts" && <Accounts data={data} state={state} />}
           {view === "budgets" && <Categories data={data} state={state} today={today} />}
+          {view === "goals" && <Goals data={data} state={state} />}
           {view === "recurring" && <Recurring data={data} state={state} today={today} />}
           {view === "files" && <Files data={data} state={state} today={today} />}
         </div>
@@ -502,7 +505,7 @@ function Transactions({ data, state, today }: { data: BudgetData; state: BudgetS
   );
 }
 
-const txnInput = (i: TransactionInput): TransactionInput => ({ kind: i.kind, account_id: i.account_id, to_account_id: i.to_account_id, category_id: i.category_id, amount: i.amount, date: i.date, payee: i.payee, note: i.note });
+const txnInput = (i: TransactionInput): TransactionInput => ({ kind: i.kind, account_id: i.account_id, to_account_id: i.to_account_id, category_id: i.category_id, amount: i.amount, date: i.date, payee: i.payee, note: i.note, split: i.split ?? null, plan: i.plan ?? null });
 
 function amountText(minor: number | undefined, currency: string) {
   return minor === undefined ? "" : toDecimal(minor, currency);
@@ -528,6 +531,7 @@ function TransactionForm(props: {
   const [date, setDate] = useState((initial && ("date" in initial ? initial.date : initial.next_date)) || props.today);
   const [payee, setPayee] = useState(initial?.payee ?? "");
   const [note, setNote] = useState(initial && "note" in initial ? initial.note : "");
+  const [split, setSplit] = useState(initial && "split" in initial && initial.split != null ? toDecimal(initial.split, data.currency) : "");
   const [cadence, setCadence] = useState<Cadence>(initial && "cadence" in initial ? initial.cadence : "monthly");
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -546,7 +550,10 @@ function TransactionForm(props: {
       amount: minor === undefined ? 0 : Math.abs(minor),
       payee: payee.trim(),
     };
-    const txn: TransactionInput = { ...base, date, note: note.trim() };
+    const share = kind === "expense" && split.trim() ? parseMoney(split, data.currency) : null;
+    if (share === undefined) return setProblem("Enter your partner's share as a number, like 6.25.");
+    if (share !== null && (share < 0 || share > base.amount)) return setProblem("Your partner's share can't be more than the amount.");
+    const txn: TransactionInput = { ...base, date, note: note.trim(), split: share, plan: initial && "plan" in initial ? (initial.plan ?? null) : null };
     const tpl: TemplateInput = { ...base, next_date: date, cadence, active: initial && "active" in initial ? initial.active : true };
     const p = checkTransaction(data, recurring ? tpl : txn);
     if (minor === undefined) return setProblem("Enter the amount as a number, like 12.50.");
@@ -633,6 +640,17 @@ function TransactionForm(props: {
           <label className={field}>
             Note
             <input className={inputClass} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
+        )}
+        {!recurring && kind === "expense" && (
+          <label className={field}>
+            Partner's share (shared expense)
+            <span className="flex gap-2">
+              <input className={`${inputClass} flex-1 font-mono`} inputMode="decimal" value={split} onChange={(e) => setSplit(e.target.value)} placeholder="None" />
+              <Button className={small} onClick={() => { const m = parseMoney(amount, data.currency); if (m !== undefined) setSplit(toDecimal(Math.round(Math.abs(m) / 2), data.currency)); }}>
+                Half
+              </Button>
+            </span>
           </label>
         )}
       </div>
@@ -759,6 +777,110 @@ function AccountForm({ data, initial, onSave, onCancel, onDelete }: { data: Budg
             Cancel
           </Button>
         )}
+        {onDelete && (
+          <Button variant="danger" className="ml-auto" onClick={onDelete}>
+            Delete
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+// ---- Savings goals (D-053) ----
+
+function Goals({ data, state }: { data: BudgetData; state: BudgetState }) {
+  const [editing, setEditing] = useState<string | "new">();
+  const goals = data.goals ?? [];
+  const save = async (i: { name: string; target: number; saved: number; target_date: string | null }, id?: string) => (await state.save("goals", i, id)) !== undefined && (setEditing(undefined), true);
+  return (
+    <Panel title={`goals · ${goals.length}`} actions={<Button className={small} onClick={() => setEditing("new")}>Add goal</Button>}>
+      {editing === "new" && (
+        <div className="mb-3 rounded-sm bg-sunken/60 p-3">
+          <GoalForm data={data} onCancel={() => setEditing(undefined)} onSave={(i) => save(i)} />
+        </div>
+      )}
+      {goals.length === 0 && editing !== "new" ? (
+        <p className="text-sm text-muted">No goals yet. Save toward a trip, a couch, or a cushion. Share one from Together to save for it with your partner.</p>
+      ) : (
+        <ul className="-mx-2 flex flex-col">
+          {goals.map((g) =>
+            editing === g.id ? (
+              <li key={g.id} className="rounded-sm bg-sunken/60 p-3">
+                <GoalForm data={data} initial={g} onCancel={() => setEditing(undefined)} onSave={(i) => save(i, g.id)} onDelete={async () => void ((await state.remove("goals", g.id)) && setEditing(undefined))} />
+              </li>
+            ) : (
+              <li key={g.id}>
+                <button type="button" onClick={() => setEditing(g.id)} className="flex w-full flex-col gap-1.5 rounded-sm px-2 py-2.5 text-left text-sm hover:bg-sunken/60">
+                  <span className="flex w-full gap-3">
+                    <span className="min-w-0 flex-1 truncate">{g.name}</span>
+                    <span className="font-mono text-xs text-muted">
+                      {formatMoney(g.saved, data.currency)} of {formatMoney(g.target, data.currency)}
+                      {g.target_date && ` by ${g.target_date}`}
+                    </span>
+                  </span>
+                  <span className="h-1.5 w-full overflow-hidden rounded-full bg-sunken" aria-hidden>
+                    <span className="block h-full bg-accent" style={{ width: `${Math.min(100, (g.saved / g.target) * 100)}%` }} />
+                  </span>
+                </button>
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function GoalForm({ data, initial, onSave, onCancel, onDelete }: { data: BudgetData; initial?: Goal; onSave: (g: { name: string; target: number; saved: number; target_date: string | null }) => Promise<boolean>; onCancel: () => void; onDelete?: () => void }) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [target, setTarget] = useState(initial ? toDecimal(initial.target, data.currency) : "");
+  const [saved, setSaved] = useState(initial ? toDecimal(initial.saved, data.currency) : "");
+  const [by, setBy] = useState(initial?.target_date ?? "");
+  const [problem, setProblem] = useState<string>();
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const t = parseMoney(target, data.currency);
+    const s = saved.trim() ? parseMoney(saved, data.currency) : 0;
+    if (!name.trim()) return setProblem("Give the goal a name.");
+    if (t === undefined || t <= 0) return setProblem("Enter a target above zero, like 1500.");
+    if (s === undefined || s < 0) return setProblem("Enter what's saved as a number, like 200.");
+    setProblem(undefined);
+    await onSave({ name: name.trim(), target: t, saved: s, target_date: by || null });
+  };
+  const field = "flex flex-col gap-1 text-xs text-muted";
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3" aria-label="Goal">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className={field}>
+          Name
+          <input className={inputClass} required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className={field}>
+          Target ({data.currency})
+          <input className={`${inputClass} font-mono`} inputMode="decimal" required value={target} onChange={(e) => setTarget(e.target.value)} placeholder="0.00" />
+        </label>
+        <label className={field}>
+          Saved so far
+          <input className={`${inputClass} font-mono`} inputMode="decimal" value={saved} onChange={(e) => setSaved(e.target.value)} placeholder="0.00" />
+        </label>
+        <label className={field}>
+          By (optional)
+          <input className={inputClass} type="date" value={by} onChange={(e) => setBy(e.target.value)} />
+        </label>
+      </div>
+      {problem && (
+        <p role="alert" className="text-sm text-bad">
+          {problem}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary">
+          {initial ? "Save" : "Add"}
+        </Button>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
         {onDelete && (
           <Button variant="danger" className="ml-auto" onClick={onDelete}>
             Delete

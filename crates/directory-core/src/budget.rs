@@ -21,6 +21,7 @@ pub const MAX_NOTE: usize = 1000;
 pub const MAX_ACCOUNTS: usize = 50;
 pub const MAX_CATEGORIES: usize = 200;
 pub const MAX_TEMPLATES: usize = 200;
+pub const MAX_GOALS: usize = 50;
 pub const MAX_TRANSACTIONS: u32 = 10_000;
 /// Most transactions one import request may carry.
 pub const MAX_IMPORT: usize = 1000;
@@ -103,6 +104,26 @@ pub struct Transaction {
     pub note: String,
     /// The recurring template this was posted from, if any.
     pub template_id: Option<String>,
+    /// The partner's portion of a shared expense (D-053), in minor units.
+    #[serde(default)]
+    pub split: Option<i64>,
+    /// The shared plan this pays for: `event:<id>` or `task:<id>`.
+    #[serde(default)]
+    pub plan: Option<String>,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+/// A savings goal (D-053).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Goal {
+    pub id: String,
+    #[serde(skip)]
+    pub owner_id: String,
+    pub name: String,
+    pub target: i64,
+    pub saved: i64,
+    pub target_date: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -175,6 +196,22 @@ pub struct TransactionInput {
     pub payee: String,
     #[serde(default)]
     pub note: String,
+    #[serde(default)]
+    pub split: Option<i64>,
+    #[serde(default)]
+    pub plan: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct GoalInput {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub name: String,
+    pub target: i64,
+    #[serde(default)]
+    pub saved: i64,
+    #[serde(default)]
+    pub target_date: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -208,6 +245,7 @@ pub struct Budget {
     pub categories: Vec<BudgetCategory>,
     pub transactions: Vec<Transaction>,
     pub templates: Vec<Template>,
+    pub goals: Vec<Goal>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -216,6 +254,7 @@ pub enum Entity {
     Category,
     Transaction,
     Template,
+    Goal,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -224,6 +263,7 @@ pub enum Item {
     Category(BudgetCategory),
     Transaction(Transaction),
     Template(Template),
+    Goal(Goal),
 }
 
 impl Item {
@@ -233,6 +273,7 @@ impl Item {
             Item::Category(c) => &c.id,
             Item::Transaction(t) => &t.id,
             Item::Template(t) => &t.id,
+            Item::Goal(g) => &g.id,
         }
     }
 }
@@ -310,6 +351,20 @@ fn payee(raw: &str) -> Result<String, BudgetError> {
     match raw.trim() {
         "" => Ok(String::new()),
         s => validate::line(s, MAX_PAYEE).map_err(|w| BudgetError::Invalid("payee", w)),
+    }
+}
+
+/// `event:<id>` or `task:<id>`; blank clears it.
+fn plan(raw: Option<String>) -> Result<Option<String>, BudgetError> {
+    match raw.as_deref().map(str::trim) {
+        None | Some("") => Ok(None),
+        Some(s) => match s.split_once(':') {
+            Some(("event" | "task", id)) if is_id(id) => Ok(Some(s.to_owned())),
+            _ => Err(BudgetError::Invalid(
+                "plan",
+                "expected event:<id> or task:<id>",
+            )),
+        },
     }
 }
 
@@ -568,6 +623,16 @@ impl<'a, R: BudgetRepository, E: Entropy + ?Sized> BudgetService<'a, R, E> {
             input.to_account_id.as_deref(),
             input.category_id.as_deref(),
         )?;
+        let amt = amount("amount", input.amount, true)?;
+        let split = match input.split {
+            Some(_) if input.kind != Flow::Expense => {
+                return Err(BudgetError::Invalid("split", "only expenses are split"))
+            }
+            Some(s) if !(0..=amt).contains(&s) => {
+                return Err(BudgetError::Invalid("split", "between zero and the amount"))
+            }
+            s => s,
+        };
         Ok(Transaction {
             id,
             owner_id: p.user_id.clone(),
@@ -575,7 +640,9 @@ impl<'a, R: BudgetRepository, E: Entropy + ?Sized> BudgetService<'a, R, E> {
             account_id: input.account_id,
             to_account_id: input.to_account_id,
             category_id: input.category_id,
-            amount: amount("amount", input.amount, true)?,
+            amount: amt,
+            split,
+            plan: plan(input.plan)?,
             date: date("date", &input.date)?,
             payee: payee(&input.payee)?,
             note: validate::text(&input.note, MAX_NOTE)
@@ -781,6 +848,63 @@ impl<'a, R: BudgetRepository, E: Entropy + ?Sized> BudgetService<'a, R, E> {
         Ok(t)
     }
 
+    fn goal(
+        &self,
+        p: &Principal,
+        id: String,
+        created_at: i64,
+        input: GoalInput,
+    ) -> Result<Goal, BudgetError> {
+        Ok(Goal {
+            id,
+            owner_id: p.user_id.clone(),
+            name: name(&input.name)?,
+            target: amount("target", input.target, true)?,
+            saved: amount("saved", input.saved, false)?.max(0),
+            target_date: match input.target_date.as_deref().map(str::trim) {
+                None | Some("") => None,
+                Some(d) => Some(date("target_date", d)?),
+            },
+            created_at,
+            updated_at: self.now,
+        })
+    }
+
+    pub async fn create_goal(&self, p: &Principal, input: GoalInput) -> Result<Goal, BudgetError> {
+        let id = self.fresh_id(p, Entity::Goal, input.id.clone()).await?;
+        if self
+            .repo
+            .load(&p.user_id, false)
+            .await
+            .map_err(backend)?
+            .goals
+            .len()
+            >= MAX_GOALS
+        {
+            return Err(BudgetError::Invalid("goals", "limit of 50 goals reached"));
+        }
+        let g = self.goal(p, id, self.now, input)?;
+        self.repo
+            .insert(&p.user_id, &Item::Goal(g.clone()))
+            .await
+            .map_err(backend)?;
+        Ok(g)
+    }
+
+    pub async fn replace_goal(
+        &self,
+        p: &Principal,
+        id: &str,
+        input: GoalInput,
+    ) -> Result<Goal, BudgetError> {
+        let Item::Goal(old) = self.existing(p, Entity::Goal, id).await? else {
+            return Err(BudgetError::NotFound);
+        };
+        let g = self.goal(p, old.id, old.created_at, input)?;
+        self.save(p, Item::Goal(g.clone())).await?;
+        Ok(g)
+    }
+
     async fn save(&self, p: &Principal, item: Item) -> Result<(), BudgetError> {
         if self
             .repo
@@ -875,6 +999,8 @@ impl<'a, R: BudgetRepository, E: Entropy + ?Sized> BudgetService<'a, R, E> {
             date: tpl.next_date.clone(),
             payee: tpl.payee.clone(),
             note: String::new(),
+            split: None,
+            plan: None,
         };
         let txn = self.transaction(p, &b, txn_id.into(), self.now, Some(tpl.id.clone()), input)?;
         tpl.next_date = next_occurrence(&tpl.next_date, &tpl.cadence, tpl.anchor_day);
@@ -959,6 +1085,7 @@ pub(crate) mod memory {
             Item::Category(_) => Entity::Category,
             Item::Transaction(_) => Entity::Transaction,
             Item::Template(_) => Entity::Template,
+            Item::Goal(_) => Entity::Goal,
         }
     }
 
@@ -983,6 +1110,7 @@ pub(crate) mod memory {
                     Item::Transaction(t) if transactions => b.transactions.push(t),
                     Item::Transaction(_) => {}
                     Item::Template(t) => b.templates.push(t),
+                    Item::Goal(g) => b.goals.push(g),
                 }
             }
             Ok(b)
@@ -1129,6 +1257,8 @@ mod tests {
             date: "2026-11-03".into(),
             payee: "Grocer".into(),
             note: String::new(),
+            split: None,
+            plan: None,
         }
     }
 
@@ -1426,5 +1556,66 @@ mod tests {
         ));
         let no_id = TransactionInput { id: None, ..row(5) };
         assert!(block_on(s.import(&p, vec![no_id])).is_err());
+    }
+
+    #[test]
+    fn splits_plans_and_goals_validate() {
+        let repo = MemoryBudget::default();
+        let e = CountingEntropy::default();
+        let s = BudgetService::new(&repo, &e, 1);
+        let p = owner("u");
+        let a = block_on(s.create_account(&p, acct("Chequing", 0))).unwrap();
+        let half = TransactionInput {
+            split: Some(2_000),
+            plan: Some(format!("event:{}", id(7))),
+            ..txn(Flow::Expense, &a.id, 4_000)
+        };
+        let t = block_on(s.create_transaction(&p, half)).unwrap();
+        assert_eq!(
+            (t.split, t.plan.as_deref().map(|p| &p[..6])),
+            (Some(2_000), Some("event:"))
+        );
+        let too_much = TransactionInput {
+            split: Some(4_001),
+            ..txn(Flow::Expense, &a.id, 4_000)
+        };
+        assert!(block_on(s.create_transaction(&p, too_much)).is_err());
+        let income = TransactionInput {
+            split: Some(1),
+            ..txn(Flow::Income, &a.id, 4_000)
+        };
+        assert!(block_on(s.create_transaction(&p, income)).is_err());
+        let bad_plan = TransactionInput {
+            plan: Some("note:x".into()),
+            ..txn(Flow::Expense, &a.id, 1)
+        };
+        assert!(block_on(s.create_transaction(&p, bad_plan)).is_err());
+
+        let goal = |target, date: &str| GoalInput {
+            id: None,
+            name: "Trip".into(),
+            target,
+            saved: 500,
+            target_date: Some(date.into()),
+        };
+        let g = block_on(s.create_goal(&p, goal(100_000, "2027-06-01"))).unwrap();
+        assert_eq!(
+            (g.saved, g.target_date.as_deref()),
+            (500, Some("2027-06-01"))
+        );
+        assert!(block_on(s.create_goal(&p, goal(0, ""))).is_err());
+        assert!(block_on(s.create_goal(&p, goal(1, "June"))).is_err());
+        let g2 = block_on(s.replace_goal(
+            &p,
+            &g.id,
+            GoalInput {
+                saved: 900,
+                ..goal(100_000, "")
+            },
+        ))
+        .unwrap();
+        assert_eq!((g2.saved, g2.target_date), (900, None));
+        assert_eq!(block_on(s.load(&p)).unwrap().goals.len(), 1);
+        assert!(block_on(s.replace_goal(&owner("v"), &g.id, goal(1, ""))).is_err());
     }
 }

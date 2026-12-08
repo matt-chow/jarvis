@@ -35,6 +35,11 @@ approval (AGENTS.md).
   proposals by the item's `updated_at`, and is retry-safe. The partner sees
   only busy times (no titles) for private events. Removing the partner
   deletes every share and withdraws open proposals.
+- **Shared budget items are projections** (D-053): a shared expense or
+  category never carries account ids, balances, or other transactions; a
+  summary category carries only its limit and the month's total. Accounts
+  and recurring templates can't be shared. The balance counts only shared
+  expenses, and only the partner who is owed can record a payment.
 - **Every personal-data route resolves a `Principal`** (`http::auth::principal`).
   Core services scope every query by `principal.user_id`. Public routes are
   only health, the sign-in, setup, and join ceremonies, the session probe,

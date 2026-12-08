@@ -11,6 +11,7 @@ use std::collections::HashMap;
 struct Repo {
     shares: RefCell<Vec<Share>>,
     proposals: RefCell<Vec<Proposal>>,
+    settlements: RefCell<Vec<Settlement>>,
     partner: bool,
 }
 
@@ -89,6 +90,17 @@ impl TogetherRepository for Repo {
             p.result = Some(r.clone());
         }
         Ok(true)
+    }
+    async fn insert_settlement(&self, s: &Settlement) -> Result<bool, String> {
+        let mut all = self.settlements.borrow_mut();
+        if all.iter().any(|x| x.id == s.id) {
+            return Ok(false);
+        }
+        all.insert(0, s.clone());
+        Ok(true)
+    }
+    async fn settlements(&self, _h: &str) -> Result<Vec<Settlement>, String> {
+        Ok(self.settlements.borrow().clone())
     }
 }
 
@@ -613,4 +625,64 @@ fn slots_are_free_for_both_in_each_zone() {
     );
     assert_eq!(long.len(), 1);
     assert_eq!(long[0].start, utc("2026-12-10", 14));
+}
+
+fn share_as(w: &World, owner: &str, kind: Kind, id: &str, detail: Option<Detail>) {
+    let s = w.svc(1);
+    let mut input = proposal(Action::Share, Some(id), Value::Null);
+    input.kind = kind;
+    input.detail = detail;
+    let p = block_on(s.propose(&who(owner), input)).unwrap();
+    let other = if owner == "a" { "b" } else { "a" };
+    block_on(s.accept(&who(other), &p.id)).unwrap();
+}
+
+#[test]
+fn a_summary_category_leaves_its_transactions_out() {
+    let w = World::new();
+    w.store.put(
+        "a",
+        "c1",
+        json!({ "name": "Food", "spent": 9000, "transactions": [{ "payee": "Grocer" }] }),
+    );
+    share_as(&w, "a", Kind::BudgetCategory, "c1", Some(Detail::Summary));
+    let shared = block_on(w.svc(2).shared_items(&who("b"))).unwrap();
+    assert_eq!(shared[0].item, json!({ "name": "Food", "spent": 9000 }));
+    // Summary is only for categories.
+    let mut bad = proposal(Action::Share, Some("t1"), Value::Null);
+    bad.detail = Some(Detail::Summary);
+    assert!(block_on(w.svc(2).propose(&who("a"), bad)).is_err());
+}
+
+#[test]
+fn the_ledger_nets_shared_splits_and_settlements() {
+    let w = World::new();
+    let e = |amount: i64, split: i64| json!({ "kind": "expense", "amount": amount, "split": split, "date": "2026-12-01" });
+    w.store.put("a", "x1", e(8_000, 4_000)); // a paid; b owes 40
+    w.store.put("b", "x2", e(3_000, 1_000)); // b paid; a owes 10
+    w.store.put("a", "x3", e(5_000, 5_000)); // private: never counted
+    share_as(&w, "a", Kind::BudgetTransaction, "x1", None);
+    share_as(&w, "b", Kind::BudgetTransaction, "x2", None);
+    let s = w.svc(3);
+    assert_eq!(block_on(s.ledger(&who("a"))).unwrap().balance, 3_000);
+    assert_eq!(block_on(s.ledger(&who("b"))).unwrap().balance, -3_000);
+    // a records that b paid 20 back; a replay is the same settlement.
+    let input = || NewSettlement {
+        id: Some(format!("{:032x}", 9)),
+        amount: 2_000,
+        date: "2026-12-05".into(),
+        note: String::new(),
+    };
+    let first = block_on(s.settle(&who("a"), input())).unwrap();
+    assert_eq!((first.from_id.as_str(), first.to_id.as_str()), ("b", "a"));
+    assert_eq!(block_on(s.settle(&who("a"), input())).unwrap(), first);
+    assert_eq!(block_on(s.ledger(&who("a"))).unwrap().balance, 1_000);
+    assert_eq!(block_on(s.ledger(&who("b"))).unwrap().balance, -1_000);
+    // b can't replay a's settlement id as their own.
+    assert!(block_on(s.settle(&who("b"), input())).is_err());
+    let bad = NewSettlement {
+        amount: 0,
+        ..input()
+    };
+    assert!(block_on(s.settle(&who("a"), bad)).is_err());
 }

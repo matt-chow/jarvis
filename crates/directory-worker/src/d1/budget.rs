@@ -2,8 +2,8 @@
 
 use super::{changes, err, int, opt_int, opt_text, stmt, text};
 use directory_core::budget::{
-    Account, Budget, BudgetCategory, BudgetRepository, Entity, Flow, Item, Template, Transaction,
-    DEFAULT_CURRENCY,
+    Account, Budget, BudgetCategory, BudgetRepository, Entity, Flow, Goal, Item, Template,
+    Transaction, DEFAULT_CURRENCY,
 };
 use serde::Deserialize;
 use worker::wasm_bindgen::JsValue;
@@ -21,8 +21,9 @@ impl D1BudgetRepository {
 
 const ACCOUNT: &str = "id, owner_id, name, kind, opening_balance, archived, created_at, updated_at";
 const CATEGORY: &str = "id, owner_id, name, kind, color, monthly_budget, created_at, updated_at";
-const TRANSACTION: &str = "id, owner_id, kind, account_id, to_account_id, category_id, amount, date, payee, note, template_id, created_at, updated_at";
+const TRANSACTION: &str = "id, owner_id, kind, account_id, to_account_id, category_id, amount, date, payee, note, template_id, created_at, updated_at, split, plan";
 const TEMPLATE: &str = "id, owner_id, kind, account_id, to_account_id, category_id, amount, payee, cadence, next_date, anchor_day, active, created_at, updated_at";
+const GOAL: &str = "id, owner_id, name, target, saved, target_date, created_at, updated_at";
 
 fn table(e: Entity) -> (&'static str, &'static str) {
     match e {
@@ -30,6 +31,7 @@ fn table(e: Entity) -> (&'static str, &'static str) {
         Entity::Category => ("budget_categories", CATEGORY),
         Entity::Transaction => ("budget_transactions", TRANSACTION),
         Entity::Template => ("budget_templates", TEMPLATE),
+        Entity::Goal => ("budget_goals", GOAL),
     }
 }
 
@@ -106,6 +108,8 @@ struct TransactionRow {
     template_id: Option<String>,
     created_at: f64,
     updated_at: f64,
+    split: Option<f64>,
+    plan: Option<String>,
 }
 
 impl From<TransactionRow> for Transaction {
@@ -122,6 +126,8 @@ impl From<TransactionRow> for Transaction {
             payee: r.payee,
             note: r.note,
             template_id: r.template_id,
+            split: r.split.map(|v| v as i64),
+            plan: r.plan,
             created_at: r.created_at as i64,
             updated_at: r.updated_at as i64,
         }
@@ -161,6 +167,33 @@ impl From<TemplateRow> for Template {
             next_date: r.next_date,
             anchor_day: r.anchor_day as u32,
             active: r.active != 0.0,
+            created_at: r.created_at as i64,
+            updated_at: r.updated_at as i64,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct GoalRow {
+    id: String,
+    owner_id: String,
+    name: String,
+    target: f64,
+    saved: f64,
+    target_date: Option<String>,
+    created_at: f64,
+    updated_at: f64,
+}
+
+impl From<GoalRow> for Goal {
+    fn from(r: GoalRow) -> Self {
+        Goal {
+            id: r.id,
+            owner_id: r.owner_id,
+            name: r.name,
+            target: r.target as i64,
+            saved: r.saved as i64,
+            target_date: r.target_date,
             created_at: r.created_at as i64,
             updated_at: r.updated_at as i64,
         }
@@ -208,6 +241,8 @@ fn values(owner_id: &str, item: &Item) -> Vec<JsValue> {
             opt_text(t.template_id.as_deref()),
             int(t.created_at),
             int(t.updated_at),
+            opt_int(t.split),
+            opt_text(t.plan.as_deref()),
         ],
         Item::Template(t) => vec![
             text(&t.id),
@@ -225,6 +260,16 @@ fn values(owner_id: &str, item: &Item) -> Vec<JsValue> {
             int(t.created_at),
             int(t.updated_at),
         ],
+        Item::Goal(g) => vec![
+            text(&g.id),
+            text(owner_id),
+            text(&g.name),
+            int(g.target),
+            int(g.saved),
+            opt_text(g.target_date.as_deref()),
+            int(g.created_at),
+            int(g.updated_at),
+        ],
     }
 }
 
@@ -234,6 +279,7 @@ fn entity(item: &Item) -> Entity {
         Item::Category(_) => Entity::Category,
         Item::Transaction(_) => Entity::Transaction,
         Item::Template(_) => Entity::Template,
+        Item::Goal(_) => Entity::Goal,
     }
 }
 
@@ -347,6 +393,12 @@ impl BudgetRepository for D1BudgetRepository {
                 .into_iter()
                 .map(Template::from)
                 .collect(),
+            goals: self
+                .rows::<GoalRow>(Entity::Goal, owner_id, "created_at")
+                .await?
+                .into_iter()
+                .map(Goal::from)
+                .collect(),
         })
     }
 
@@ -388,6 +440,11 @@ impl BudgetRepository for D1BudgetRepository {
                 .await
                 .map_err(err)?
                 .map(|r| Item::Template(r.into())),
+            Entity::Goal => q
+                .first::<GoalRow>(None)
+                .await
+                .map_err(err)?
+                .map(|r| Item::Goal(r.into())),
         })
     }
 

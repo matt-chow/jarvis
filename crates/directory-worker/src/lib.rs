@@ -214,6 +214,8 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         .put_async("/api/v1/together/timezone", together::set_timezone)
         .get_async("/api/v1/together/busy", together::busy)
         .get_async("/api/v1/together/slots", together::find_slots)
+        .get_async("/api/v1/together/ledger", together::ledger)
+        .post_async("/api/v1/together/settlements", together::settle)
         // Files: metadata in D1, content streamed via R2
         .get_async("/api/v1/files", files::list)
         .post_async("/api/v1/files", files::upload)

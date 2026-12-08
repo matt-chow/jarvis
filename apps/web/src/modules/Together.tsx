@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Empty, inputClass, Panel, StatusChip } from "../components/ui";
 import { useHashParam } from "../hooks/useHashParam";
 import { reportIfUnauthorized } from "../hooks/useSession";
-import { api, ApiError, isNetworkError, type Member, type Proposal, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
+import { api, ApiError, isNetworkError, type Ledger, type Member, type Proposal, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
+import { DEFAULT_CURRENCY, formatMoney, parseMoney, toDecimal, type BudgetData } from "../lib/budget";
 import type { CalendarEvent } from "../lib/calendar";
+import { clientId } from "../lib/sync";
 import { localDate, type Task } from "../lib/tasks";
-import { COUNTER_FIELDS, describeProposal, eventFromSlot, inbox, slotLabel, togetherMessage, type SharedKind } from "../lib/together";
+import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, eventFromSlot, inbox, slotLabel, togetherMessage, type SharedKind } from "../lib/together";
 import type { ModuleProps } from "../App";
 
 // Together (D-052): what you share with your partner, proposals waiting for
@@ -28,6 +30,8 @@ const addDays = (date: string, n: number) => {
 export function Together({ online }: ModuleProps) {
   const [data, setData] = useState<TogetherOverview>();
   const [members, setMembers] = useState<Member[]>([]);
+  const [ledger, setLedger] = useState<Ledger>();
+  const [budget, setBudget] = useState<BudgetData>();
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -37,6 +41,11 @@ export function Together({ online }: ModuleProps) {
       const [o, m] = await Promise.all([api.together(), api.members()]);
       setData(o);
       setMembers(m);
+      if (o.partner) {
+        const [l, b] = await Promise.all([api.ledger(), api.budget().catch(() => undefined)]);
+        setLedger(l);
+        setBudget(b);
+      }
       setError(undefined);
     } catch (e) {
       reportIfUnauthorized(e);
@@ -100,6 +109,7 @@ export function Together({ online }: ModuleProps) {
   const partnerName = name(data.partner);
   const { forMe, waiting, recent } = inbox(data);
   const myZone = data.zones.find((z) => z.user_id === data.me)?.timezone ?? null;
+  const currency = budget?.currency ?? DEFAULT_CURRENCY;
 
   return (
     <div className="grid gap-[var(--gap)] lg:grid-cols-2">
@@ -115,7 +125,7 @@ export function Together({ online }: ModuleProps) {
         ) : (
           <ul className="flex flex-col gap-3">
             {forMe.map((p) => (
-              <ProposalRow key={p.id} p={p} shared={data.shared} from={name(p.proposer_id)} busy={busy || !online} run={run} />
+              <ProposalRow key={p.id} p={p} currency={currency} shared={data.shared} from={name(p.proposer_id)} busy={busy || !online} run={run} />
             ))}
           </ul>
         )}
@@ -127,7 +137,7 @@ export function Together({ online }: ModuleProps) {
         ) : (
           <ul className="flex flex-col divide-y divide-line">
             {data.shared.map((s) => (
-              <SharedRow key={`${s.kind}:${s.item_id}`} s={s} owner={s.mine ? "You" : partnerName} busy={busy || !online} run={run} />
+              <SharedRow key={`${s.kind}:${s.item_id}`} s={s} currency={currency} owner={s.mine ? "You" : partnerName} busy={busy || !online} run={run} />
             ))}
           </ul>
         )}
@@ -163,7 +173,8 @@ export function Together({ online }: ModuleProps) {
         )}
       </Panel>
 
-      <ShareSomething shared={data.shared} partnerName={partnerName} busy={busy || !online} run={run} />
+      {ledger && <SharedCosts ledger={ledger} me={data.me} partnerName={partnerName} currency={currency} busy={busy || !online} run={run} />}
+      <ShareSomething budget={budget} shared={data.shared} partnerName={partnerName} busy={busy || !online} run={run} />
       <FindTime myZone={myZone} partnerName={partnerName} busy={busy || !online} run={run} />
 
       <Panel title="Your time zone" className="lg:col-span-2">
@@ -183,12 +194,14 @@ export function Together({ online }: ModuleProps) {
 
 type Run = (fn: () => Promise<unknown>, ok: string) => Promise<void>;
 
-function ProposalRow({ p, shared, from, busy, run }: { p: Proposal; shared: SharedItem[]; from: string; busy: boolean; run: Run }) {
+function ProposalRow({ p, currency, shared, from, busy, run }: { p: Proposal; currency: string; shared: SharedItem[]; from: string; busy: boolean; run: Run }) {
   const [countering, setCountering] = useState(false);
   const kind = p.kind as SharedKind;
   const fields = COUNTER_FIELDS[kind] ?? [];
   const base = { ...(shared.find((s) => s.kind === p.kind && s.item_id === p.item_id)?.item ?? {}), ...(p.payload.item ?? {}) };
-  const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f, typeof base[f] === "string" ? (base[f] as string) : ""])));
+  const shown = (f: string) => (typeof base[f] === "string" ? (base[f] as string) : typeof base[f] === "number" && MONEY_FIELDS.has(f) ? toDecimal(base[f] as number, currency) : "");
+  const [draft, setDraft] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f, shown(f)])));
+  const [problem, setProblem] = useState<string>();
   const [note, setNote] = useState("");
   const canCounter = fields.length > 0 && (p.action === "create" || p.action === "update");
 
@@ -217,7 +230,14 @@ function ProposalRow({ p, shared, from, busy, run }: { p: Proposal; shared: Shar
           className="mt-3 grid gap-2 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
-            const item = Object.fromEntries(Object.entries(draft).filter(([k, v]) => v !== (base[k] ?? "")));
+            const item: Record<string, unknown> = {};
+            for (const [k, v] of Object.entries(draft)) {
+              if (v === shown(k)) continue;
+              if (!MONEY_FIELDS.has(k)) item[k] = v;
+              else if (parseMoney(v, currency) === undefined) return setProblem(`Enter ${k.replace(/_/g, " ")} as a number, like 12.50.`);
+              else item[k] = Math.abs(parseMoney(v, currency) as number);
+            }
+            setProblem(undefined);
             void run(() => api.counterProposal(p.id, item, note), "Sent back with your change.");
           }}
         >
@@ -226,6 +246,7 @@ function ProposalRow({ p, shared, from, busy, run }: { p: Proposal; shared: Shar
               <span className="first-letter:uppercase">{f.replace(/_/g, " ")}</span>
               <input
                 className={inputClass}
+                inputMode={MONEY_FIELDS.has(f) ? "decimal" : undefined}
                 type={f.endsWith("date") ? "date" : f.endsWith("time") ? "time" : "text"}
                 value={draft[f]}
                 onChange={(e) => setDraft((d) => ({ ...d, [f]: e.target.value }))}
@@ -236,6 +257,11 @@ function ProposalRow({ p, shared, from, busy, run }: { p: Proposal; shared: Shar
             Note
             <input className={inputClass} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
+          {problem && (
+            <p role="alert" className="text-sm text-bad sm:col-span-2">
+              {problem}
+            </p>
+          )}
           <div className="sm:col-span-2">
             <Button type="submit" variant="primary" disabled={busy}>
               Send suggestion
@@ -247,16 +273,36 @@ function ProposalRow({ p, shared, from, busy, run }: { p: Proposal; shared: Shar
   );
 }
 
-function SharedRow({ s, owner, busy, run }: { s: SharedItem; owner: string; busy: boolean; run: Run }) {
+/** A shared budget item in one line (D-053): only the fields its owner shared. */
+function budgetLine(s: SharedItem, currency: string): { title: string; when: string } {
+  const i = s.item;
+  const money = (v: unknown) => (typeof v === "number" ? formatMoney(v, currency) : "");
+  if (s.kind === "budget_transaction") {
+    const split = typeof i.split === "number" && i.split > 0 ? ` · split ${money(i.split)}` : "";
+    return { title: typeof i.payee === "string" && i.payee ? i.payee : "Expense", when: `${money(i.amount)} · ${String(i.date ?? "")}${split}` };
+  }
+  if (s.kind === "budget_category") {
+    const of = typeof i.monthly_budget === "number" ? ` of ${money(i.monthly_budget)}` : "";
+    const n = Array.isArray(i.transactions) ? ` · ${i.transactions.length} transactions` : "";
+    return { title: String(i.name ?? "Category"), when: `${money(i.spent)}${of} in ${String(i.month ?? "")}${n}` };
+  }
+  const by = i.target_date ? ` by ${String(i.target_date)}` : "";
+  return { title: String(i.name ?? "Goal"), when: `${money(i.saved)} of ${money(i.target)}${by}` };
+}
+
+function SharedRow({ s, currency, owner, busy, run }: { s: SharedItem; currency: string; owner: string; busy: boolean; run: Run }) {
   const item = s.item;
-  const title = typeof item.title === "string" ? item.title : "(untitled)";
+  const isBudget = s.kind.startsWith("budget_");
+  const line = isBudget ? budgetLine(s, currency) : undefined;
+  const title = line?.title ?? (typeof item.title === "string" ? item.title : "(untitled)");
   const done = item.status === "done";
   const when =
-    s.kind === "event"
+    line?.when ??
+    (s.kind === "event"
       ? `${String(item.start_date ?? "")}${item.start_time ? ` ${String(item.start_time)}` : ""}${item.timezone ? ` (${String(item.timezone)})` : ""}`
       : item.due_date
         ? `Due ${String(item.due_date)}`
-        : "";
+        : "");
   return (
     <li className="flex flex-wrap items-center gap-3 py-2 text-sm">
       {s.kind === "task" ? (
@@ -269,7 +315,7 @@ function SharedRow({ s, owner, busy, run }: { s: SharedItem; owner: string; busy
           onChange={() => void run(() => api.sharedTaskStatus(s.item_id, done ? "open" : "done"), done ? "Reopened." : "Checked off.")}
         />
       ) : (
-        <span aria-hidden className="font-mono text-xs text-muted">EVT</span>
+        <span aria-hidden className="font-mono text-xs text-muted">{isBudget ? "$" : "EVT"}</span>
       )}
       <span className={`flex-1 ${done ? "text-muted line-through" : ""}`}>
         {title}
@@ -287,7 +333,63 @@ function SharedRow({ s, owner, busy, run }: { s: SharedItem; owner: string; busy
   );
 }
 
-function ShareSomething({ shared, partnerName, busy, run }: { shared: SharedItem[]; partnerName: string; busy: boolean; run: Run }) {
+/** Shared expenses and who owes whom (D-053). Only the one owed records a payment, so it needs no approval. */
+function SharedCosts({ ledger, me, partnerName, currency, busy, run }: { ledger: Ledger; me: string; partnerName: string; currency: string; busy: boolean; run: Run }) {
+  const owed = ledger.balance;
+  const summary = owed > 0 ? `${partnerName} owes you ${formatMoney(owed, currency)}` : owed < 0 ? `You owe ${partnerName} ${formatMoney(-owed, currency)}` : "You're even";
+  return (
+    <Panel title="Shared costs" className="lg:col-span-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="flex-1 text-sm" role="status">
+          {summary}
+        </p>
+        {owed > 0 && (
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={() => void run(() => api.settle({ id: clientId(), amount: owed, date: localDate(), note: "" }), `Recorded ${partnerName}'s payment.`)}
+          >
+            {partnerName} paid me back
+          </Button>
+        )}
+      </div>
+      {ledger.splits.length === 0 && ledger.settlements.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">Add a partner's share to an expense in Budget and share it here; the balance adds up the shares and payments.</p>
+      ) : (
+        <ul className="mt-3 flex flex-col gap-1 text-sm">
+          {ledger.splits.slice(0, 8).map((l) => (
+            <li key={l.item_id} className="flex gap-2">
+              <span className="flex-1">{l.paid_by === me ? "You paid" : `${partnerName} paid`} {formatMoney(l.amount, currency)}</span>
+              <span className="font-mono text-xs text-muted">
+                share {formatMoney(l.split, currency)} · {l.date}
+              </span>
+            </li>
+          ))}
+          {ledger.settlements.slice(0, 5).map((s) => (
+            <li key={s.id} className="flex gap-2 text-muted">
+              <span className="flex-1">{s.from_id === me ? "You paid back" : `${partnerName} paid back`} {formatMoney(s.amount, currency)}</span>
+              <span className="font-mono text-xs">{s.date}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+/** What the share includes: notes (and location) left out unless included; a budget category as a summary unless its transactions are. */
+const INCLUDE: Partial<Record<SharedKind, string>> = {
+  event: "Include notes and location",
+  budget_transaction: "Include the note",
+  budget_category: "Include this month's transactions (date, amount, payee)",
+};
+
+function shareRequest(kind: SharedKind, id: string, include: boolean) {
+  const omit: Record<SharedKind, string[]> = { task: ["notes"], event: ["notes", "location"], budget_transaction: ["note"], budget_category: [], budget_goal: [] };
+  return { action: "share" as const, kind, item_id: id, omit: include ? [] : omit[kind], ...(kind === "budget_category" ? { detail: include ? ("full" as const) : ("summary" as const) } : {}) };
+}
+
+function ShareSomething({ budget, shared, partnerName, busy, run }: { budget?: BudgetData; shared: SharedItem[]; partnerName: string; busy: boolean; run: Run }) {
   const [tasks, setTasks] = useState<Task[]>();
   const [events, setEvents] = useState<CalendarEvent[]>();
   const wanted = useHashParam("share");
@@ -311,8 +413,15 @@ function ShareSomething({ shared, partnerName, busy, run }: { shared: SharedItem
         .filter((e) => (e.repeat_until ?? e.end_date) >= today || e.repeat !== "none")
         .filter((e) => !isShared("event", e.id))
         .map((e) => ({ value: `event:${e.id}`, label: `Event · ${e.title} · ${e.start_date}` })),
+      ...(budget?.categories ?? []).filter((c) => c.kind === "expense" && !isShared("budget_category", c.id)).map((c) => ({ value: `budget_category:${c.id}`, label: `Budget · ${c.name}` })),
+      ...(budget?.goals ?? []).filter((g) => !isShared("budget_goal", g.id)).map((g) => ({ value: `budget_goal:${g.id}`, label: `Goal · ${g.name}` })),
+      ...(budget?.transactions ?? [])
+        .filter((t) => t.kind === "expense" && !isShared("budget_transaction", t.id))
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 30)
+        .map((t) => ({ value: `budget_transaction:${t.id}`, label: `Expense · ${t.payee || "(no payee)"} · ${formatMoney(t.amount, budget?.currency ?? DEFAULT_CURRENCY)} · ${t.date}` })),
     ];
-  }, [tasks, events, shared]);
+  }, [tasks, events, budget, shared]);
 
   const [kind, id] = choice.split(":");
   return (
@@ -322,11 +431,11 @@ function ShareSomething({ shared, partnerName, busy, run }: { shared: SharedItem
         onSubmit={(e) => {
           e.preventDefault();
           if (!id) return;
-          void run(() => api.propose({ action: "share", kind: kind as SharedKind, item_id: id, omit: keepNotes ? [] : ["notes"] }), `Sent to ${partnerName} to accept.`).then(() => setChoice(""));
+          void run(() => api.propose(shareRequest(kind as SharedKind, id, keepNotes)), `Sent to ${partnerName} to accept.`).then(() => setChoice(""));
         }}
       >
         <label className="flex flex-col gap-1 text-xs text-muted">
-          Your task or event
+          Your task, event, or budget item
           <select className={inputClass} value={choice} onChange={(e) => setChoice(e.target.value)} disabled={!tasks || !events}>
             <option value="">{tasks && events ? "Choose…" : "Loading…"}</option>
             {options.map((o) => (
@@ -336,10 +445,12 @@ function ShareSomething({ shared, partnerName, busy, run }: { shared: SharedItem
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={keepNotes} onChange={(e) => setKeepNotes(e.target.checked)} />
-          Include notes{kind === "event" ? " and location" : ""}
-        </label>
+        {kind !== "budget_goal" && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={keepNotes} onChange={(e) => setKeepNotes(e.target.checked)} />
+            {INCLUDE[kind as SharedKind] ?? "Include notes"}
+          </label>
+        )}
         <p className="text-xs text-muted">It stays private until {partnerName} accepts. They see only the fields you include.</p>
         <div>
           <Button type="submit" variant="primary" disabled={busy || !id}>

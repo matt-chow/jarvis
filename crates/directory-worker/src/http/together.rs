@@ -3,6 +3,7 @@
 //! the core service scopes everything to the caller's household.
 
 use super::auth::principal;
+use super::shared_budget::SharedBudget;
 use super::{error, error_with, json, read_json};
 use crate::d1::{D1EventRepository, D1FileRepository, D1TaskRepository, D1TogetherRepository};
 use crate::zone::IntlZones;
@@ -43,6 +44,9 @@ impl WorkerItems {
     fn events(&self) -> std::result::Result<D1EventRepository, ItemError> {
         self.db().map(D1EventRepository::new)
     }
+    fn budget(&self) -> std::result::Result<SharedBudget, ItemError> {
+        Ok(SharedBudget::new(self.db()?, self.now))
+    }
 }
 
 fn task_err(e: TaskError) -> ItemError {
@@ -70,8 +74,6 @@ fn shape<T: serde::de::DeserializeOwned>(v: &Value) -> std::result::Result<T, It
 fn to_value<T: Serialize>(v: &T) -> std::result::Result<Value, ItemError> {
     serde_json::to_value(v).map_err(|e| ItemError::Backend(e.to_string()))
 }
-
-const LATER: &str = "budget sharing arrives with the shared budget";
 
 impl Items for WorkerItems {
     async fn load(
@@ -114,7 +116,7 @@ impl Items for WorkerItems {
                     Err(_) => return Err(ItemError::Backend("files".into())),
                 }
             }
-            _ => return Err(ItemError::Invalid(LATER.into())),
+            _ => return self.budget()?.load(owner, kind, id).await,
         };
         Ok(found)
     }
@@ -141,7 +143,7 @@ impl Items for WorkerItems {
             (Kind::Task, _) => shape::<TaskPatch>(item).map(|_| ()),
             (Kind::Event, Action::Create) => shape::<NewEvent>(item).map(|_| ()),
             (Kind::Event, _) => shape::<EventPatch>(item).map(|_| ()),
-            _ => Err(ItemError::Invalid(LATER.into())),
+            _ => SharedBudget::check(kind, action, item),
         };
         r.map_err(|e| match e {
             ItemError::Invalid(m) => m,
@@ -177,7 +179,7 @@ impl Items for WorkerItems {
                     .map(|_| ())
                     .map_err(event_err)
             }
-            _ => Err(ItemError::Invalid(LATER.into())),
+            _ => self.budget()?.create(owner, kind, id, input).await,
         }
     }
 
@@ -205,7 +207,7 @@ impl Items for WorkerItems {
                     .map(|_| ())
                     .map_err(event_err)
             }
-            _ => Err(ItemError::Invalid(LATER.into())),
+            _ => self.budget()?.update(owner, kind, id, patch).await,
         }
     }
 
@@ -230,7 +232,7 @@ impl Items for WorkerItems {
                     .await
                     .map_err(event_err)
             }
-            _ => Err(ItemError::Invalid(LATER.into())),
+            _ => self.budget()?.delete(owner, kind, id).await,
         }
     }
 }
@@ -605,4 +607,25 @@ pub async fn mine(req: Request, rc: RouteContext<()>) -> Result<Response> {
 pub async fn is_shared(env: &worker::Env, kind: Kind, id: &str) -> Result<bool> {
     let repo = D1TogetherRepository::new(env.d1(bindings::DB)?);
     Ok(repo.share(kind, id).await.ok().flatten().is_some())
+}
+
+/// `GET /api/v1/together/ledger`: shared splits, settlements, and the balance (D-053).
+pub async fn ledger(req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    match c.service().ledger(&c.principal).await {
+        Ok(l) => json(200, &l),
+        Err(e) => together_error(e),
+    }
+}
+
+/// `POST /api/v1/together/settlements {id?, amount, date, note}`: the caller
+/// records that the partner paid them back.
+pub async fn settle(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let input: directory_core::together::NewSettlement =
+        try_or_respond!(read_json(&mut req).await?);
+    match c.service().settle(&c.principal, input).await {
+        Ok(s) => json(201, &s),
+        Err(e) => together_error(e),
+    }
 }

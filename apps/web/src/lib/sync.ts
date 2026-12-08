@@ -523,7 +523,7 @@ function describeOp(op: Op): string {
   }
 }
 
-const BUDGET_NOUN: Record<BudgetEntity, string> = { accounts: "account", categories: "category", transactions: "transaction", templates: "recurring item" };
+const BUDGET_NOUN: Record<BudgetEntity, string> = { accounts: "account", categories: "category", transactions: "transaction", templates: "recurring item", goals: "goal" };
 
 function conflictOf(op: Op, e: unknown): Conflict | undefined {
   if (!(e instanceof ApiError) || e.code !== "conflict") return undefined;

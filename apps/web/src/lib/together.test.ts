@@ -66,6 +66,11 @@ describe("together (D-052)", () => {
     expect(eventFromSlot({ ...slot, local: [{ zone: "UTC", date: "2031-03-04", time: "23:00" }] }, "UTC", 120, "Late")).toBeUndefined();
   });
 
+  it("names budget items by name or payee (D-053)", () => {
+    expect(describeProposal(p({ kind: "budget_goal", payload: { item: { name: "Trip" } } }), [])).toBe("Share goal “Trip”");
+    expect(describeProposal(p({ kind: "budget_transaction", payload: { item: { payee: "Market" } } }), [])).toBe("Share expense “Market”");
+  });
+
   it("explains server codes", () => {
     expect(togetherMessage("stale")).toMatch(/changed/);
     expect(togetherMessage("weird")).toBe("Request failed (weird).");

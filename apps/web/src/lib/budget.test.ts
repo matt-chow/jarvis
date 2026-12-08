@@ -11,6 +11,8 @@ import {
   parseCsv,
   parseMoney,
   postLocally,
+  recordFrom,
+  upsertRecord,
   presetRange,
   previewImport,
   removeRecord,
@@ -160,6 +162,12 @@ describe("local changes", () => {
     const b = sample();
     const row = { id: ID(20), kind: "expense" as const, account_id: ID(1), to_account_id: null, category_id: null, amount: 5, date: "2026-11-04", payee: "", note: "" };
     expect(importLocally(b, [row, { ...row, id: ID(50) }], 1).transactions).toHaveLength(5);
+  });
+
+  it("adds a goal to a budget cached before goals existed (D-053)", () => {
+    const { goals: _, ...old } = sample();
+    const g = recordFrom("goals", ID(60), { name: " Trip ", target: 100, saved: 0, target_date: null }, 5);
+    expect(upsertRecord(old, "goals", g).goals).toEqual([{ id: ID(60), name: "Trip", target: 100, saved: 0, target_date: null, created_at: 5, updated_at: 5 }]);
   });
 });
 

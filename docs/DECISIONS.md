@@ -1392,3 +1392,36 @@ Redesign (bento dashboards, per-user layouts), budget sharing (goals,
 splits, settlement), remote MCP with OAuth replacing JARVIS, partner chat
 and comments, and Listen Together each record their details below as they
 land.
+
+## D-053 — Shared budget: goals, splits, settlement, and what a partner sees
+**Status:** accepted (owner brief, 2026-12-08). The budget slice of D-052.
+
+- **Each partner keeps their own budget.** Accounts, balances, recurring
+  templates, and every unshared record stay private. Accounts and templates
+  can't be shared at all.
+- **Goals** (migration 0032, `budget_goals`): a name, a target, what's saved,
+  and an optional date. They're private until shared, like any budget record.
+- **What sharing shows** is a projection that the server builds:
+  - An expense shows its amount, date, payee, note, split, plan link, and
+    category name. Its account ids never appear. The owner may leave out
+    the note (left out by default in the app) or the payee.
+  - A category shows its limit and this month's spending. With **summary**
+    detail (the app's default), that's all. With **full** detail it also
+    lists this month's transactions in that category, as date, amount, and
+    payee only.
+  - A goal shows itself.
+- **Splits.** An expense can carry `split`, the partner's share in minor
+  units (0..amount, expenses only). The app offers Half or a custom amount.
+  A `plan` field links the cost to a plan item (`event:<id>` or `task:<id>`).
+  Both live on the transaction, so once it's shared, changing them is a
+  proposal like any other edit.
+- **Balance.** `GET /together/ledger` adds up the shared expenses that have a
+  split: what the partner owes the caller minus what the caller owes, less
+  recorded payments. Unshared expenses never count.
+- **Manual settlement.** Only the partner who is owed records a payment
+  (`POST /together/settlements`, from = partner, to = caller). Because it
+  only lowers what they're owed, it needs no approval. A client id makes it
+  retry-safe. No money moves; the app is a ledger only.
+- Changes to shared budget items through `/budget` return `202` with the
+  owner's own full record (not the projection), so a cached copy stays whole
+  offline.

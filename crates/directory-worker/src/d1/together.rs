@@ -2,7 +2,8 @@
 
 use super::{changes, count, err, int, opt_int, opt_text, stmt, text};
 use directory_core::together::{
-    Action, Detail, Household, Kind, Payload, Proposal, Share, Status, TogetherRepository,
+    Action, Detail, Household, Kind, Payload, Proposal, Settlement, Share, Status,
+    TogetherRepository,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -340,5 +341,65 @@ impl TogetherRepository for D1TogetherRepository {
         .await
         .map_err(err)?;
         Ok(changes(&r) == 1)
+    }
+
+    async fn insert_settlement(&self, s: &Settlement) -> Result<bool, String> {
+        let r = stmt(
+            &self.db,
+            "INSERT INTO settlements (id, household_id, from_id, to_id, amount, date, note, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT (id) DO NOTHING",
+            &[
+                text(&s.id),
+                text(&s.household_id),
+                text(&s.from_id),
+                text(&s.to_id),
+                int(s.amount),
+                text(&s.date),
+                text(&s.note),
+                int(s.created_at),
+            ],
+        )?
+        .run()
+        .await
+        .map_err(err)?;
+        Ok(changes(&r) == 1)
+    }
+
+    async fn settlements(&self, household_id: &str) -> Result<Vec<Settlement>, String> {
+        #[derive(Deserialize)]
+        struct Row {
+            id: String,
+            household_id: String,
+            from_id: String,
+            to_id: String,
+            amount: f64,
+            date: String,
+            note: String,
+            created_at: f64,
+        }
+        let rows = stmt(
+            &self.db,
+            "SELECT id, household_id, from_id, to_id, amount, date, note, created_at
+               FROM settlements WHERE household_id = ?1 ORDER BY date DESC, created_at DESC",
+            &[text(household_id)],
+        )?
+        .all()
+        .await
+        .map_err(err)?
+        .results::<Row>()
+        .map_err(err)?;
+        Ok(rows
+            .into_iter()
+            .map(|r| Settlement {
+                id: r.id,
+                household_id: r.household_id,
+                from_id: r.from_id,
+                to_id: r.to_id,
+                amount: r.amount as i64,
+                date: r.date,
+                note: r.note,
+                created_at: r.created_at as i64,
+            })
+            .collect())
     }
 }

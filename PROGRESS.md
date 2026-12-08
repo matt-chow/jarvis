@@ -141,7 +141,12 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
    check-off, partner busy times without titles, and a slot finder in both
    zones. **Sharing UI is done** (Together screen, Private/Shared markers in
    task and event details, approvals with counter, slot finder, a notice when
-   an edit waits for the partner). Staging now needs migrations 0025–0031.
+   an edit waits for the partner). **Shared budget is done** (D-053,
+   migration 0032, schema v32): goals, a partner's share on expenses, plan
+   links, sharing a category (summary or detail), expense, or goal as a
+   server-side projection without accounts, the balance, and manual
+   settlement by the partner who is owed. Staging now needs migrations
+   0025–0032.
    Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
    e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).
 0000. **Personal home redesign (D-050) is committed and pushed, not

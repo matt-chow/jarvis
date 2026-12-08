@@ -44,7 +44,7 @@ export function applyBudgetLocally(items: BudgetData[], op: Op, now = Date.now()
   switch (op.kind) {
     case "budget.create":
     case "budget.update": {
-      const old = (data[op.entity] as { id: string }[]).find((x) => x.id === op.id) as Records[Entity] | undefined;
+      const old = ((data[op.entity] ?? []) as { id: string }[]).find((x) => x.id === op.id) as Records[Entity] | undefined;
       return [upsertRecord(data, op.entity, recordFrom(op.entity, op.id, op.input, now, old))];
     }
     case "budget.delete":

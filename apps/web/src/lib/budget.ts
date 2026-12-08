@@ -10,7 +10,7 @@
 
 export type Flow = "expense" | "income" | "transfer";
 export type Cadence = "weekly" | "biweekly" | "monthly" | "yearly";
-export type Entity = "accounts" | "categories" | "transactions" | "templates";
+export type Entity = "accounts" | "categories" | "transactions" | "templates" | "goals";
 
 export const ACCOUNT_KINDS = ["cash", "chequing", "savings", "credit", "other"] as const;
 export type AccountKind = (typeof ACCOUNT_KINDS)[number];
@@ -52,6 +52,10 @@ export interface Transaction {
   date: string;
   payee: string;
   note: string;
+  /** The partner's share of a shared expense (D-053), in minor units. */
+  split?: number | null;
+  /** A linked plan item: `event:<id>` or `task:<id>`. */
+  plan?: string | null;
   /** The recurring template this was posted from. */
   template_id: string | null;
   created_at: number;
@@ -81,6 +85,25 @@ export interface BudgetData {
   categories: BudgetCategory[];
   transactions: Transaction[];
   templates: Template[];
+  /** Savings goals (D-053); missing in caches from before it. */
+  goals?: Goal[];
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  target: number;
+  saved: number;
+  target_date: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface GoalInput {
+  name: string;
+  target: number;
+  saved: number;
+  target_date: string | null;
 }
 
 export interface AccountInput {
@@ -106,6 +129,8 @@ export interface TransactionInput {
   date: string;
   payee: string;
   note: string;
+  split?: number | null;
+  plan?: string | null;
 }
 
 export interface TemplateInput {
@@ -125,6 +150,7 @@ export interface Inputs {
   categories: CategoryInput;
   transactions: TransactionInput;
   templates: TemplateInput;
+  goals: GoalInput;
 }
 
 export interface Records {
@@ -132,6 +158,7 @@ export interface Records {
   categories: BudgetCategory;
   transactions: Transaction;
   templates: Template;
+  goals: Goal;
 }
 
 /** `POST /api/v1/budget/import`. */
@@ -428,6 +455,8 @@ export function recordFrom<E extends Entity>(entity: E, id: string, input: Input
         payee: (input as TransactionInput).payee.trim(),
         note: (input as TransactionInput).note.trim(),
       } as Records[E];
+    case "goals":
+      return { id, created_at, updated_at: now, ...(input as GoalInput), name: (input as GoalInput).name.trim() } as Records[E];
     default: {
       const t = input as TemplateInput;
       return { id, created_at, updated_at: now, ...t, payee: t.payee.trim(), anchor_day: Number(t.next_date.slice(8, 10)) } as Records[E];
@@ -437,13 +466,13 @@ export function recordFrom<E extends Entity>(entity: E, id: string, input: Input
 
 /** Replace the record with the same id in its list, or add it. */
 export function upsertRecord<E extends Entity>(data: BudgetData, entity: E, record: Records[E]): BudgetData {
-  const list = data[entity] as Records[E][];
+  const list = (data[entity] ?? []) as Records[E][];
   const next = list.some((x) => x.id === record.id) ? list.map((x) => (x.id === record.id ? record : x)) : [...list, record];
   return { ...data, [entity]: next };
 }
 
 export function removeRecord(data: BudgetData, entity: Entity, id: string): BudgetData {
-  const next = { ...data, [entity]: (data[entity] as { id: string }[]).filter((x) => x.id !== id) } as BudgetData;
+  const next = { ...data, [entity]: ((data[entity] ?? []) as { id: string }[]).filter((x) => x.id !== id) } as BudgetData;
   if (entity !== "categories") return next;
   const clear = <T extends { category_id: string | null }>(x: T): T => (x.category_id === id ? { ...x, category_id: null } : x);
   return { ...next, transactions: next.transactions.map(clear), templates: next.templates.map(clear) };

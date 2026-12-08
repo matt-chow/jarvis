@@ -1483,6 +1483,35 @@ async function local() {
       expect(slots.status === 200 && slots.json.slots.length > 0 && slots.json.slots[0].local.length === 2, `slots ${slots.text}`);
       expect((await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-06-04`)).status === 400, "range capped");
 
+      // Shared budget (D-053): only what was shared, in the detail chosen.
+      const today = new Date().toISOString().slice(0, 10);
+      const acct = await api.req("POST", "/api/v1/budget/accounts", { body: { name: "Private checking", opening_balance: 900000 } });
+      const groceries = await api.req("POST", "/api/v1/budget/categories", { body: { name: "Groceries", monthly_budget: 40000 } });
+      const spend = { kind: "expense", account_id: acct.json.id, category_id: groceries.json.id, amount: 6000, date: today, payee: "Market" };
+      const shop = await api.req("POST", "/api/v1/budget/transactions", { body: { ...spend, split: 3000 } });
+      await api.req("POST", "/api/v1/budget/transactions", { body: { ...spend, amount: 1234, payee: "Secret gift" } });
+      expect(shop.status === 201 && shop.json.split === 3000, `split txn ${shop.status} ${shop.text}`);
+      expect((await api.req("POST", "/api/v1/budget/transactions", { body: { ...spend, split: 7000 } })).status === 400, "split over amount refused");
+      const goal = await api.req("POST", "/api/v1/budget/goals", { body: { name: "Trip", target: 200000 } });
+      expect(goal.status === 201, `goal ${goal.status} ${goal.text}`);
+      for (const [kind, item_id, detail] of [["budget_transaction", shop.json.id], ["budget_category", groceries.json.id, "summary"], ["budget_goal", goal.json.id]]) {
+        const s = await api.req("POST", `${t}/proposals`, { body: { action: "share", kind, item_id, detail } });
+        expect((await partner.req("POST", `${t}/proposals/${s.json.id}/accept`)).json.status === "accepted", `share ${kind} ${s.text}`);
+      }
+      const view = await partner.req("GET", t);
+      const cat = view.json.shared.find((s) => s.kind === "budget_category");
+      expect(cat && cat.item.spent === 7234 && !("transactions" in cat.item), `summary category ${JSON.stringify(cat)}`);
+      expect(!view.text.includes(acct.json.id) && !view.text.includes("Private checking") && !view.text.includes("900000"), "no account in shared view");
+      const goalEdit = await api.req("PUT", `/api/v1/budget/goals/${goal.json.id}`, { body: { name: "Trip", target: 250000 } });
+      expect(goalEdit.status === 202, `shared goal edit → ${goalEdit.status}`);
+      expect((await partner.req("POST", `${t}/proposals/${goalEdit.headers.get("Directory-Proposal")}/counter`, { body: { item: { target: 220000 } } })).status === 201, "counter goal");
+      const owed = await partner.req("GET", `${t}/ledger`);
+      expect(owed.status === 200 && owed.json.balance === -3000 && owed.json.splits.length === 1, `partner ledger ${owed.text}`);
+      const paid = await api.req("POST", `${t}/settlements`, { body: { amount: 3000, date: today, note: "groceries" } });
+      expect(paid.status === 201 && paid.json.to_id !== paid.json.from_id, `settle ${paid.status} ${paid.text}`);
+      expect((await api.req("POST", `${t}/settlements`, { body: { id: paid.json.id, amount: 3000, date: today, note: "groceries" } })).status === 201, "settle retry-safe");
+      expect((await api.req("GET", `${t}/ledger`)).json.balance === 0, "settled");
+
       const members = await api.req("GET", "/api/v1/auth/members");
       const p = members.json.members.find((m) => m.role === "partner");
       expect(members.json.members.length === 2 && p && !p.you, JSON.stringify(members.json));

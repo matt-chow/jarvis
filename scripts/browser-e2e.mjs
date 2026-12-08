@@ -1401,6 +1401,27 @@ ${today},Cafe,-4.00
       await second.page.waitForText("Checked off.");
       const mine = await page.evaluate(`fetch("/api/v1/tasks/${made.id}").then((r) => r.json())`);
       if (mine.status !== "done") throw new Error(`owner's task not done: ${JSON.stringify(mine)}`);
+
+      // Shared budget (D-053): a split expense shared without its note; the
+      // partner sees what they owe; the owner records the payment.
+      const acct = (await page.evaluate(`fetch("/api/v1/budget").then((r) => r.json())`)).accounts[0];
+      const spent = await page.evaluate(
+        `fetch("/api/v1/budget/transactions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "expense", account_id: "${acct.id}", amount: 2000, split: 1000, date: "${new Date().toISOString().slice(0, 10)}", payee: "Dinner out", note: "private note" }) }).then((r) => r.json())`,
+      );
+      await page.hash(`/together?share=budget_transaction:${spent.id}`);
+      await page.waitForText("Include the note");
+      await page.click("Propose sharing");
+      await page.waitForText("Sent to Browser Partner to accept");
+      await second.page.hash("/home");
+      await second.page.hash("/together");
+      await second.page.waitForText("Share expense “Dinner out”");
+      await second.page.click("Accept");
+      await second.page.waitForText("You owe Browser Owner");
+      if ((await second.page.text()).includes("private note")) throw new Error("partner sees the omitted note");
+      await page.hash("/home");
+      await page.hash("/together");
+      await page.click("Browser Partner paid me back");
+      await page.waitForText("You're even");
     } finally {
       await second.close();
     }

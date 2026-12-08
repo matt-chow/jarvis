@@ -1,15 +1,18 @@
 //! Budget routes (D-050). Every route requires an authenticated owner.
 
 use super::auth::principal;
-use super::{error, error_with, json, no_content, read_json};
+use super::{error, error_with, json, no_content, read_json, together};
 use crate::{bindings, d1::D1BudgetRepository, entropy::WebCryptoEntropy, try_or_respond};
+use directory_core::budget::BudgetRepository;
 use directory_core::budget::{
-    AccountInput, BudgetError, BudgetService, CategoryInput, Entity, TemplateInput,
+    AccountInput, BudgetError, BudgetService, CategoryInput, Entity, GoalInput, TemplateInput,
     TransactionInput,
 };
 use directory_core::identity::Principal;
+use directory_core::together::{Action, Kind};
 use serde::Deserialize;
 use serde_json::json as body;
+use serde_json::Value;
 use worker::{Date, Request, Response, Result, RouteContext};
 
 fn budget_error(e: BudgetError) -> Result<Response> {
@@ -63,6 +66,7 @@ fn kind_param(rc: &RouteContext<()>) -> Option<Entity> {
         Some("categories") => Some(Entity::Category),
         Some("transactions") => Some(Entity::Transaction),
         Some("templates") => Some(Entity::Template),
+        Some("goals") => Some(Entity::Goal),
         _ => None,
     }
 }
@@ -120,48 +124,96 @@ pub async fn create(mut req: Request, rc: RouteContext<()>) -> Result<Response> 
             let i: TemplateInput = try_or_respond!(read_json(&mut req).await?);
             s.create_template(p, i).await.map(|v| json(201, &v))
         }
+        Entity::Goal => {
+            let i: GoalInput = try_or_respond!(read_json(&mut req).await?);
+            s.create_goal(p, i).await.map(|v| json(201, &v))
+        }
     }
     .unwrap_or_else(budget_error)
 }
 
-/// `PUT /api/v1/budget/:kind/:id`: replace every editable field.
+/// The shareable kind for a budget entity (accounts and templates stay private).
+fn shared_kind(e: Entity) -> Option<Kind> {
+    match e {
+        Entity::Category => Some(Kind::BudgetCategory),
+        Entity::Transaction => Some(Kind::BudgetTransaction),
+        Entity::Goal => Some(Kind::BudgetGoal),
+        Entity::Account | Entity::Template => None,
+    }
+}
+
+fn parse<T: serde::de::DeserializeOwned>(raw: Value) -> Result<std::result::Result<T, Response>> {
+    Ok(match serde_json::from_value(raw) {
+        Ok(v) => Ok(v),
+        Err(e) => Err(error_with(400, "invalid_json", e.to_string())?),
+    })
+}
+
+/// `PUT /api/v1/budget/:kind/:id`: replace every editable field. A shared
+/// item's change becomes a proposal to the partner (202, D-053).
 pub async fn replace(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
     let Some(kind) = kind_param(&rc) else {
         return error(404, "not_found");
     };
+    let raw: Value = try_or_respond!(read_json(&mut req).await?);
+    let id = id_param(&rc);
+    if let Some(k) = shared_kind(kind) {
+        if let Some(resp) =
+            together::intercept(&rc.env, &c.principal, k, &id, Action::Update, raw.clone()).await?
+        {
+            return owner_view(&c, kind, &id, resp).await;
+        }
+    }
     let s = c.service();
     let p = &c.principal;
-    let id = id_param(&rc);
     match kind {
         Entity::Account => {
-            let i: AccountInput = try_or_respond!(read_json(&mut req).await?);
+            let i: AccountInput = try_or_respond!(parse(raw)?);
             s.replace_account(p, &id, i).await.map(|v| json(200, &v))
         }
         Entity::Category => {
-            let i: CategoryInput = try_or_respond!(read_json(&mut req).await?);
+            let i: CategoryInput = try_or_respond!(parse(raw)?);
             s.replace_category(p, &id, i).await.map(|v| json(200, &v))
         }
         Entity::Transaction => {
-            let i: TransactionInput = try_or_respond!(read_json(&mut req).await?);
+            let i: TransactionInput = try_or_respond!(parse(raw)?);
             s.replace_transaction(p, &id, i)
                 .await
                 .map(|v| json(200, &v))
         }
         Entity::Template => {
-            let i: TemplateInput = try_or_respond!(read_json(&mut req).await?);
+            let i: TemplateInput = try_or_respond!(parse(raw)?);
             s.replace_template(p, &id, i).await.map(|v| json(200, &v))
+        }
+        Entity::Goal => {
+            let i: GoalInput = try_or_respond!(parse(raw)?);
+            s.replace_goal(p, &id, i).await.map(|v| json(200, &v))
         }
     }
     .unwrap_or_else(budget_error)
 }
 
-/// `DELETE /api/v1/budget/:kind/:id`.
+/// `DELETE /api/v1/budget/:kind/:id`. Deleting a shared item is a proposal.
 pub async fn delete(req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
     let Some(kind) = kind_param(&rc) else {
         return error(404, "not_found");
     };
+    if let Some(k) = shared_kind(kind) {
+        if let Some(resp) = together::intercept(
+            &rc.env,
+            &c.principal,
+            k,
+            &id_param(&rc),
+            Action::Delete,
+            Value::Null,
+        )
+        .await?
+        {
+            return Ok(resp);
+        }
+    }
     match c.service().delete(&c.principal, kind, &id_param(&rc)).await {
         Ok(()) => no_content(),
         Err(e) => budget_error(e),
@@ -205,4 +257,27 @@ pub async fn import(mut req: Request, rc: RouteContext<()>) -> Result<Response> 
         Ok(r) => json(200, &r),
         Err(e) => budget_error(e),
     }
+}
+
+/// A 202 for the owner carries their own unchanged record (the shared
+/// projection leaves account fields out), so a cached copy stays whole.
+async fn owner_view(c: &Ctx, kind: Entity, id: &str, proposed: Response) -> Result<Response> {
+    let header = proposed
+        .headers()
+        .get("Directory-Proposal")?
+        .unwrap_or_default();
+    let item = match c.repo.get(&c.principal.user_id, kind, id).await {
+        Ok(Some(item)) => item,
+        _ => return Ok(proposed),
+    };
+    use directory_core::budget::Item;
+    let mut resp = match item {
+        Item::Category(v) => json(202, &v),
+        Item::Transaction(v) => json(202, &v),
+        Item::Goal(v) => json(202, &v),
+        Item::Account(v) => json(202, &v),
+        Item::Template(v) => json(202, &v),
+    }?;
+    resp.headers_mut().set("Directory-Proposal", &header)?;
+    Ok(resp)
 }

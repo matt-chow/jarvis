@@ -151,6 +151,23 @@ export interface TogetherOverview {
   zones: { user_id: string; timezone: string | null }[];
 }
 
+/** Shared expenses, settlements, and the balance (D-053). Positive: the partner owes you. */
+export interface Settlement {
+  id: string;
+  from_id: string;
+  to_id: string;
+  amount: number;
+  date: string;
+  note: string;
+  created_at: number;
+}
+
+export interface Ledger {
+  balance: number;
+  splits: { item_id: string; paid_by: string; amount: number; split: number; date: string }[];
+  settlements: Settlement[];
+}
+
 /** A time both partners are free, with each partner's local start. */
 export interface Slot {
   start: number;
@@ -375,6 +392,8 @@ export class Api {
   sharedTaskStatus = (id: string, status: string) =>
     this.call<SharedItem>("POST", `/api/v1/together/tasks/${encodeURIComponent(id)}/status`, { status });
   setHomeZone = (timezone: string) => this.call<{ timezone: string }>("PUT", "/api/v1/together/timezone", { timezone });
+  ledger = () => this.call<Ledger>("GET", "/api/v1/together/ledger");
+  settle = (s: { id: string; amount: number; date: string; note: string }) => this.call<Settlement>("POST", "/api/v1/together/settlements", s);
   togetherSlots = async (from: string, to: string, minutes: number) =>
     (await this.call<{ slots: Slot[] }>("GET", `/api/v1/together/slots?${new URLSearchParams({ from, to, minutes: String(minutes) })}`)).slots;
 

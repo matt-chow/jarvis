@@ -73,7 +73,9 @@ impl Kind {
             Self::Event => &["notes", "location"],
             Self::Task => &["notes"],
             Self::BudgetTransaction => &["note", "payee"],
-            Self::BudgetCategory | Self::BudgetGoal | Self::File => &[],
+            // A summary category leaves its transactions out.
+            Self::BudgetCategory => &["transactions"],
+            Self::BudgetGoal | Self::File => &[],
         }
     }
 
@@ -304,6 +306,51 @@ pub enum ItemError {
     Backend(String),
 }
 
+/// Money one partner paid the other back (D-053). Only the partner who was
+/// owed records it, so it is immediate.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Settlement {
+    pub id: String,
+    #[serde(skip)]
+    pub household_id: String,
+    pub from_id: String,
+    pub to_id: String,
+    pub amount: i64,
+    pub date: String,
+    pub note: String,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct NewSettlement {
+    #[serde(default)]
+    pub id: Option<String>,
+    pub amount: i64,
+    pub date: String,
+    #[serde(default)]
+    pub note: String,
+}
+
+/// A shared expense with the partner's portion.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SplitLine {
+    pub item_id: String,
+    /// Who paid (the expense's owner).
+    pub paid_by: String,
+    pub amount: i64,
+    pub split: i64,
+    pub date: String,
+}
+
+/// What the partners owe each other from shared expenses and settlements.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Ledger {
+    /// Positive: the partner owes the caller; negative: the caller owes.
+    pub balance: i64,
+    pub splits: Vec<SplitLine>,
+    pub settlements: Vec<Settlement>,
+}
+
 /// The household as the caller sees it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Household {
@@ -340,6 +387,10 @@ pub trait TogetherRepository {
         at: i64,
         result: Option<&Value>,
     ) -> Result<bool, String>;
+    /// `false` if the id exists.
+    async fn insert_settlement(&self, s: &Settlement) -> Result<bool, String>;
+    /// Newest first.
+    async fn settlements(&self, household_id: &str) -> Result<Vec<Settlement>, String>;
 }
 
 /// Module services, acting as the item's owner. Implemented by the adapter.
@@ -512,8 +563,11 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
             }
             None => new_id(self.entropy),
         };
-        let omit = Self::check_omit(input.kind, &input.omit)?;
+        let mut omit = Self::check_omit(input.kind, &input.omit)?;
         let detail = Self::check_detail(input.kind, input.detail)?;
+        if detail == Some(Detail::Summary) && !omit.iter().any(|f| f == "transactions") {
+            omit.push("transactions".into());
+        }
         Self::check_assignee(&h, input.kind, &input.assignee_id)?;
         let mut payload = Payload {
             item: Value::Null,
@@ -1152,6 +1206,106 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
                 _ => TogetherError::NotFound,
             })?;
         self.shared_item(p, Kind::Task, id).await
+    }
+
+    /// Shared expenses with a split, settlements, and the net balance.
+    /// Accounts and unshared transactions never enter it.
+    pub async fn ledger(&self, p: &Principal) -> Result<Ledger, TogetherError> {
+        let h = self.household(p).await?;
+        let mut splits = Vec::new();
+        for s in self.shared_items(p).await? {
+            if s.share.kind != Kind::BudgetTransaction || s.item["kind"] != "expense" {
+                continue;
+            }
+            let split = s.item["split"].as_i64().unwrap_or(0);
+            if split <= 0 {
+                continue;
+            }
+            splits.push(SplitLine {
+                item_id: s.share.item_id.clone(),
+                paid_by: s.share.owner_id.clone(),
+                amount: s.item["amount"].as_i64().unwrap_or(0),
+                split,
+                date: s.item["date"].as_str().unwrap_or_default().to_owned(),
+            });
+        }
+        splits.sort_by(|a, b| b.date.cmp(&a.date));
+        let settlements = self.repo.settlements(&h.id).await.map_err(backend)?;
+        let owed: i64 = splits
+            .iter()
+            .map(|l| {
+                if l.paid_by == p.user_id {
+                    l.split
+                } else {
+                    -l.split
+                }
+            })
+            .sum();
+        let paid: i64 = settlements
+            .iter()
+            .map(|s| {
+                if s.to_id == p.user_id {
+                    s.amount
+                } else {
+                    -s.amount
+                }
+            })
+            .sum();
+        Ok(Ledger {
+            balance: owed - paid,
+            splits,
+            settlements,
+        })
+    }
+
+    /// The caller records that the partner paid them back. Retry-safe with a
+    /// client id.
+    pub async fn settle(
+        &self,
+        p: &Principal,
+        input: NewSettlement,
+    ) -> Result<Settlement, TogetherError> {
+        let (h, partner) = self.with_partner(p).await?;
+        let id = match input.id {
+            Some(id) if is_id(&id) => id,
+            Some(_) => {
+                return Err(TogetherError::Invalid(
+                    "id",
+                    "expected 32 hex characters".into(),
+                ))
+            }
+            None => new_id(self.entropy),
+        };
+        if input.amount <= 0 || input.amount > crate::budget::MAX_AMOUNT {
+            return Err(TogetherError::Invalid(
+                "amount",
+                "must be more than zero".into(),
+            ));
+        }
+        let s = Settlement {
+            id,
+            household_id: h.id.clone(),
+            from_id: partner,
+            to_id: p.user_id.clone(),
+            amount: input.amount,
+            date: validate::date(&input.date)
+                .map_err(|w| TogetherError::Invalid("date", w.into()))?,
+            note: validate::text(&input.note, NOTE_MAX)
+                .map_err(|w| TogetherError::Invalid("note", w.into()))?,
+            created_at: self.now,
+        };
+        if !self.repo.insert_settlement(&s).await.map_err(backend)? {
+            // A replay: answer with what was stored.
+            return self
+                .repo
+                .settlements(&h.id)
+                .await
+                .map_err(backend)?
+                .into_iter()
+                .find(|x| x.id == s.id && x.to_id == p.user_id)
+                .ok_or(TogetherError::Exists);
+        }
+        Ok(s)
     }
 
     /// Which of the caller's own items are shared (for the Shared chip).

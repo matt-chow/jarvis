@@ -2,7 +2,7 @@
 // in both zones. Pure helpers, unit-tested; the screen is modules/Together.tsx.
 import type { Proposal, SharedItem, Slot, TogetherOverview } from "./api";
 
-export type SharedKind = "task" | "event";
+export type SharedKind = "task" | "event" | "budget_category" | "budget_transaction" | "budget_goal";
 
 /** Proposals split by who has to act. */
 export function inbox(o: TogetherOverview): { forMe: Proposal[]; waiting: Proposal[]; recent: Proposal[] } {
@@ -22,7 +22,8 @@ const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim
 export function proposalTitle(p: Proposal, shared: SharedItem[]): string {
   const item = p.payload.item ?? {};
   const fromShare = shared.find((s) => s.kind === p.kind && s.item_id === p.item_id)?.item ?? {};
-  return str(item.title) ?? str(fromShare.title) ?? `a ${KIND[p.kind] ?? p.kind}`;
+  const name = (i: Record<string, unknown>) => str(i.title) ?? str(i.name) ?? str(i.payee);
+  return name(item) ?? name(fromShare) ?? `a ${KIND[p.kind] ?? p.kind}`;
 }
 
 /** One line: "Share task “Groceries”", "Change event “Dinner”: start_time → 19:30". */
@@ -82,7 +83,13 @@ export function eventFromSlot(slot: Slot, zone: string, minutes: number, title: 
 export const COUNTER_FIELDS: Record<SharedKind, string[]> = {
   task: ["title", "due_date"],
   event: ["title", "start_date", "start_time", "end_time", "location"],
+  budget_category: ["monthly_budget"],
+  budget_transaction: ["amount", "split", "date"],
+  budget_goal: ["name", "target", "saved", "target_date"],
 };
+
+/** Counter fields holding money in minor units (typed as decimals). */
+export const MONEY_FIELDS = new Set(["monthly_budget", "amount", "split", "target", "saved"]);
 
 const MESSAGES: Record<string, string> = {
   no_partner: "Invite your partner first (Settings › Partner).",

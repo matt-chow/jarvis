@@ -90,6 +90,7 @@ part of every slice, not deferred to the end.
 | Members: partner invite, members list, remove partner (migration 0030) | ✅ done |
 | Sharing backend: share by proposal, approvals (accept/decline/counter/withdraw), owner edits become proposals, check-off, busy times, slot finder in both zones (migration 0031, D-052) | ✅ done |
 | Sharing UI: Together screen, Private/Shared markers, approvals inbox with counter, slot finder, "sent for approval" notice | ✅ done |
+| Shared budget: goals, partner's share on expenses, plan links, share a category (summary or detail), expense, or goal, balance and manual settlement (migration 0032, D-053) | ✅ done |
 | Coordination: both calendars, free time, assignment, shared-change alerts | planned |
 | Chat between partners (polling, push, offline queue) | planned |
 | MCP server: OAuth per partner, read tools | planned |

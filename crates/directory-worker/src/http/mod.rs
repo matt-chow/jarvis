@@ -25,6 +25,7 @@ pub mod preferences;
 pub mod projects;
 pub mod reminders;
 pub mod search;
+pub mod shared_budget;
 pub mod tasks;
 pub mod together;
 
