@@ -12,6 +12,7 @@ export const THEME_KEY = "theme";
 const CHROME: Record<Exclude<Theme, "system">, string> = { light: "#f5f3ee", night: "#12131f" };
 
 export function parseTheme(value: string | null): Theme {
+  if (value === null) return "night"; // dark-first (D-054): a device that never chose follows Night
   return THEMES.find((t) => t === value) ?? "system";
 }
 

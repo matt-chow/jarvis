@@ -18,11 +18,17 @@ pub const WIDGETS: &[&str] = &[
     "modules",
 ];
 
+/// Together dashboard widgets (D-054): what the two partners share.
+pub const TOGETHER_WIDGETS: &[&str] = &["approvals", "shared", "costs", "free", "partner"];
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Preferences {
     /// `None` = the client's default layout.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dashboard: Option<Dashboard>,
+    /// The Together dashboard; `None` = the client's default (D-054).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub together: Option<Dashboard>,
     /// `None` = the client's default working hours.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub planner: Option<Planner>,
@@ -82,6 +88,9 @@ pub struct PreferencesPatch {
     /// `null` resets to the default layout.
     #[serde(default, deserialize_with = "validate::double_option")]
     pub dashboard: Option<Option<Dashboard>>,
+    /// `null` resets the Together dashboard.
+    #[serde(default, deserialize_with = "validate::double_option")]
+    pub together: Option<Option<Dashboard>>,
     /// `null` resets to the default working hours.
     #[serde(default, deserialize_with = "validate::double_option")]
     pub planner: Option<Option<Planner>>,
@@ -106,29 +115,34 @@ fn backend(e: String) -> PreferencesError {
     PreferencesError::Backend(e)
 }
 
-fn check_widgets(list: Vec<String>) -> Result<Vec<String>, PreferencesError> {
+fn check_widgets(
+    list: Vec<String>,
+    allowed: &[&str],
+    field: &'static str,
+) -> Result<Vec<String>, PreferencesError> {
     let mut seen: Vec<String> = Vec::new();
     for w in list {
-        if !WIDGETS.contains(&w.as_str()) {
-            return Err(PreferencesError::Invalid("dashboard", "unknown widget"));
+        if !allowed.contains(&w.as_str()) {
+            return Err(PreferencesError::Invalid(field, "unknown widget"));
         }
         if seen.contains(&w) {
-            return Err(PreferencesError::Invalid(
-                "dashboard",
-                "widget listed twice",
-            ));
+            return Err(PreferencesError::Invalid(field, "widget listed twice"));
         }
         seen.push(w);
     }
     Ok(seen)
 }
 
-fn check_dashboard(d: Dashboard) -> Result<Dashboard, PreferencesError> {
-    let widgets = check_widgets(d.widgets)?;
+fn check_dashboard(
+    d: Dashboard,
+    allowed: &[&str],
+    field: &'static str,
+) -> Result<Dashboard, PreferencesError> {
+    let widgets = check_widgets(d.widgets, allowed, field)?;
     // A size only matters for a shown widget; hidden ones are dropped.
     let wide = match d.wide {
         Some(w) => Some(
-            check_widgets(w)?
+            check_widgets(w, allowed, field)?
                 .into_iter()
                 .filter(|w| widgets.contains(w))
                 .collect(),
@@ -181,10 +195,15 @@ pub fn check_jarvis(mut j: JarvisPrefs) -> Result<JarvisPrefs, PreferencesError>
 /// Parse a stored document leniently, dropping widgets that no longer exist.
 pub fn from_stored(data: &str) -> Preferences {
     let mut prefs: Preferences = serde_json::from_str(data).unwrap_or_default();
-    if let Some(d) = &mut prefs.dashboard {
-        d.widgets.retain(|w| WIDGETS.contains(&w.as_str()));
-        if let Some(wide) = &mut d.wide {
-            wide.retain(|w| WIDGETS.contains(&w.as_str()));
+    for (d, allowed) in [
+        (&mut prefs.dashboard, WIDGETS),
+        (&mut prefs.together, TOGETHER_WIDGETS),
+    ] {
+        if let Some(d) = d {
+            d.widgets.retain(|w| allowed.contains(&w.as_str()));
+            if let Some(wide) = &mut d.wide {
+                wide.retain(|w| allowed.contains(&w.as_str()));
+            }
         }
     }
     prefs.planner = prefs.planner.and_then(|p| check_planner(p).ok());
@@ -220,7 +239,14 @@ impl<'a, R: PreferencesRepository> PreferencesService<'a, R> {
     ) -> Result<Preferences, PreferencesError> {
         let mut prefs = self.get(p).await?;
         if let Some(d) = patch.dashboard {
-            prefs.dashboard = d.map(check_dashboard).transpose()?;
+            prefs.dashboard = d
+                .map(|d| check_dashboard(d, WIDGETS, "dashboard"))
+                .transpose()?;
+        }
+        if let Some(d) = patch.together {
+            prefs.together = d
+                .map(|d| check_dashboard(d, TOGETHER_WIDGETS, "together"))
+                .transpose()?;
         }
         if let Some(p) = patch.planner {
             prefs.planner = p.map(check_planner).transpose()?;
@@ -272,6 +298,31 @@ mod tests {
 
     fn patch(json: &str) -> PreferencesPatch {
         serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn together_layout_has_its_own_widgets_and_leaves_mine_alone() {
+        let repo = Memory::default();
+        let svc = PreferencesService::new(&repo, 1);
+        block_on(svc.update(&me(), patch(r#"{"dashboard":{"widgets":["today"]}}"#))).unwrap();
+        let saved = block_on(svc.update(
+            &me(),
+            patch(r#"{"together":{"widgets":["costs","approvals"],"wide":["costs"]}}"#),
+        ))
+        .unwrap();
+        assert_eq!(saved.together.unwrap().widgets, ["costs", "approvals"]);
+        assert_eq!(saved.dashboard.unwrap().widgets, ["today"]);
+        for bad in [
+            r#"{"together":{"widgets":["today"]}}"#,
+            r#"{"dashboard":{"widgets":["costs"]}}"#,
+        ] {
+            assert!(matches!(
+                block_on(svc.update(&me(), patch(bad))),
+                Err(PreferencesError::Invalid(_, "unknown widget"))
+            ));
+        }
+        block_on(svc.update(&me(), patch(r#"{"together":null}"#))).unwrap();
+        assert_eq!(block_on(svc.get(&me())).unwrap().together, None);
     }
 
     #[test]

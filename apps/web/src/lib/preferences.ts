@@ -4,13 +4,17 @@ import type { Hours } from "./planner";
 export type WidgetId = "capture" | "today" | "reminders" | "habits" | "notes" | "budget" | "music" | "status" | "modules";
 
 /** Widget order (unlisted = hidden) and which shown widgets span the full width. */
-export interface Layout {
-  widgets: WidgetId[];
-  wide?: WidgetId[];
+export interface Layout<W extends string = WidgetId> {
+  widgets: W[];
+  wide?: W[];
 }
+
+export type TogetherWidgetId = "approvals" | "shared" | "costs" | "free" | "partner";
 
 export interface Preferences {
   dashboard?: Layout;
+  /** The Together dashboard (D-054). */
+  together?: Layout<TogetherWidgetId>;
   /** Working hours for slot suggestions (D-047). */
   planner?: Hours;
   /** How JARVIS schedules sessions (D-048). */
@@ -72,6 +76,7 @@ export function parseJarvisForm(f: JarvisForm): { prefs: JarvisPrefs } | { error
 /** `null` resets a field to its default; omitted fields are unchanged. */
 export interface PreferencesPatch {
   dashboard?: Layout | null;
+  together?: Layout<TogetherWidgetId> | null;
   planner?: Hours | null;
   jarvis?: JarvisPrefs | null;
 }
@@ -101,6 +106,8 @@ export function applyPreferencesPatch(p: Preferences, patch: PreferencesPatch): 
   const next = { ...p };
   if (patch.dashboard === null) delete next.dashboard;
   else if (patch.dashboard) next.dashboard = patch.dashboard;
+  if (patch.together === null) delete next.together;
+  else if (patch.together) next.together = patch.together;
   if (patch.planner === null) delete next.planner;
   else if (patch.planner) next.planner = { ...patch.planner, work_days: [...new Set(patch.planner.work_days)].sort((a, b) => a - b) };
   if (patch.jarvis === null) delete next.jarvis;
@@ -109,7 +116,7 @@ export function applyPreferencesPatch(p: Preferences, patch: PreferencesPatch): 
 }
 
 /** Move a widget up (-1) or down (+1) in the layout. */
-export function moveWidget(widgets: WidgetId[], id: WidgetId, by: -1 | 1): WidgetId[] {
+export function moveWidget<W extends string>(widgets: W[], id: W, by: -1 | 1): W[] {
   const i = widgets.indexOf(id);
   const j = i + by;
   if (i < 0 || j < 0 || j >= widgets.length) return widgets;
@@ -117,3 +124,19 @@ export function moveWidget(widgets: WidgetId[], id: WidgetId, by: -1 | 1): Widge
   [next[i], next[j]] = [next[j], next[i]];
   return next;
 }
+
+export const TOGETHER_WIDGETS: readonly { id: TogetherWidgetId; label: string; summary: string }[] = [
+  { id: "approvals", label: "Approvals", summary: "Proposals waiting for you or your partner." },
+  { id: "partner", label: "Partner today", summary: "When your partner is busy today (times only)." },
+  { id: "shared", label: "Shared", summary: "What you share, and sharing something new." },
+  { id: "costs", label: "Shared costs", summary: "Who owes whom, and paying back." },
+  { id: "free", label: "Find a time", summary: "Times you're both free." },
+];
+
+export const DEFAULT_TOGETHER: TogetherWidgetId[] = ["approvals", "partner", "shared", "costs", "free"];
+export const DEFAULT_TOGETHER_WIDE: TogetherWidgetId[] = ["approvals"];
+
+export const togetherLayoutOf = (p: Preferences | undefined): Required<Layout<TogetherWidgetId>> => ({
+  widgets: p?.together?.widgets ?? DEFAULT_TOGETHER,
+  wide: p?.together?.wide ?? DEFAULT_TOGETHER_WIDE,
+});

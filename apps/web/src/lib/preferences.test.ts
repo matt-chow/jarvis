@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyPreferencesPatch, DEFAULT_WIDGETS, jarvisForm, moveWidget, parseJarvisForm, widgetsOf } from "./preferences";
+import { applyPreferencesPatch, DEFAULT_TOGETHER, DEFAULT_WIDGETS, jarvisForm, moveWidget, parseJarvisForm, togetherLayoutOf, widgetsOf } from "./preferences";
 
 describe("dashboard preferences", () => {
   it("defaults, patches, and resets", () => {
@@ -8,6 +8,14 @@ describe("dashboard preferences", () => {
     expect(widgetsOf(custom)).toEqual(["today"]);
     expect(applyPreferencesPatch(custom, {})).toEqual(custom);
     expect(widgetsOf(applyPreferencesPatch(custom, { dashboard: null }))).toEqual(DEFAULT_WIDGETS);
+  });
+
+  it("keeps the Together layout separate from mine", () => {
+    expect(togetherLayoutOf(undefined).widgets).toEqual(DEFAULT_TOGETHER);
+    const p = applyPreferencesPatch({ dashboard: { widgets: ["today"] } }, { together: { widgets: ["costs"], wide: ["costs"] } });
+    expect(togetherLayoutOf(p)).toEqual({ widgets: ["costs"], wide: ["costs"] });
+    expect(widgetsOf(p)).toEqual(["today"]);
+    expect(togetherLayoutOf(applyPreferencesPatch(p, { together: null })).widgets).toEqual(DEFAULT_TOGETHER);
   });
 
   it("moves widgets within bounds", () => {

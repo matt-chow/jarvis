@@ -40,7 +40,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       ref={dialog}
       onClose={onClose}
       aria-labelledby="shortcuts-title"
-      className="m-auto max-h-[min(40rem,calc(100dvh-2rem))] w-[min(34rem,calc(100vw-2rem))] rounded-lg border border-line bg-panel p-0 text-ink shadow-lift backdrop:bg-black/40"
+      className="m-auto max-h-[min(40rem,calc(100dvh-2rem))] w-[min(34rem,calc(100vw-2rem))] card p-0 text-ink shadow-lift backdrop:bg-black/40"
     >
       <div className="flex items-center gap-3 border-b border-line px-5 py-4">
         <Icon name="keyboard" className="text-accent" />

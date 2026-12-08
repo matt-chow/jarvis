@@ -55,12 +55,12 @@ describe("tidal gradient", () => {
 });
 
 describe("theme choice", () => {
-  it("accepts the three choices and defaults to the system", async () => {
+  it("accepts the three choices; a device that never chose gets Night", async () => {
     const { parseTheme } = await import("./theme");
     expect(parseTheme("light")).toBe("light");
     expect(parseTheme("night")).toBe("night");
     expect(parseTheme("system")).toBe("system");
-    expect(parseTheme(null)).toBe("system");
+    expect(parseTheme(null)).toBe("night");
     expect(parseTheme("dark")).toBe("system");
   });
 });

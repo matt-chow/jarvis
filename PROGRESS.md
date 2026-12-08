@@ -145,7 +145,10 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
    migration 0032, schema v32): goals, a partner's share on expenses, plan
    links, sharing a category (summary or detail), expense, or goal as a
    server-side projection without accounts, the balance, and manual
-   settlement by the partner who is owed. Staging now needs migrations
+   settlement by the partner who is owed. **Redesign is done** (D-054):
+   dark first, neo-brutalist cards and buttons, a bento grid, and Mine and
+   Together dashboards with separate per-partner layouts (Home ›
+   Dashboard). Staging now needs migrations
    0025–0032.
    Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
    e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).

@@ -13,7 +13,7 @@ export function ModuleGrid({ navigate, exclude = [] }: { navigate: ModuleProps["
           <button
             type="button"
             onClick={() => navigate(m.id)}
-            className="press group flex h-full w-full flex-col rounded-lg border border-line bg-panel p-4 text-left transition-colors hover:border-accent focus-visible:border-accent sm:p-5"
+            className="press group flex h-full w-full flex-col card p-4 text-left transition-colors hover:-translate-y-0.5 focus-visible:-translate-y-0.5 sm:p-5"
           >
             <span className="flex items-center justify-between">
               <span aria-hidden className="grid size-9 place-items-center rounded-sm bg-sunken text-accent">

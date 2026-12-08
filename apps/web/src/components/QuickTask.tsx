@@ -46,7 +46,7 @@ export function QuickTask({ online }: { online: boolean }) {
         ref={dialog}
         onClose={() => setOpen(false)}
         aria-label="Quick add task"
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-line bg-panel p-0 text-ink shadow-lift backdrop:bg-black/40"
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] card p-0 text-ink shadow-lift backdrop:bg-black/40"
       >
         {open && <QuickTaskForm online={online} onDone={() => setOpen(false)} />}
       </dialog>

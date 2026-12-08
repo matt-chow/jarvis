@@ -168,6 +168,13 @@ export interface Ledger {
   settlements: Settlement[];
 }
 
+/** A busy interval (UTC ms); the partner's carry no titles. */
+export interface Busy {
+  start: number;
+  end: number;
+  all_day: boolean;
+}
+
 /** A time both partners are free, with each partner's local start. */
 export interface Slot {
   start: number;
@@ -394,6 +401,8 @@ export class Api {
   setHomeZone = (timezone: string) => this.call<{ timezone: string }>("PUT", "/api/v1/together/timezone", { timezone });
   ledger = () => this.call<Ledger>("GET", "/api/v1/together/ledger");
   settle = (s: { id: string; amount: number; date: string; note: string }) => this.call<Settlement>("POST", "/api/v1/together/settlements", s);
+  partnerBusy = (from: string, to: string) =>
+    this.call<{ timezone: string; busy: Busy[] }>("GET", `/api/v1/together/busy?${new URLSearchParams({ from, to, minutes: "30" })}`);
   togetherSlots = async (from: string, to: string, minutes: number) =>
     (await this.call<{ slots: Slot[] }>("GET", `/api/v1/together/slots?${new URLSearchParams({ from, to, minutes: String(minutes) })}`)).slots;
 

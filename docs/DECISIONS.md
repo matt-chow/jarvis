@@ -1425,3 +1425,26 @@ land.
 - Changes to shared budget items through `/budget` return `202` with the
   owner's own full record (not the projection), so a cached copy stays whole
   offline.
+
+## D-054 — Dark-first neo-brutalist bento; Mine and Together dashboards
+**Status:** accepted (owner brief, 2026-12-08). Supersedes D-013 and D-046's
+look for every screen; Paper stays the reference for layout, not for style.
+
+- **Dark first.** A device that never chose a theme gets Night. Light and
+  "System" stay in Settings › Appearance, per device.
+- **Neo-brutalist surfaces.** Cards (`card`) and buttons (`edge`) get a 2 px
+  edge and a hard offset shadow instead of hairlines and soft lifts; headings
+  are bold, the greeting black. Colour tokens are unchanged, so the AA
+  contrast tests still hold. Everything is restyled through `Panel`,
+  `Button`, and the two utilities in `index.css`; no screen has its own style.
+- **Bento grid.** Home packs widgets in two columns (three on wide screens);
+  a "Full width" widget spans the row.
+- **Mine and Together.** Home has a Mine/Together switch (`#/home?view=together`).
+  Together is the Together screen's panels as widgets: approvals, partner
+  today (busy times only), shared items and sharing, shared costs, and find a
+  time. Each partner saves their own layout of each dashboard
+  (`preferences.dashboard` and `preferences.together`, validated in core
+  against separate widget lists). One partner's layout never changes the
+  other's.
+- Not done: drag-and-drop (buttons stay, D-050), and a real-iPhone check of
+  thumb reach (owed by the owner).

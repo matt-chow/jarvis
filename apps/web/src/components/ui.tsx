@@ -43,9 +43,9 @@ export function Panel({
 }) {
   const [head, ...rest] = title.split(" · ");
   return (
-    <section className={`overflow-hidden rounded-lg border border-line bg-panel ${className}`}>
+    <section className={`overflow-hidden card ${className}`}>
       <header className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 px-[var(--pad-card)] pt-4">
-        <h2 className="flex min-w-[min(100%,10rem)] flex-1 items-baseline gap-2 text-[15px] font-medium">
+        <h2 className="flex min-w-[min(100%,10rem)] flex-1 items-baseline gap-2 text-[15px] font-bold tracking-tight">
           <span className="truncate first-letter:uppercase">{head}</span>
           {rest.length > 0 && <span className="truncate font-mono text-xs font-normal text-muted">{rest.join(" · ")}</span>}
         </h2>
@@ -63,17 +63,17 @@ export function Button({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "default" | "primary" | "danger" | "ghost" }) {
   const styles = {
-    default: "border-line bg-panel text-ink hover:bg-sunken disabled:opacity-50",
+    default: "edge bg-panel text-ink hover:bg-sunken disabled:opacity-50",
     // Disabled primary reads as an empty pill, not a faded accent one.
-    primary: "border-accent bg-accent text-accent-ink hover:opacity-90 disabled:border-line disabled:bg-transparent disabled:text-muted disabled:hover:opacity-100",
-    danger: "border-line bg-panel text-bad hover:bg-sunken disabled:opacity-50",
-    ghost: "border-transparent bg-transparent text-muted hover:bg-sunken hover:text-ink disabled:opacity-50",
+    primary: "edge bg-accent text-accent-ink hover:opacity-90 disabled:border-line disabled:bg-transparent disabled:text-muted disabled:hover:opacity-100",
+    danger: "edge bg-panel text-bad hover:bg-sunken disabled:opacity-50",
+    ghost: "border border-transparent bg-transparent text-muted hover:bg-sunken hover:text-ink disabled:opacity-50",
   }[variant];
   return (
     <button
       type="button"
       {...props}
-      className={`press inline-flex min-h-9 items-center justify-center gap-2 rounded-full border px-4 text-[13px] font-medium transition-colors disabled:cursor-not-allowed ${styles} ${props.className ?? ""}`}
+      className={`press inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-4 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed ${styles} ${props.className ?? ""}`}
     >
       <span className="inline-flex items-center gap-2 first-letter:uppercase">{children}</span>
     </button>

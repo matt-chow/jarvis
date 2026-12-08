@@ -21,7 +21,7 @@ export function SplitTasks(props: {
   const btn = "min-h-8 rounded-full border border-line px-2.5 text-xs hover:bg-sunken";
 
   return (
-    <section aria-label="Tasks beside the calendar" className="rounded-lg border border-line bg-panel">
+    <section aria-label="Tasks beside the calendar" className="card">
       <header className="flex min-h-11 items-center gap-2 border-b border-line px-4">
         <h2 className="label flex-1">tasks</h2>
         <a href="#/tasks" className="font-mono text-[11px] text-accent underline-offset-4 hover:underline">

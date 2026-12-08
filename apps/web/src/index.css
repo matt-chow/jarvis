@@ -333,3 +333,37 @@ dialog[open] {
     transition: none;
   }
 }
+
+/* ── D-054 redesign: dark-first neo-brutalist bento ──
+ * Night is the default (lib/theme.ts). Surfaces get a hard edge and an
+ * offset shadow instead of a soft lift; the grid packs them as a bento. */
+:root {
+  --edge: #1c1e2e;
+  --hard: 4px 4px 0 0 #1c1e2e;
+  --hard-sm: 2px 2px 0 0 #1c1e2e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --edge: #3d4166;
+    --hard: 4px 4px 0 0 #05060b;
+    --hard-sm: 2px 2px 0 0 #05060b;
+  }
+}
+:root[data-theme="night"] {
+  --edge: #3d4166;
+  --hard: 4px 4px 0 0 #05060b;
+  --hard-sm: 2px 2px 0 0 #05060b;
+}
+
+@utility card {
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-md);
+  background-color: var(--panel);
+  box-shadow: var(--hard);
+}
+
+@utility edge {
+  border-width: 2px;
+  border-color: var(--edge);
+  box-shadow: var(--hard-sm);
+}

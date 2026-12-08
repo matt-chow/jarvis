@@ -1422,6 +1422,18 @@ ${today},Cafe,-4.00
       await page.hash("/together");
       await page.click("Browser Partner paid me back");
       await page.waitForText("You're even");
+      // Together dashboard on Home (D-054): its own layout, saved per partner.
+      await page.hash("/home?view=together");
+      await page.waitForText("Browser Partner today");
+      await page.waitForText("You're even");
+      await shot("home-together");
+      await page.click("Customize");
+      await page.click("Hide Find a time");
+      await page.click("Done");
+      await waitFor("together layout saved", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).together?.widgets.join() === "approvals,partner,shared,costs");
+      await waitFor("mine untouched", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).dashboard === undefined);
+      await page.hash("/home");
+      await page.waitForText("RECENT NOTES");
     } finally {
       await second.close();
     }

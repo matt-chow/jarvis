@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, Empty, inputClass, Panel, StatusChip } from "../components/ui";
 import { useHashParam } from "../hooks/useHashParam";
 import { reportIfUnauthorized } from "../hooks/useSession";
-import { api, ApiError, isNetworkError, type Ledger, type Member, type Proposal, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
+import { api, ApiError, isNetworkError, type Busy, type Ledger, type Member, type Proposal, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
 import { DEFAULT_CURRENCY, formatMoney, parseMoney, toDecimal, type BudgetData } from "../lib/budget";
 import type { CalendarEvent } from "../lib/calendar";
 import { clientId } from "../lib/sync";
 import { localDate, type Task } from "../lib/tasks";
 import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, eventFromSlot, inbox, slotLabel, togetherMessage, type SharedKind } from "../lib/together";
-import type { ModuleProps } from "../App";
+import { DEFAULT_TOGETHER, DEFAULT_TOGETHER_WIDE, type Layout, type TogetherWidgetId } from "../lib/preferences";
 
 // Together (D-052): what you share with your partner, proposals waiting for
 // either of you, and free time you both have. Nothing is shared until its
@@ -27,7 +27,16 @@ const addDays = (date: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-export function Together({ online }: ModuleProps) {
+/** The Together board. Home passes the partner's saved layout and a frame for customizing (D-054). */
+export function Together({
+  online,
+  layout,
+  frame,
+}: {
+  online: boolean;
+  layout?: Required<Layout<TogetherWidgetId>>;
+  frame?: (id: TogetherWidgetId, body: ReactNode) => ReactNode;
+}) {
   const [data, setData] = useState<TogetherOverview>();
   const [members, setMembers] = useState<Member[]>([]);
   const [ledger, setLedger] = useState<Ledger>();
@@ -111,84 +120,142 @@ export function Together({ online }: ModuleProps) {
   const myZone = data.zones.find((z) => z.user_id === data.me)?.timezone ?? null;
   const currency = budget?.currency ?? DEFAULT_CURRENCY;
 
-  return (
-    <div className="grid gap-[var(--gap)] lg:grid-cols-2">
-      {(error || done) && (
-        <p role={error ? "alert" : "status"} className={`lg:col-span-2 rounded-sm border px-3 py-2 text-sm ${error ? "border-bad text-bad" : "border-line text-ok"}`}>
-          {error ?? done}
-        </p>
-      )}
-
-      <Panel title={`Waiting for you · ${forMe.length}`} className="lg:col-span-2">
-        {forMe.length === 0 ? (
-          <p className="text-sm text-muted">Nothing to answer. {partnerName}'s proposals show up here.</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {forMe.map((p) => (
-              <ProposalRow key={p.id} p={p} currency={currency} shared={data.shared} from={name(p.proposer_id)} busy={busy || !online} run={run} />
-            ))}
-          </ul>
-        )}
-      </Panel>
-
-      <Panel title={`Shared · ${data.shared.length}`}>
-        {data.shared.length === 0 ? (
-          <Empty title="Nothing shared yet">Share a task or event below. {partnerName} sees it once they accept.</Empty>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line">
-            {data.shared.map((s) => (
-              <SharedRow key={`${s.kind}:${s.item_id}`} s={s} currency={currency} owner={s.mine ? "You" : partnerName} busy={busy || !online} run={run} />
-            ))}
-          </ul>
-        )}
-      </Panel>
-
-      <Panel title={`Waiting for ${partnerName} · ${waiting.length}`}>
-        {waiting.length === 0 ? (
-          <p className="text-sm text-muted">Nothing waiting. Changes you make to shared items wait here until {partnerName} answers.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {waiting.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="flex-1">{describeProposal(p, data.shared)}</span>
-                <Button variant="ghost" disabled={busy || !online} onClick={() => void run(() => api.decideProposal(p.id, "withdraw"), "Withdrawn.")}>
-                  Withdraw
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {recent.length > 0 && (
-          <details className="mt-3 text-sm">
-            <summary className="cursor-pointer text-muted">Recently decided</summary>
-            <ul className="mt-2 flex flex-col gap-1">
-              {recent.map((p) => (
-                <li key={p.id} className="flex gap-2">
+  const sections: Record<TogetherWidgetId, ReactNode> = {
+    approvals: (
+      <div className="flex flex-col gap-[var(--gap-grid)]">
+        <Panel title={`Waiting for you · ${forMe.length}`}>
+          {forMe.length === 0 ? (
+            <p className="text-sm text-muted">Nothing to answer. {partnerName}'s proposals show up here.</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {forMe.map((p) => (
+                <ProposalRow key={p.id} p={p} currency={currency} shared={data.shared} from={name(p.proposer_id)} busy={busy || !online} run={run} />
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel title={`Waiting for ${partnerName} · ${waiting.length}`}>
+          {waiting.length === 0 ? (
+            <p className="text-sm text-muted">Nothing waiting. Changes you make to shared items wait here until {partnerName} answers.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {waiting.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="flex-1">{describeProposal(p, data.shared)}</span>
-                  <span className="font-mono text-xs text-muted">{p.status}</span>
+                  <Button variant="ghost" disabled={busy || !online} onClick={() => void run(() => api.decideProposal(p.id, "withdraw"), "Withdrawn.")}>
+                    Withdraw
+                  </Button>
                 </li>
               ))}
             </ul>
-          </details>
-        )}
-      </Panel>
-
-      {ledger && <SharedCosts ledger={ledger} me={data.me} partnerName={partnerName} currency={currency} busy={busy || !online} run={run} />}
-      <ShareSomething budget={budget} shared={data.shared} partnerName={partnerName} busy={busy || !online} run={run} />
-      <FindTime myZone={myZone} partnerName={partnerName} busy={busy || !online} run={run} />
-
-      <Panel title="Your time zone" className="lg:col-span-2">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <StatusChip tone={myZone ? "ok" : "warn"} label="Home zone" value={myZone ?? "not set"} />
-          {myZone !== deviceZone() && (
-            <Button disabled={busy || !online} onClick={() => void run(() => api.setHomeZone(deviceZone()), "Time zone saved.")}>
-              Use {deviceZone()}
-            </Button>
           )}
-          <span className="text-muted">Free-time matching uses each partner's home zone (UTC until set).</span>
-        </div>
-      </Panel>
+          {recent.length > 0 && (
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer text-muted">Recently decided</summary>
+              <ul className="mt-2 flex flex-col gap-1">
+                {recent.map((p) => (
+                  <li key={p.id} className="flex gap-2">
+                    <span className="flex-1">{describeProposal(p, data.shared)}</span>
+                    <span className="font-mono text-xs text-muted">{p.status}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </Panel>
+      </div>
+    ),
+    partner: <PartnerToday partnerName={partnerName} online={online} />,
+    shared: (
+      <div className="flex flex-col gap-[var(--gap-grid)]">
+        <Panel title={`Shared · ${data.shared.length}`}>
+          {data.shared.length === 0 ? (
+            <Empty title="Nothing shared yet">Share a task, event, or expense below. {partnerName} sees it once they accept.</Empty>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {data.shared.map((s) => (
+                <SharedRow key={`${s.kind}:${s.item_id}`} s={s} currency={currency} owner={s.mine ? "You" : partnerName} busy={busy || !online} run={run} />
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <ShareSomething budget={budget} shared={data.shared} partnerName={partnerName} busy={busy || !online} run={run} />
+      </div>
+    ),
+    costs: ledger ? <SharedCosts ledger={ledger} me={data.me} partnerName={partnerName} currency={currency} busy={busy || !online} run={run} /> : null,
+    free: (
+      <div className="flex flex-col gap-[var(--gap-grid)]">
+        <FindTime myZone={myZone} partnerName={partnerName} busy={busy || !online} run={run} />
+        <Panel title="Your time zone">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <StatusChip tone={myZone ? "ok" : "warn"} label="Home zone" value={myZone ?? "not set"} />
+            {myZone !== deviceZone() && (
+              <Button disabled={busy || !online} onClick={() => void run(() => api.setHomeZone(deviceZone()), "Time zone saved.")}>
+                Use {deviceZone()}
+              </Button>
+            )}
+            <span className="text-muted">Free-time matching uses each partner's home zone (UTC until set).</span>
+          </div>
+        </Panel>
+      </div>
+    ),
+  };
+  const { widgets, wide } = layout ?? { widgets: DEFAULT_TOGETHER, wide: DEFAULT_TOGETHER_WIDE };
+
+  return (
+    <div className="grid gap-[var(--gap-grid)] md:grid-cols-2">
+      {(error || done) && (
+        <p role={error ? "alert" : "status"} className={`md:col-span-2 rounded-sm border px-3 py-2 text-sm ${error ? "border-bad text-bad" : "border-line text-ok"}`}>
+          {error ?? done}
+        </p>
+      )}
+      {widgets.map((id) => {
+        const span = wide.includes(id) ? "md:col-span-2" : "";
+        const body = sections[id];
+        return (
+          <div key={id} className={span}>
+            {frame ? frame(id, body) : body}
+          </div>
+        );
+      })}
     </div>
+  );
+}
+
+/** The partner's busy times today, without titles (D-052). */
+function PartnerToday({ partnerName, online }: { partnerName: string; online: boolean }) {
+  const [busy, setBusy] = useState<Busy[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!online) return;
+    const today = localDate();
+    api.partnerBusy(today, today).then(
+      (b) => setBusy(b.busy),
+      () => setFailed(true),
+    );
+  }, [online]);
+  const now = Date.now();
+  const left = busy?.filter((b) => b.end > now);
+  const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return (
+    <Panel title={`${partnerName} today`}>
+      {failed ? (
+        <p className="text-sm text-bad">Couldn't load {partnerName}'s day.</p>
+      ) : !left ? (
+        <p className="text-sm text-muted">Loading…</p>
+      ) : left.length === 0 ? (
+        <p className="text-sm text-muted">{partnerName} is free for the rest of today.</p>
+      ) : (
+        <ul className="flex flex-col gap-1.5 font-mono text-sm">
+          {left.map((b) => (
+            <li key={`${b.start}-${b.end}`} className="flex items-center gap-2">
+              <span aria-hidden className="size-2 rounded-full bg-warn" />
+              {b.all_day ? "Busy all day" : `Busy ${time(b.start)} – ${time(b.end)}`}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 
@@ -338,7 +405,7 @@ function SharedCosts({ ledger, me, partnerName, currency, busy, run }: { ledger:
   const owed = ledger.balance;
   const summary = owed > 0 ? `${partnerName} owes you ${formatMoney(owed, currency)}` : owed < 0 ? `You owe ${partnerName} ${formatMoney(-owed, currency)}` : "You're even";
   return (
-    <Panel title="Shared costs" className="lg:col-span-2">
+    <Panel title="Shared costs">
       <div className="flex flex-wrap items-center gap-3">
         <p className="flex-1 text-sm" role="status">
           {summary}
