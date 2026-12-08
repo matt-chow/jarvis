@@ -1333,6 +1333,45 @@ ${today},Cafe,-4.00
       await second.page.waitForText("Booked the hotel");
       await second.page.hash("/together");
 
+      // Listen Together (D-058): the owner shares a song from Music, the
+      // partner accepts and queues it; play and pause reach both players.
+      const duetDir = mkdtempSync(join(tmpdir(), "directory-listen-"));
+      writeFileSync(join(duetDir, "Duet.wav"), wav(30));
+      await page.hash("/music");
+      await page.setFile('input[aria-label="Upload audio"]', join(duetDir, "Duet.wav"));
+      const shareLink = `document.querySelector('a[aria-label="Share “Duet” to listen together"]')`;
+      await waitFor("share link on the track", () => page.evaluate(`!!${shareLink}`), 15_000);
+      await page.evaluate(`${shareLink}.click()`);
+      const duet = (await page.evaluate(`fetch("/api/v1/music").then((r) => r.json())`)).tracks.find((t) => t.name === "Duet.wav");
+      await waitFor("song offered", () => page.evaluate(`!!document.querySelector('option[value="file:${duet.id}"]')`), 15_000);
+      await page.click("Propose sharing");
+      await page.waitForText("Sent to Browser Partner to accept");
+      await second.page.hash("/home");
+      await second.page.hash("/together");
+      await waitFor("partner sees the song proposal", async () => (await second.page.text()).includes("Accept"), 15_000);
+      await second.page.click("Accept");
+      await second.page.waitForText("Accepted.");
+      const pick = `document.querySelector('select[aria-label="Song to add"]')`;
+      await waitFor("song in the partner's picker", () => second.page.evaluate(`!!${pick}?.querySelector('option[value="${duet.id}"]')`), 15_000);
+      await second.page.evaluate(`(() => {
+        const s = ${pick};
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "${duet.id}");
+        s.dispatchEvent(new Event("change", { bubbles: true }));
+      })()`);
+      await second.page.click("Add to queue");
+      await second.page.waitForText("Paused: Duet");
+      await second.page.click("Join and listen");
+      await second.page.click("Play for both");
+      const playing = `(() => { const a = document.querySelector("#listen audio"); return !!a && !a.paused && a.currentTime > 0; })()`;
+      await waitFor("partner's player follows", () => second.page.evaluate(playing), 20_000);
+      await page.hash("/together");
+      await waitFor("owner sees it playing", async () => (await page.text()).includes("Playing: Duet"), 15_000);
+      await page.click("Join and listen");
+      await waitFor("owner's player follows", () => page.evaluate(playing), 20_000);
+      await page.click("Pause for both");
+      await waitFor("partner pauses too", () => second.page.evaluate(`document.querySelector("#listen audio")?.paused === true`), 15_000);
+      await page.click("Stop listening here");
+
       // Shared budget (D-053): a split expense shared without its note; the
       // partner sees what they owe; the owner records the payment.
       const acct = (await page.evaluate(`fetch("/api/v1/budget").then((r) => r.json())`)).accounts[0];

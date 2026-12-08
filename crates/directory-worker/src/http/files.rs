@@ -6,8 +6,8 @@ use crate::{
     bindings, d1::D1FileRepository, entropy::WebCryptoEntropy, r2::R2Blobs, try_or_respond,
 };
 use directory_core::files::{
-    blob_key, content_disposition, parse_range, ByteRange, FileError, FilePatch, FileService,
-    DEFAULT_QUOTA_BYTES,
+    blob_key, content_disposition, parse_range, ByteRange, FileEntry, FileError, FilePatch,
+    FileService, DEFAULT_QUOTA_BYTES,
 };
 use directory_core::identity::Principal;
 use worker::{Data, Date, Env, Request, Response, ResponseBody, Result, RouteContext};
@@ -160,7 +160,12 @@ pub async fn content(req: Request, rc: RouteContext<()>) -> Result<Response> {
         Ok(e) => e,
         Err(e) => return file_error(e),
     };
-    let key = blob_key(&c.principal.user_id, &entry.id);
+    stream(&req, &c.blobs, &entry).await
+}
+
+/// Stream a file's content from R2, honouring `Range` (the owner's blob).
+pub async fn stream(req: &Request, blobs: &R2Blobs, entry: &FileEntry) -> Result<Response> {
+    let key = blob_key(&entry.owner_id, &entry.id);
     // Range requests let media players seek and downloads resume.
     let range = parse_range(req.headers().get("Range")?.as_deref(), entry.size);
     let fetched = match range {
@@ -170,8 +175,8 @@ pub async fn content(req: Request, rc: RouteContext<()>) -> Result<Response> {
                 .set("Content-Range", &format!("bytes */{}", entry.size))?;
             return Ok(resp);
         }
-        ByteRange::Full => c.blobs.get(&key).await,
-        ByteRange::Partial { start, end } => c.blobs.get_range(&key, start, end - start + 1).await,
+        ByteRange::Full => blobs.get(&key).await,
+        ByteRange::Partial { start, end } => blobs.get_range(&key, start, end - start + 1).await,
     };
     let object = match fetched {
         Ok(Some(o)) => o,

@@ -68,8 +68,11 @@ approval (AGENTS.md).
   GETs on planner data, `write` adds create and edit. Assistants can never
   delete, reach files, credentials, settings, export, or grants, or answer
   proposals. Disconnecting in Settings revokes every token at once.
-  Partner chat and comments (`/api/v1/messages`, D-057) are outside the
-  assistant allowlist.
+  Partner chat and comments (`/api/v1/messages`, D-057) and Listen Together
+  (`/api/v1/listen`, D-058) are outside the assistant allowlist.
+- **Listen Together** (D-058) streams only audio files shared with the
+  household, through `/api/v1/listen/files/:id/content`; the R2 bucket stays
+  private and `/api/v1/files/*` stays owner-only.
 - **Messages** (D-057) are scoped to the household; comments only while the
   item is shared. Message pushes carry no payload and the claimed notice
   never includes the text.

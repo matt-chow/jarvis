@@ -1537,3 +1537,31 @@ Status: accepted (owner goal, 2026-12-08).
 - **Polling, not sockets.** The client polls while the thread is open;
   Durable Objects and WebSockets are not needed for two people.
 - Migration 0034, schema v34.
+
+
+## D-058 — Listen Together: one shared queue, one clock, each device streams its own copy
+**Status:** accepted (owner brief, 2026-12-08). The music slice of D-052.
+
+- **What plays.** Only audio files shared with the household (a `file`
+  share, proposed and accepted like any other). Either partner can queue,
+  play, pause, skip, or remove; nothing private can enter the queue.
+- **Streaming.** `GET /api/v1/listen/files/:id/content` streams a shared
+  audio file from its owner's R2 object, with Range for seeking. The
+  bucket stays private and `/api/v1/files/*` stays owner-only.
+- **One session per household** (`listen_sessions`, migration 0035):
+  queue, track, playing, and `position_ms` at server time `at`. The live
+  position is `position_ms + (now − at)` while playing.
+- **Concurrent presses.** Every change carries the `version` it was based
+  on; the write is a compare-and-swap. A stale one answers 409 with the
+  current session, and the client adopts it instead of overriding.
+- **Clock and drift.** Each answer carries the server `now`; clients
+  estimate their offset from one round trip. Every second a joined player
+  seeks if it is a second or more off, otherwise plays at ±5% speed
+  until within 80 ms.
+- **Polling, not sockets** (free tier): every 3 s while the panel is open
+  and visible. Playback needs a tap ("Join and listen") because browsers
+  block autoplay; joining stops the personal player.
+- **Online only.** Nothing is queued offline; a shared moment can't be
+  replayed later.
+- **Assistants** get 403: `listen` is not on the MCP allowlist.
+- Migration 0035, schema v35.

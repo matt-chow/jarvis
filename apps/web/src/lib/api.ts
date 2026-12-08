@@ -13,6 +13,7 @@ import type { ClientError, ErrorReport } from "./errors";
 import type { FileEntry, Listing, Usage } from "./files";
 import { HISTORY_DAYS, type Habit, type HabitPatch, type HabitView, type NewHabit } from "./habits";
 import type { InboxItem, Triaged, TriageTarget } from "./inbox";
+import type { ListenChange, ListenState } from "./listen";
 import type { Message, MessagePage, NewMessage, Unread } from "./messages";
 import type { JournalEntry, JournalSummary, PutJournal } from "./journal";
 import type { LibraryItem, Progress, ProgressPatch } from "./library";
@@ -425,6 +426,10 @@ export class Api {
   sendMessage = (m: NewMessage) => this.call<Message>("POST", "/api/v1/messages", m);
   markRead = (thread: string, at: number) => this.call<void>("POST", "/api/v1/messages/read", { thread, at });
   unread = () => this.call<Unread>("GET", "/api/v1/messages/unread");
+  // ---- Listen Together (D-058) ----
+  listen = () => this.call<ListenState>("GET", "/api/v1/listen");
+  /** 409 `conflict` carries the current `ListenState` in `ApiError.body`. */
+  changeListen = (c: ListenChange) => this.call<ListenState>("PUT", "/api/v1/listen", c);
 
   // ---- Together (D-052) ----
   together = () => this.call<TogetherOverview>("GET", "/api/v1/together");

@@ -18,6 +18,7 @@ pub mod jarvis;
 pub mod journal;
 pub mod library;
 pub mod links;
+pub mod listen;
 pub mod mcp;
 pub mod messages;
 pub mod music;

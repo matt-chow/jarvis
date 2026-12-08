@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ListenTogether } from "../components/ListenTogether";
 import { MessageThread } from "../components/MessageThread";
 import { Button, Empty, inputClass, Panel, StatusChip } from "../components/ui";
 import { useHashParam } from "../hooks/useHashParam";
@@ -7,6 +8,8 @@ import { useUnread } from "../hooks/useUnread";
 import { api, ApiError, isNetworkError, type Busy, type Ledger, type Member, type Proposal, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
 import { DEFAULT_CURRENCY, formatMoney, parseMoney, toDecimal, type BudgetData } from "../lib/budget";
 import type { CalendarEvent } from "../lib/calendar";
+import type { FileEntry } from "../lib/files";
+import { trackTitle } from "../lib/music";
 import { CHAT, isThread, threadOf, unreadFor } from "../lib/messages";
 import { clientId } from "../lib/sync";
 import { localDate, type Task } from "../lib/tasks";
@@ -224,6 +227,11 @@ export function Together({
       {!layout && (
         <div id="chat" className="md:col-span-2">
           <MessageThread key={thread} thread={thread} title={threadTitle} me={data.me} partnerName={partnerName} online={online} />
+        </div>
+      )}
+      {!layout && (
+        <div id="listen" className="md:col-span-2">
+          <ListenTogether shared={data.shared} partnerName={partnerName} online={online} onUnknownSong={load} />
         </div>
       )}
       {widgets.map((id) => {
@@ -472,13 +480,14 @@ const INCLUDE: Partial<Record<SharedKind, string>> = {
 };
 
 function shareRequest(kind: SharedKind, id: string, include: boolean) {
-  const omit: Record<SharedKind, string[]> = { task: ["notes"], event: ["notes", "location"], budget_transaction: ["note"], budget_category: [], budget_goal: [] };
+  const omit: Record<SharedKind, string[]> = { task: ["notes"], event: ["notes", "location"], budget_transaction: ["note"], budget_category: [], budget_goal: [], file: [] };
   return { action: "share" as const, kind, item_id: id, omit: include ? [] : omit[kind], ...(kind === "budget_category" ? { detail: include ? ("full" as const) : ("summary" as const) } : {}) };
 }
 
 function ShareSomething({ budget, shared, partnerName, busy, run }: { budget?: BudgetData; shared: SharedItem[]; partnerName: string; busy: boolean; run: Run }) {
   const [tasks, setTasks] = useState<Task[]>();
   const [events, setEvents] = useState<CalendarEvent[]>();
+  const [songs, setSongs] = useState<FileEntry[]>([]);
   const wanted = useHashParam("share");
   const [choice, setChoice] = useState(wanted ?? "");
   useEffect(() => {
@@ -489,6 +498,7 @@ function ShareSomething({ budget, shared, partnerName, busy, run }: { budget?: B
   useEffect(() => {
     void api.tasks("open").then(setTasks, () => setTasks([]));
     void api.events().then(setEvents, () => setEvents([]));
+    void api.music().then((m) => setSongs(m.tracks), () => setSongs([]));
   }, []);
 
   const options = useMemo(() => {
@@ -501,6 +511,7 @@ function ShareSomething({ budget, shared, partnerName, busy, run }: { budget?: B
         .filter((e) => !isShared("event", e.id))
         .map((e) => ({ value: `event:${e.id}`, label: `Event · ${e.title} · ${e.start_date}` })),
       ...(budget?.categories ?? []).filter((c) => c.kind === "expense" && !isShared("budget_category", c.id)).map((c) => ({ value: `budget_category:${c.id}`, label: `Budget · ${c.name}` })),
+      ...songs.filter((f) => !isShared("file", f.id)).map((f) => ({ value: `file:${f.id}`, label: `Song · ${trackTitle(f.name)}` })),
       ...(budget?.goals ?? []).filter((g) => !isShared("budget_goal", g.id)).map((g) => ({ value: `budget_goal:${g.id}`, label: `Goal · ${g.name}` })),
       ...(budget?.transactions ?? [])
         .filter((t) => t.kind === "expense" && !isShared("budget_transaction", t.id))
@@ -508,7 +519,7 @@ function ShareSomething({ budget, shared, partnerName, busy, run }: { budget?: B
         .slice(0, 30)
         .map((t) => ({ value: `budget_transaction:${t.id}`, label: `Expense · ${t.payee || "(no payee)"} · ${formatMoney(t.amount, budget?.currency ?? DEFAULT_CURRENCY)} · ${t.date}` })),
     ];
-  }, [tasks, events, budget, shared]);
+  }, [tasks, events, songs, budget, shared]);
 
   const [kind, id] = choice.split(":");
   return (
@@ -522,7 +533,7 @@ function ShareSomething({ budget, shared, partnerName, busy, run }: { budget?: B
         }}
       >
         <label className="flex flex-col gap-1 text-xs text-muted">
-          Your task, event, or budget item
+          Your task, event, song, or budget item
           <select className={inputClass} value={choice} onChange={(e) => setChoice(e.target.value)} disabled={!tasks || !events}>
             <option value="">{tasks && events ? "Choose…" : "Loading…"}</option>
             {options.map((o) => (
@@ -532,7 +543,7 @@ function ShareSomething({ budget, shared, partnerName, busy, run }: { budget?: B
             ))}
           </select>
         </label>
-        {kind !== "budget_goal" && (
+        {kind !== "budget_goal" && kind !== "file" && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={keepNotes} onChange={(e) => setKeepNotes(e.target.checked)} />
             {INCLUDE[kind as SharedKind] ?? "Include notes"}

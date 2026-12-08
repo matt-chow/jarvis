@@ -16,8 +16,8 @@ mod zone;
 
 use http::{
     auth, automations, backup, blocks, budget, categories, diagnostics, events, export, files,
-    habits, health, inbox, journal, library, links, mcp, messages, music, notes, notifications,
-    oauth, preferences, projects, reminders, search, tasks, together,
+    habits, health, inbox, journal, library, links, listen, mcp, messages, music, notes,
+    notifications, oauth, preferences, projects, reminders, search, tasks, together,
 };
 
 /// Cron (every minute, wrangler.toml `[triggers]`): reminder alerts (D-049).
@@ -203,6 +203,10 @@ pub async fn route(req: Request, env: Env) -> Result<Response> {
         .get_async("/api/v1/journal/:date", journal::get)
         .put_async("/api/v1/journal/:date", journal::put)
         .delete_async("/api/v1/journal/:date", journal::delete)
+        // Listen Together (D-058)
+        .get_async("/api/v1/listen", listen::get)
+        .put_async("/api/v1/listen", listen::change)
+        .get_async("/api/v1/listen/files/:id/content", listen::content)
         // Music (audio streams from /files/:id/content)
         .get_async("/api/v1/music", music::library)
         .post_async("/api/v1/music/playlists", music::create)

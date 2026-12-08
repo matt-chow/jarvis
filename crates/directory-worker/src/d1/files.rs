@@ -15,6 +15,20 @@ impl D1FileRepository {
     }
 
     /// Every file (data export).
+    /// Every file shared in a household, whoever owns it (D-058).
+    pub async fn shared_in(&self, household_id: &str) -> Result<Vec<FileEntry>, String> {
+        let sql = format!(
+            "SELECT {COLUMNS} FROM files WHERE id IN
+               (SELECT item_id FROM shares WHERE kind = 'file' AND household_id = ?1)"
+        );
+        rows(
+            stmt(&self.db, &sql, &[text(household_id)])?
+                .all()
+                .await
+                .map_err(err)?,
+        )
+    }
+
     pub async fn all(&self, owner_id: &str) -> Result<Vec<FileEntry>, String> {
         let sql = format!("SELECT {COLUMNS} FROM files WHERE owner_id = ?1 ORDER BY folder, name");
         rows(

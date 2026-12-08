@@ -1302,6 +1302,27 @@ async function local() {
       expect((await api.req("POST", m, { body: { thread: "chat", body: "   ", client_id: "smoke-msg-0004" } })).status === 400, "empty body refused");
       expect((await api.req("GET", `${m}?thread=nope`)).status === 404, "unknown thread");
 
+      // Listen Together (D-058): a queue of shared audio, one clock, stale presses refused.
+      const l = "/api/v1/listen";
+      const song = (await api.req("POST", "/api/v1/files?folder=Music&name=duet.mp3", { body: "ID3 smoke audio", headers: { "Content-Type": "audio/mpeg" } })).json;
+      const solo = (await api.req("POST", "/api/v1/files?folder=Music&name=solo.mp3", { body: "ID3 private", headers: { "Content-Type": "audio/mpeg" } })).json;
+      const shareSong = await api.req("POST", `${t}/proposals`, { body: { action: "share", kind: "file", item_id: song.id } });
+      expect((await partner.req("POST", `${t}/proposals/${shareSong.json.id}/accept`)).json.status === "accepted", `share song ${shareSong.text}`);
+      const empty = await partner.req("GET", l);
+      expect(empty.status === 200 && empty.json.session.version === 0 && typeof empty.json.now === "number", `listen ${empty.text}`);
+      expect((await api.req("PUT", l, { body: { version: 0, queue: [solo.id] } })).status === 400, "private song refused");
+      const play = await api.req("PUT", l, { body: { version: 0, queue: [song.id, song.id], playing: true } });
+      expect(play.status === 200 && play.json.session.version === 1 && play.json.session.playing, `play ${play.text}`);
+      const stale = await partner.req("PUT", l, { body: { version: 0, playing: false } });
+      expect(stale.status === 409 && stale.json.error === "conflict" && stale.json.session.version === 1, `stale ${stale.status} ${stale.text}`);
+      const paused = await partner.req("PUT", l, { body: { version: 1, playing: false, position_ms: 1500 } });
+      expect(paused.status === 200 && !paused.json.session.playing && paused.json.session.position_ms === 1500, `pause ${paused.text}`);
+      const heard = await partner.req("GET", `${l}/files/${song.id}/content`, { headers: { Range: "bytes=0-2" } });
+      expect(heard.status === 206 && heard.text === "ID3", `partner streams ${heard.status}`);
+      expect((await partner.req("GET", `${l}/files/${solo.id}/content`)).status === 404, "private song not streamable");
+      expect((await partner.req("GET", `/api/v1/files/${song.id}/content`)).status === 404, "Files stays the owner's");
+      await api.req("DELETE", `/api/v1/files/${solo.id}`);
+
       const members = await api.req("GET", "/api/v1/auth/members");
       const p = members.json.members.find((m) => m.role === "partner");
       expect(members.json.members.length === 2 && p && !p.you, JSON.stringify(members.json));
@@ -1313,6 +1334,8 @@ async function local() {
       const after = await api.req("GET", "/api/v1/auth/members");
       expect(after.json.members.length === 1, "one member left");
       expect((await api.req("GET", "/api/v1/messages?thread=chat")).json.error === "no_partner", "chat ends with the partnership");
+      expect((await api.req("GET", "/api/v1/listen")).json.error === "no_partner", "listening ends with the partnership");
+      await api.req("DELETE", `/api/v1/files/${song.id}`);
       await api.req("DELETE", `/api/v1/tasks/${ownerTask.json.id}`);
     });
 
@@ -1377,7 +1400,7 @@ async function local() {
       expect(made.body.result.isError === false, JSON.stringify(made.body));
       const madeId = JSON.parse(made.body.result.content[0].text).id;
       const bearer = { Authorization: `Bearer ${rw.access_token}` };
-      for (const [method, path] of [["DELETE", `/api/v1/tasks/${madeId}`], ["POST", `/api/v1/together/proposals/${"0".repeat(32)}/accept`], ["GET", "/api/v1/auth/tokens"], ["GET", "/api/v1/oauth/grants"], ["GET", "/api/v1/files"], ["GET", "/api/v1/messages?thread=chat"]]) {
+      for (const [method, path] of [["DELETE", `/api/v1/tasks/${madeId}`], ["POST", `/api/v1/together/proposals/${"0".repeat(32)}/accept`], ["GET", "/api/v1/auth/tokens"], ["GET", "/api/v1/oauth/grants"], ["GET", "/api/v1/files"], ["GET", "/api/v1/messages?thread=chat"], ["GET", "/api/v1/listen"]]) {
         const r = await fetch(`${baseUrl}${path}`, { method, headers: bearer });
         expect(r.status === 403, `assistant ${method} ${path} → ${r.status}`);
       }

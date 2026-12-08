@@ -238,6 +238,9 @@ function TrackRow(props: { track: FileEntry; music: MusicState; offline: boolean
           {saved && " · saved offline"}
         </span>
       </span>
+      <a href={`#/together?share=file:${track.id}`} className="text-xs text-muted underline hover:text-ink" aria-label={`Share “${title}” to listen together`}>
+        Share…
+      </a>
       {props.playlists.length > 0 && !props.offline && (
         <select
           aria-label={`Add “${title}” to a playlist`}

@@ -2,7 +2,7 @@
 // in both zones. Pure helpers, unit-tested; the screen is modules/Together.tsx.
 import type { Proposal, SharedItem, Slot, TogetherOverview } from "./api";
 
-export type SharedKind = "task" | "event" | "budget_category" | "budget_transaction" | "budget_goal";
+export type SharedKind = "task" | "event" | "file" | "budget_category" | "budget_transaction" | "budget_goal";
 
 /** Proposals split by who has to act. */
 export function inbox(o: TogetherOverview): { forMe: Proposal[]; waiting: Proposal[]; recent: Proposal[] } {
@@ -86,6 +86,7 @@ export const COUNTER_FIELDS: Record<SharedKind, string[]> = {
   budget_category: ["monthly_budget"],
   budget_transaction: ["amount", "split", "date"],
   budget_goal: ["name", "target", "saved", "target_date"],
+  file: [],
 };
 
 /** Counter fields holding money in minor units (typed as decimals). */

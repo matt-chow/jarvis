@@ -159,8 +159,10 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
    0034, schema v34): retry-safe sends, unread counts, read markers, comments
    on shared items, payload-free pushes, and the UI: chat at the top of
    Together, Comments on shared rows and in task and event details,
-   `#/together?thread=…` deep links, unread badges, and offline sends. Staging now needs
-   migrations 0025–0034.
+   `#/together?thread=…` deep links, unread badges, and offline sends.
+   **Listen Together is done** (D-058, migration 0035, schema v35): songs
+   shared from Music, one queue and clock per household, version-checked
+   changes, and drift correction. Staging now needs migrations 0025–0035.
    Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
    e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).
 0000. **Personal home redesign (D-050) is committed and pushed, not
@@ -214,6 +216,18 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 ---
 
 ## Log
+
+### 2026-12-08 — Listen Together (D-058)
+- Migration 0035 (schema v35): `listen_sessions`, one per household.
+- `GET/PUT /api/v1/listen` and `GET /api/v1/listen/files/:id/content`:
+  only shared audio enters the queue or streams; stale changes answer 409
+  with the current session; assistants get 403.
+- Music has a Share… link per track; Together's Share something lists songs.
+  The Listen together panel polls every 3 s, steers a local player to the
+  shared clock (seek at ≥ 1 s, ±5% speed above 80 ms), and advances on end.
+- Core tests for the clock, conflicts, and the queue rules; web tests for
+  the clock offset and correction; smoke for sharing, conflicts, Range
+  streaming, and private songs; browser e2e for share, queue, play, pause.
 
 ### 2026-12-08 — Partner chat and comments, UI (D-057)
 - Together opens with the chat (`#/together?thread=chat`); a shared row's
