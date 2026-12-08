@@ -6,7 +6,7 @@
 
 import type { IconName } from "../components/icons";
 
-export type ModuleId = "home" | "ask" | "search" | "inbox" | "tasks" | "reminders" | "projects" | "calendar" | "habits" | "notes" | "journal" | "library" | "budget" | "music" | "files" | "jarvis" | "settings" | "modules";
+export type ModuleId = "home" | "together" | "ask" | "search" | "inbox" | "tasks" | "reminders" | "projects" | "calendar" | "habits" | "notes" | "journal" | "library" | "budget" | "music" | "files" | "jarvis" | "settings" | "modules";
 
 export interface ModuleMeta {
   id: ModuleId;
@@ -25,6 +25,7 @@ export type ModuleGroup = "main" | "plan" | "knowledge" | "life" | "system";
 
 export const MODULES: readonly ModuleMeta[] = [
   { id: "home", label: "Home", icon: "home", summary: "Today at a glance: schedule, tasks, reminders, habits.", stage: "ready", offline: true, group: "main" },
+  { id: "together", label: "Together", icon: "together", summary: "What you share with your partner, changes waiting for either of you, and time you're both free.", stage: "preview", offline: false, group: "main" },
   { id: "ask", label: "Ask", icon: "ask", summary: "Talk or type to JARVIS. Changes wait for your confirm.", stage: "preview", offline: false, group: "main" },
   { id: "search", label: "Search", icon: "search", summary: "Find anything across tasks, notes, projects, and journal.", stage: "preview", offline: false, group: "main" },
   { id: "inbox", label: "Inbox", icon: "inbox", summary: "Capture first, sort later: triage into tasks, notes, or the journal.", stage: "preview", offline: true, group: "main" },

@@ -1382,6 +1382,25 @@ ${today},Cafe,-4.00
       await second.page.waitForText("Browser Owner manages invites and members");
       const tasks = await second.page.evaluate(`fetch("/api/v1/tasks").then((r) => r.json())`);
       if ((tasks.tasks ?? tasks).length !== 0) throw new Error(`partner sees tasks: ${JSON.stringify(tasks).slice(0, 200)}`);
+
+      // Together (D-052): the owner proposes sharing a task without its notes;
+      // the partner accepts and checks it off; the owner's copy is done.
+      const made = await page.evaluate(
+        `fetch("/api/v1/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "Plan the trip", notes: "secret budget" }) }).then((r) => r.json())`,
+      );
+      await page.hash(`/together?share=task:${made.id}`);
+      await page.waitForText("Waiting for you");
+      await page.click("Propose sharing");
+      await page.waitForText("Sent to Browser Partner to accept");
+      await second.page.hash("/together");
+      await second.page.waitForText("Share task “Plan the trip”");
+      await second.page.click("Accept");
+      await second.page.waitForText("Accepted.");
+      if ((await second.page.text()).includes("secret budget")) throw new Error("partner sees omitted notes");
+      await second.page.evaluate(`document.querySelector('input[aria-label="Check off Plan the trip"]').click()`);
+      await second.page.waitForText("Checked off.");
+      const mine = await page.evaluate(`fetch("/api/v1/tasks/${made.id}").then((r) => r.json())`);
+      if (mine.status !== "done") throw new Error(`owner's task not done: ${JSON.stringify(mine)}`);
     } finally {
       await second.close();
     }

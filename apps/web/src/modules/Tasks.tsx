@@ -6,6 +6,7 @@ import { LinkedSection } from "../components/LinkedSection";
 import { useCategories, type CategoriesState } from "../hooks/useCategories";
 import { NO_CATEGORY, groupByCategory, matchesCategory, taskCategories, type Category } from "../lib/categories";
 import { Button, Panel, inputClass } from "../components/ui";
+import { ShareControl } from "../components/ShareControl";
 import { describeError } from "../hooks/useCachedList";
 import { useHashParam } from "../hooks/useHashParam";
 import { reportIfUnauthorized } from "../hooks/useSession";
@@ -742,7 +743,10 @@ function TaskDetail(props: {
         )}
 
         <div className="flex items-center justify-between border-t border-line pt-3">
-          <span className="font-mono text-[11px] text-muted">created {new Date(task.created_at).toLocaleDateString()}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[11px] text-muted">created {new Date(task.created_at).toLocaleDateString()}</span>
+            {!task.parent_id && <ShareControl kind="task" id={task.id} />}
+          </span>
           {confirmDelete ? (
             <span className="flex gap-1.5">
               <Button className={small} onClick={() => setConfirmDelete(false)}>

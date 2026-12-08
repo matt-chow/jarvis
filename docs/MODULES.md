@@ -7,6 +7,7 @@ JARVIS commands will refer to them.
 | Id | Name | Stage | Offline | Backend | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `home` | Home | ready | yes | `/api/v1/health`, `/api/v1/preferences` | Customizable dashboard: capture, today (events, tasks due/overdue with complete), habits to check off, recent notes, system status, modules. An at-a-glance line (next event, due today, overdue). Reorder/hide/add widgets and set them full or half width; the layout is saved to the account (works offline, syncs). |
+| `together` | Together | preview | no | `/api/v1/together/*` | Partner sharing (D-052): proposals waiting for you (accept, decline, suggest a change), shared tasks and events (check-off is immediate, stop sharing is a proposal), what waits for your partner (withdraw), share a task or event (notes left out unless included; `#/together?share=task:ID`), find a time you are both free in both zones and propose it, home time zone. Task and event details show a Private/Shared marker; an edit to a shared item shows "sent to your partner to approve". |
 | `ask` | Ask | preview | no | `POST /api/v1/jarvis/ask` | JARVIS conversation, iPhone-first and full screen on phones (D-044). Type, or speak where the browser offers speech recognition and the site allows the microphone (feature-detected; otherwise the mic button opens the keyboard for system dictation). Each answer shows its `speech` and status; changes show Confirm and Cancel, which send `yes`/`no` with the plan id, once. Optional spoken replies (on-device speech synthesis). Uses the signed-in session, no device token. |
 | `search` | Search | preview | cached data | `/api/v1/search` | Debounced search over tasks, notes, projects, journal, calendar events (title, location, notes; opens that day), and habits, with highlighted titles and snippets, query in the URL (`#/search?q=`), and `/` to open from anywhere. Also the JARVIS `find …` command. Offline or with the server unreachable, it searches the copies cached on this device, ranked the same way (D-031). |
 | `inbox` | Inbox | preview | yes | `/api/v1/inbox` | Quick capture (also on Home); triage into task (first line becomes the title), note, or today's journal. Capture, discard, and triage all work offline (queued; triage files the item when it syncs, D-036). |
@@ -61,6 +62,7 @@ Library was left out of that pass on purpose.
 | Notes | `modules/Notes.tsx` | design system |
 | Journal | `modules/Journal.tsx` | design system |
 | Budget | `modules/Budget.tsx` | D-050 |
+| Together | `modules/Together.tsx`, `components/ShareControl.tsx`, `components/ProposedToast.tsx` | design system (provisional until the M6 redesign) |
 | Library | `modules/Library.tsx` | design system (not in the D-050 pass) |
 | Files | `modules/Files.tsx` | design system |
 | Settings | `modules/Settings.tsx` | design system |

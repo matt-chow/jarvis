@@ -6,6 +6,7 @@ import { allocationLabel, atRisk, conflicts, conflictText, isTimed, suggestSlots
 import { dueInfo, isOpen, parseEstimate, PRIORITY_LABELS, type Task, type TaskPriority } from "../../lib/tasks";
 import { clockLabel, durationLabel, fromMinutes, toMinutes } from "../../lib/time";
 import { Button, inputClass } from "../ui";
+import { ShareControl } from "../ShareControl";
 import { itemKindLabel, itemMark, longDay, shortDate } from "./format";
 
 const small = "min-h-8 px-3 text-xs";
@@ -622,6 +623,11 @@ export function ItemDetails(props: {
         {item.zone && <p className="mt-1 text-xs text-muted">Set in {item.zone}; shown in your time zone ({planner.zone}).</p>}
         {e && e.repeat !== "none" && <p className="mt-1 text-xs text-muted">{repeatLabel(e)}{e.repeat_until ? ` until ${e.repeat_until}` : ""}</p>}
         {e?.location && <p className="mt-1 text-sm">{e.location}</p>}
+        {e && !b && (
+          <div className="mt-2">
+            <ShareControl kind="event" id={e.id} />
+          </div>
+        )}
         {(e?.notes || b?.notes) && <p className="mt-2 text-sm whitespace-pre-wrap">{e?.notes || b?.notes}</p>}
       </div>
 

@@ -90,6 +90,74 @@ export interface InviteInfo {
   status: InviteStatus;
 }
 
+// ---- Together (D-052) ----
+export type ShareKind = "task" | "event" | "file" | "budget_category" | "budget_transaction" | "budget_goal";
+export type ProposalAction = "share" | "unshare" | "create" | "update" | "delete" | "assign";
+export type ProposalStatus = "pending" | "applying" | "accepted" | "declined" | "countered" | "withdrawn" | "stale" | "failed";
+
+export interface Share {
+  kind: ShareKind;
+  item_id: string;
+  owner_id: string;
+  omit: string[];
+  detail: "full" | "summary";
+  assignee_id: string | null;
+  shared_at: number;
+}
+
+/** A shared item as the caller may see it: the owner's omitted fields are gone. */
+export interface SharedItem extends Share {
+  version: number;
+  item: Record<string, unknown>;
+  mine: boolean;
+}
+
+export interface Proposal {
+  id: string;
+  proposer_id: string;
+  recipient_id: string;
+  action: ProposalAction;
+  kind: ShareKind;
+  item_id: string;
+  owner_id: string;
+  payload: { item?: Record<string, unknown>; omit?: string[]; detail?: "full" | "summary"; assignee_id?: string };
+  base_version: number | null;
+  status: ProposalStatus;
+  counter_of: string | null;
+  note: string;
+  result: unknown;
+  created_at: number;
+  decided_at: number | null;
+  decided_by: string | null;
+}
+
+export interface NewProposal {
+  id?: string;
+  action: ProposalAction;
+  kind: ShareKind;
+  item_id?: string;
+  item?: Record<string, unknown>;
+  omit?: string[];
+  detail?: "full" | "summary";
+  assignee_id?: string;
+  note?: string;
+}
+
+export interface TogetherOverview {
+  me: string;
+  partner: string | null;
+  shared: SharedItem[];
+  proposals: Proposal[];
+  zones: { user_id: string; timezone: string | null }[];
+}
+
+/** A time both partners are free, with each partner's local start. */
+export interface Slot {
+  start: number;
+  end: number;
+  local: { zone: string; date: string; time: string }[];
+}
+
 /** Fired when the server turned a write into a proposal for the partner. */
 export const PROPOSED_EVENT = "directory:proposed";
 export interface ProposedDetail {
@@ -294,6 +362,21 @@ export class Api {
   updateProject = (id: string, patch: ProjectPatch) =>
     this.call<Project>("PATCH", `/api/v1/projects/${encodeURIComponent(id)}`, patch);
   deleteProject = (id: string) => this.call<void>("DELETE", `/api/v1/projects/${encodeURIComponent(id)}`);
+
+
+  // ---- Together (D-052) ----
+  together = () => this.call<TogetherOverview>("GET", "/api/v1/together");
+  myShares = async () => (await this.call<{ shares: Share[] }>("GET", "/api/v1/together/shares")).shares;
+  propose = (p: NewProposal) => this.call<Proposal>("POST", "/api/v1/together/proposals", p);
+  decideProposal = (id: string, verb: "accept" | "decline" | "withdraw") =>
+    this.call<Proposal>("POST", `/api/v1/together/proposals/${encodeURIComponent(id)}/${verb}`);
+  counterProposal = (id: string, item: Record<string, unknown>, note = "") =>
+    this.call<Proposal>("POST", `/api/v1/together/proposals/${encodeURIComponent(id)}/counter`, { item, note });
+  sharedTaskStatus = (id: string, status: string) =>
+    this.call<SharedItem>("POST", `/api/v1/together/tasks/${encodeURIComponent(id)}/status`, { status });
+  setHomeZone = (timezone: string) => this.call<{ timezone: string }>("PUT", "/api/v1/together/timezone", { timezone });
+  togetherSlots = async (from: string, to: string, minutes: number) =>
+    (await this.call<{ slots: Slot[] }>("GET", `/api/v1/together/slots?${new URLSearchParams({ from, to, minutes: String(minutes) })}`)).slots;
 
   // ---- Tasks ----
   tasks = async (filter: TaskFilter = "all") =>

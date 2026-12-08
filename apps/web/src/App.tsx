@@ -7,6 +7,7 @@ import { installGlobalErrorReporting } from "./hooks/reportError";
 import { PlayerProvider } from "./components/Player";
 import { QuickTask } from "./components/QuickTask";
 import { ShortcutsDialog } from "./components/shell/ShortcutsDialog";
+import { ProposedToast } from "./components/ProposedToast";
 import { StatusIndicator } from "./components/shell/StatusIndicator";
 import { StageTag } from "./components/ui";
 import { useHealth, type HealthState } from "./hooks/useHealth";
@@ -23,6 +24,7 @@ import { Home } from "./modules/Home";
 
 // Modules load on first use (each is its own chunk; the service worker
 // precaches them all, so they still open offline). Home is the default route.
+const Together = lazy(() => import("./modules/Together").then((m) => ({ default: m.Together })));
 const Ask = lazy(() => import("./modules/Ask").then((m) => ({ default: m.Ask })));
 const Files = lazy(() => import("./modules/Files").then((m) => ({ default: m.Files })));
 const Inbox = lazy(() => import("./modules/Inbox").then((m) => ({ default: m.Inbox })));
@@ -62,6 +64,7 @@ const VIEWS: Record<ModuleId, ComponentType<ModuleProps>> = {
   notes: Notes,
   journal: Journal,
   library: Library,
+  together: Together,
   budget: Budget,
   music: Music,
   files: Files,
@@ -373,6 +376,7 @@ export function App() {
         </div>
       </div>
       <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
+      <ProposedToast />
     </PlayerProvider>
   );
 }

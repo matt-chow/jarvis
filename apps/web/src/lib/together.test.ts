@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import type { Proposal, SharedItem, TogetherOverview } from "./api";
+import { describeProposal, eventFromSlot, inbox, togetherMessage } from "./together";
+
+const p = (over: Partial<Proposal>): Proposal => ({
+  id: "p",
+  proposer_id: "a",
+  recipient_id: "b",
+  action: "share",
+  kind: "task",
+  item_id: "t1",
+  owner_id: "a",
+  payload: {},
+  base_version: null,
+  status: "pending",
+  counter_of: null,
+  note: "",
+  result: null,
+  created_at: 1,
+  decided_at: null,
+  decided_by: null,
+  ...over,
+});
+
+const shared: SharedItem[] = [
+  { kind: "task", item_id: "t1", owner_id: "a", omit: [], detail: "full", assignee_id: null, shared_at: 1, version: 1, item: { title: "Groceries" }, mine: true },
+];
+
+describe("together (D-052)", () => {
+  it("splits proposals by who has to act", () => {
+    const o: TogetherOverview = {
+      me: "b",
+      partner: "a",
+      shared,
+      zones: [],
+      proposals: [p({ id: "1" }), p({ id: "2", proposer_id: "b", recipient_id: "a" }), p({ id: "3", status: "accepted" })],
+    };
+    const { forMe, waiting, recent } = inbox(o);
+    expect([forMe.map((x) => x.id), waiting.map((x) => x.id), recent.map((x) => x.id)]).toEqual([["1"], ["2"], ["3"]]);
+  });
+
+  it("describes a change with the shared title and the new values", () => {
+    expect(describeProposal(p({ action: "update", payload: { item: { due_date: null, title: "Big shop" } } }), shared)).toBe(
+      "Change task “Big shop”: due date → none, title → Big shop",
+    );
+    expect(describeProposal(p({ action: "delete" }), shared)).toBe("Delete shared task “Groceries”");
+  });
+
+  it("turns a slot into an event in the proposer's zone", () => {
+    const slot = {
+      start: 0,
+      end: 0,
+      local: [
+        { zone: "Europe/Paris", date: "2031-03-04", time: "19:30" },
+        { zone: "America/New_York", date: "2031-03-04", time: "13:30" },
+      ],
+    };
+    expect(eventFromSlot(slot, "America/New_York", 90, "Call")).toEqual({
+      title: "Call",
+      start_date: "2031-03-04",
+      end_date: "2031-03-04",
+      start_time: "13:30",
+      end_time: "15:00",
+      timezone: "America/New_York",
+    });
+    expect(eventFromSlot({ ...slot, local: [{ zone: "UTC", date: "2031-03-04", time: "23:00" }] }, "UTC", 120, "Late")).toBeUndefined();
+  });
+
+  it("explains server codes", () => {
+    expect(togetherMessage("stale")).toMatch(/changed/);
+    expect(togetherMessage("weird")).toBe("Request failed (weird).");
+  });
+});

@@ -1,0 +1,100 @@
+// Together (D-052): what the partner sees, what waits for whom, and free time
+// in both zones. Pure helpers, unit-tested; the screen is modules/Together.tsx.
+import type { Proposal, SharedItem, Slot, TogetherOverview } from "./api";
+
+export type SharedKind = "task" | "event";
+
+/** Proposals split by who has to act. */
+export function inbox(o: TogetherOverview): { forMe: Proposal[]; waiting: Proposal[]; recent: Proposal[] } {
+  const open = (p: Proposal) => p.status === "pending" || p.status === "applying";
+  return {
+    forMe: o.proposals.filter((p) => open(p) && p.recipient_id === o.me),
+    waiting: o.proposals.filter((p) => open(p) && p.proposer_id === o.me),
+    recent: o.proposals.filter((p) => !open(p)).slice(0, 10),
+  };
+}
+
+const KIND: Record<string, string> = { task: "task", event: "event", file: "file", budget_category: "budget category", budget_transaction: "expense", budget_goal: "goal" };
+
+const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v : undefined);
+
+/** The item's title from the proposal itself, else from the shared copy. */
+export function proposalTitle(p: Proposal, shared: SharedItem[]): string {
+  const item = p.payload.item ?? {};
+  const fromShare = shared.find((s) => s.kind === p.kind && s.item_id === p.item_id)?.item ?? {};
+  return str(item.title) ?? str(fromShare.title) ?? `a ${KIND[p.kind] ?? p.kind}`;
+}
+
+/** One line: "Share task “Groceries”", "Change event “Dinner”: start_time → 19:30". */
+export function describeProposal(p: Proposal, shared: SharedItem[]): string {
+  const kind = KIND[p.kind] ?? p.kind;
+  const title = `“${proposalTitle(p, shared)}”`;
+  switch (p.action) {
+    case "share":
+      return `Share ${kind} ${title}`;
+    case "unshare":
+      return `Stop sharing ${kind} ${title}`;
+    case "create":
+      return `New shared ${kind} ${title}`;
+    case "delete":
+      return `Delete shared ${kind} ${title}`;
+    case "assign":
+      return `Assign ${kind} ${title}`;
+    case "update": {
+      const fields = Object.entries(p.payload.item ?? {})
+        .filter(([k]) => k !== "id")
+        .map(([k, v]) => `${k.replace(/_/g, " ")} → ${v === null || v === "" ? "none" : String(v)}`);
+      return `Change ${kind} ${title}${fields.length ? `: ${fields.join(", ")}` : ""}`;
+    }
+  }
+}
+
+/** "Sat 4 Mar 19:00 · 03:00 Sun" style: each partner's local start. */
+export function slotLabel(slot: Slot): string[] {
+  return slot.local.map((l) => {
+    const d = new Date(`${l.date}T00:00:00Z`);
+    const day = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    return `${day} ${l.time} (${l.zone})`;
+  });
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** The event a slot becomes, in the proposer's own zone. */
+export function eventFromSlot(slot: Slot, zone: string, minutes: number, title: string): Record<string, unknown> | undefined {
+  const local = slot.local.find((l) => l.zone === zone) ?? slot.local[0];
+  if (!local) return undefined;
+  const [h, m] = local.time.split(":").map(Number);
+  const end = h * 60 + m + minutes;
+  // Waking hours end at 22:00, so a slot never crosses midnight in its own zone.
+  if (end > 24 * 60) return undefined;
+  return {
+    title,
+    start_date: local.date,
+    end_date: local.date,
+    start_time: local.time,
+    end_time: end === 24 * 60 ? "23:59" : `${pad(Math.floor(end / 60))}:${pad(end % 60)}`,
+    timezone: local.zone,
+  };
+}
+
+/** Fields a counter may change, by kind. */
+export const COUNTER_FIELDS: Record<SharedKind, string[]> = {
+  task: ["title", "due_date"],
+  event: ["title", "start_date", "start_time", "end_time", "location"],
+};
+
+const MESSAGES: Record<string, string> = {
+  no_partner: "Invite your partner first (Settings › Partner).",
+  stale: "The item changed after this was proposed, so it wasn't applied. Propose it again.",
+  in_progress: "This is being applied right now. Refresh in a moment.",
+  not_pending: "This was already decided.",
+  not_recipient: "Only your partner can answer this.",
+  session_required: "Sign in with a passkey to answer proposals.",
+  not_proposer: "Only the person who proposed this can withdraw it.",
+  exists: "That's already shared or already proposed.",
+  invalid_input: "That change isn't valid.",
+  not_found: "That's no longer there.",
+};
+
+export const togetherMessage = (code: string): string => MESSAGES[code] ?? `Request failed (${code}).`;

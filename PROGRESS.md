@@ -139,8 +139,9 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
    accept/decline/counter/withdraw (sessions only accept), owner edits on
    shared tasks and events answer 202 + `Directory-Proposal`, immediate
    check-off, partner busy times without titles, and a slot finder in both
-   zones. Next: the sharing UI (Together screen, approvals inbox). Staging
-   now needs migrations 0025–0031.
+   zones. **Sharing UI is done** (Together screen, Private/Shared markers in
+   task and event details, approvals with counter, slot finder, a notice when
+   an edit waits for the partner). Staging now needs migrations 0025–0031.
    Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
    e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).
 0000. **Personal home redesign (D-050) is committed and pushed, not
