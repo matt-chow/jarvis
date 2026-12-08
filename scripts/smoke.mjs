@@ -86,8 +86,8 @@ function routeTable() {
   const src = readFileSync(new URL("../crates/directory-worker/src/lib.rs", import.meta.url), "utf8");
   return [...src.matchAll(/\.(get|post|put|patch|delete)_async\("([^"]+)"/g)].map((m) => [m[1].toUpperCase(), m[2]]);
 }
-/** Public by design: health, the sign-in/setup/join ceremonies, the session probe, and sign-out. */
-const isPublicRoute = (path) => /^\/api\/v1\/(health|auth\/(session|login\/|setup\/|join\/|logout))/.test(path);
+/** Public by design: health, the sign-in/setup/join ceremonies, the session probe, sign-out, and the OAuth endpoints for assistants (D-055). */
+const isPublicRoute = (path) => /^\/(oauth\/|\.well-known\/)/.test(path) || /^\/api\/v1\/(health|auth\/(session|login\/|setup\/|join\/|logout))/.test(path);
 const fillRoute = (path) => path.replace(/:date/g, "2026-01-01").replace(/:kind/g, "notes").replace(/:[a-z_]+/g, "0".repeat(32));
 const bodyFor = (method) => (method === "GET" || method === "DELETE" ? undefined : {});
 
@@ -1523,6 +1523,86 @@ async function local() {
       const after = await api.req("GET", "/api/v1/auth/members");
       expect(after.json.members.length === 1, "one member left");
       await api.req("DELETE", `/api/v1/tasks/${ownerTask.json.id}`);
+    });
+
+    await check("assistants over MCP (D-055): discovery, registration, passkey consent, PKCE, scopes, no approving, refresh rotation, revoke", async () => {
+      const meta = await (await fetch(`${baseUrl}/.well-known/oauth-protected-resource`)).json();
+      expect(meta.resource === `${baseUrl}/mcp` && meta.authorization_servers[0] === baseUrl, JSON.stringify(meta));
+      const as = await (await fetch(`${baseUrl}/.well-known/oauth-authorization-server`)).json();
+      expect(as.code_challenge_methods_supported.includes("S256") && as.registration_endpoint === `${baseUrl}/oauth/register`, JSON.stringify(as));
+      const anon = await fetch(`${baseUrl}/mcp`, { method: "POST", body: "{}" });
+      expect(anon.status === 401 && /resource_metadata="[^"]+oauth-protected-resource"/.test(anon.headers.get("www-authenticate") ?? ""), `anonymous /mcp → ${anon.status}`);
+
+      const post = (path, body) => fetch(`${baseUrl}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const bad = await post("/oauth/register", { client_name: "Evil", redirect_uris: ["http://evil.example/cb"] });
+      expect(bad.status === 400, `plain-http redirect → ${bad.status}`);
+      const redirect = "https://claude.ai/api/mcp/auth_callback";
+      const reg = await (await post("/oauth/register", { client_name: "Smoke Claude", redirect_uris: [redirect] })).json();
+      expect(reg.client_id && reg.token_endpoint_auth_method === "none", JSON.stringify(reg));
+
+      const { createHash, randomBytes } = await import("node:crypto");
+      const form = (fields) => fetch(`${baseUrl}/oauth/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields).toString() });
+      /** Run the browser half: /oauth/authorize → consent screen → approve with `scopes`. */
+      const connect = async (scopes) => {
+        const verifier = randomBytes(32).toString("base64url");
+        const q = new URLSearchParams({ response_type: "code", client_id: reg.client_id, redirect_uri: redirect, code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", scope: "read write", state: "s1" });
+        const az = await fetch(`${baseUrl}/oauth/authorize?${q}`, { redirect: "manual" });
+        expect(az.status === 302 && az.headers.get("location") === `${baseUrl}/#/authorize?${q}`, `authorize → ${az.status} ${az.headers.get("location")}`);
+        const consent = await api.req("GET", `/api/v1/oauth/authorize?${q}`);
+        expect(consent.status === 200 && consent.json.client_name === "Smoke Claude", consent.text);
+        const ok = await api.req("POST", "/api/v1/oauth/approve", { body: { ...Object.fromEntries(q), scopes } });
+        expect(ok.status === 200, ok.text);
+        const back = new URL(ok.json.redirect);
+        expect(back.origin + back.pathname === redirect && back.searchParams.get("state") === "s1", ok.json.redirect);
+        const code = back.searchParams.get("code");
+        const wrong = await form({ grant_type: "authorization_code", code, code_verifier: "x".repeat(43), client_id: reg.client_id, redirect_uri: redirect });
+        expect(wrong.status === 400, `wrong PKCE verifier → ${wrong.status}`);
+        // The failed attempt used the code up; consent again for a fresh one.
+        const again = await api.req("POST", "/api/v1/oauth/approve", { body: { ...Object.fromEntries(q), scopes } });
+        const t = await form({ grant_type: "authorization_code", code: new URL(again.json.redirect).searchParams.get("code"), code_verifier: verifier, client_id: reg.client_id, redirect_uri: redirect });
+        expect(t.status === 200, `token → ${t.status}`);
+        return t.json();
+      };
+      const rpc = async (token, method, params = {}) => {
+        const r = await fetch(`${baseUrl}/mcp`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+        return { status: r.status, body: r.status === 200 ? await r.json() : undefined };
+      };
+
+      const ro = await connect(["read"]);
+      expect(ro.scope === "read" && ro.access_token.startsWith("dmcp_"), JSON.stringify(ro));
+      const init = await rpc(ro.access_token, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "smoke", version: "0" } });
+      expect(init.body.result.protocolVersion === "2025-06-18" && init.body.result.serverInfo.name === "Directory", JSON.stringify(init.body));
+      const roTools = (await rpc(ro.access_token, "tools/list")).body.result.tools.map((t) => t.name);
+      expect(roTools.includes("list_tasks") && !roTools.includes("create_task"), roTools.join());
+      const listed = await rpc(ro.access_token, "tools/call", { name: "list_tasks", arguments: { status: "all" } });
+      expect(listed.body.result.isError === false && Array.isArray(JSON.parse(listed.body.result.content[0].text).tasks), JSON.stringify(listed.body));
+      const denied = await rpc(ro.access_token, "tools/call", { name: "create_task", arguments: { title: "x" } });
+      expect(denied.body.error?.code === -32602, JSON.stringify(denied.body));
+      const restWrite = await fetch(`${baseUrl}/api/v1/tasks`, { method: "POST", headers: { Authorization: `Bearer ${ro.access_token}`, "Content-Type": "application/json" }, body: '{"title":"x"}' });
+      expect(restWrite.status === 403, `read-only REST write → ${restWrite.status}`);
+
+      const rw = await connect(["read", "write"]);
+      const made = await rpc(rw.access_token, "tools/call", { name: "create_task", arguments: { title: "From Claude smoke" } });
+      expect(made.body.result.isError === false, JSON.stringify(made.body));
+      const madeId = JSON.parse(made.body.result.content[0].text).id;
+      const bearer = { Authorization: `Bearer ${rw.access_token}` };
+      for (const [method, path] of [["DELETE", `/api/v1/tasks/${madeId}`], ["POST", `/api/v1/together/proposals/${"0".repeat(32)}/accept`], ["GET", "/api/v1/auth/tokens"], ["GET", "/api/v1/oauth/grants"], ["GET", "/api/v1/files"]]) {
+        const r = await fetch(`${baseUrl}${path}`, { method, headers: bearer });
+        expect(r.status === 403, `assistant ${method} ${path} → ${r.status}`);
+      }
+
+      const next = await form({ grant_type: "refresh_token", refresh_token: rw.refresh_token, client_id: reg.client_id });
+      expect(next.status === 200, `refresh → ${next.status}`);
+      const reused = await form({ grant_type: "refresh_token", refresh_token: rw.refresh_token, client_id: reg.client_id });
+      expect(reused.status === 400, `reused refresh token → ${reused.status}`);
+      const fresh = await next.json();
+
+      const grants = await api.req("GET", "/api/v1/oauth/grants");
+      expect(grants.status === 200 && grants.json.length === 4 && grants.json.every((g) => g.client_name === "Smoke Claude" && !("user_id" in g)), grants.text);
+      for (const g of grants.json) expect((await api.req("DELETE", `/api/v1/oauth/grants/${g.id}`)).status === 204, "disconnect");
+      expect((await rpc(fresh.access_token, "tools/list")).status === 401, "a disconnected assistant is refused at once");
+      expect((await api.req("GET", "/api/v1/oauth/grants")).json.length === 0, "no grants left");
+      await api.req("DELETE", `/api/v1/tasks/${madeId}`);
     });
 
     await check("passkeys: list, add a second, cannot delete the last", async () => {

@@ -30,6 +30,7 @@ pub mod links;
 pub mod music;
 pub mod notes;
 pub mod notifications;
+pub mod oauth;
 pub mod planner;
 pub mod preferences;
 pub mod projects;

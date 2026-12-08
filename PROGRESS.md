@@ -148,8 +148,11 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
    settlement by the partner who is owed. **Redesign is done** (D-054):
    dark first, neo-brutalist cards and buttons, a bento grid, and Mine and
    Together dashboards with separate per-partner layouts (Home ›
-   Dashboard). Staging now needs migrations
-   0025–0032.
+   Dashboard). **Claude and ChatGPT over MCP are done** (D-055, migration
+   0033, schema v33): OAuth 2.1 with PKCE, a passkey consent screen,
+   read/write scopes enforced in `authenticate`, rotating refresh tokens,
+   and Settings › Connected assistants with disconnect. Staging now needs
+   migrations 0025–0033.
    Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
    e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).
 0000. **Personal home redesign (D-050) is committed and pushed, not

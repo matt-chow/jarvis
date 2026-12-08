@@ -17,8 +17,8 @@ mod zone;
 
 use http::{
     auth, automations, backup, blocks, budget, categories, diagnostics, events, export, files,
-    habits, health, inbox, jarvis, journal, library, links, music, notes, notifications,
-    preferences, projects, reminders, search, tasks, together,
+    habits, health, inbox, jarvis, journal, library, links, mcp, music, notes, notifications,
+    oauth, preferences, projects, reminders, search, tasks, together,
 };
 
 /// Cron (every minute, wrangler.toml `[triggers]`): reminder alerts (D-049).
@@ -31,11 +31,43 @@ async fn scheduled(_event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
 
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
-    if !req.path().starts_with("/api/") {
+    let path = req.path();
+    if path == "/mcp" {
+        return mcp::handle(req, env).await;
+    }
+    if path.starts_with("/oauth/") || path.starts_with("/.well-known/") {
+        // OAuth for MCP assistants (D-055): public by design, like sign-in.
+        return Router::new()
+            .get_async(
+                "/.well-known/oauth-protected-resource",
+                oauth::protected_resource,
+            )
+            .get_async(
+                "/.well-known/oauth-protected-resource/mcp",
+                oauth::protected_resource,
+            )
+            .get_async(
+                "/.well-known/oauth-authorization-server",
+                oauth::server_metadata,
+            )
+            .post_async("/oauth/register", oauth::register)
+            .get_async("/oauth/authorize", oauth::authorize)
+            .post_async("/oauth/token", oauth::token)
+            .post_async("/oauth/revoke", oauth::revoke)
+            .or_else_any_method_async("/*rest", |_, _| async { http::error(404, "not_found") })
+            .run(req, env)
+            .await;
+    }
+    if !path.starts_with("/api/") {
         // Defensive fallback if routing config changes: hand off to assets.
         return env.assets(bindings::ASSETS)?.fetch_request(req).await;
     }
+    route(req, env).await
+}
 
+/// The REST API. `/mcp` dispatches tool calls through here with the assistant's
+/// own token, so every tool gets the same auth and scope checks as REST.
+pub async fn route(req: Request, env: Env) -> Result<Response> {
     Router::new()
         .get_async("/api/v1/health", health::health)
         // Identity
@@ -52,6 +84,11 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         .get_async("/api/v1/auth/tokens", auth::list_tokens)
         .post_async("/api/v1/auth/tokens", auth::create_token)
         .delete_async("/api/v1/auth/tokens/:id", auth::delete_token)
+        // Connected assistants (D-055): consent and grants, sessions only.
+        .get_async("/api/v1/oauth/authorize", oauth::consent)
+        .post_async("/api/v1/oauth/approve", oauth::approve)
+        .get_async("/api/v1/oauth/grants", oauth::grants)
+        .delete_async("/api/v1/oauth/grants/:id", oauth::revoke_grant)
         .get_async("/api/v1/auth/invites", auth::list_invites)
         .post_async("/api/v1/auth/invites", auth::create_invite)
         .delete_async("/api/v1/auth/invites/:id", auth::revoke_invite)

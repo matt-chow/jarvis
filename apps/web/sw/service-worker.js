@@ -31,8 +31,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // API responses may contain private data: never cache them here.
-  if (url.pathname.startsWith("/api/")) return;
+  // API, OAuth, and MCP responses may contain private data: never cache them here.
+  if (/^\/(api\/|oauth\/|mcp$|\.well-known\/)/.test(url.pathname)) return;
 
   if (request.mode === "navigate") {
     // Network first so deploys show up immediately; fall back to the shell.

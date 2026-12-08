@@ -29,7 +29,7 @@ approval (AGENTS.md).
   are removed server-side). Changes to shared items, and creating shared
   items, are proposals; the confirmed item stays as it is until the
   recipient accepts. **Only an interactive session can accept, decline, or
-  counter**: device and JARVIS tokens (and, later, MCP grants) can only
+  counter**: device and JARVIS tokens and MCP assistants can only
   propose, so an assistant never stands in for partner approval. Accepting
   claims the proposal atomically (`pending → applying`), refuses stale
   proposals by the item's `updated_at`, and is retry-safe. The partner sees
@@ -61,6 +61,13 @@ approval (AGENTS.md).
   mint more access. A **JARVIS-only** token (for the iPhone Shortcut, D-042)
   is refused by every route except `/api/v1/jarvis/ask` (`403 token_scope`).
   Even there, changes need a spoken "yes".
+- **Assistants over MCP** (D-055): Claude or ChatGPT get a `dmcp_` bearer
+  through OAuth 2.1 with PKCE S256, after the partner approves on a passkey
+  session. Tokens are hashed; access lasts 1 h, refresh 90 days and rotates.
+  Scopes are enforced in `authenticate` (`403 assistant_scope`): `read` is
+  GETs on planner data, `write` adds create and edit. Assistants can never
+  delete, reach files, credentials, settings, export, or grants, or answer
+  proposals. Disconnecting in Settings revokes every token at once.
 - **Rate limiting:** sign-in and setup endpoints allow 30 requests per 10
   minutes per client IP (`429` + `Retry-After`).
 - **Files** live in a private R2 bucket (no public URL). Content is served
@@ -100,6 +107,10 @@ approval (AGENTS.md).
   sign-in is rate limited; export holds no secrets; R2 content is sandboxed;
   JARVIS plans run once; automations can't be injected; JARVIS-only tokens
   are refused by data and credential routes.
+- MCP: discovery, registration (plain-http redirects refused), the passkey
+  consent, a wrong PKCE verifier, read-only tools, assistant 403s on
+  deletes, approvals, tokens, grants, and files, refresh rotation (reuse
+  refused), and disconnect (401 at once).
 - The browser e2e plays a saved track from a `blob:` URL, which catches CSP
   regressions in media playback.
 

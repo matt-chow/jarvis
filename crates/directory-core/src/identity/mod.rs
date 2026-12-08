@@ -197,6 +197,10 @@ pub enum AuthMethod {
     ApiToken,
     /// A JARVIS-only device token (`TokenScope::Jarvis`).
     JarvisToken,
+    /// An MCP assistant with the `read` scope (D-055).
+    AssistantRead,
+    /// An MCP assistant with the `write` scope.
+    AssistantWrite,
 }
 
 /// The authenticated caller. Every private handler requires one.

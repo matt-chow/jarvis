@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ComponentType } from "react";
 import { AuthScreen } from "./components/AuthScreen";
+import { AuthorizeScreen, isAuthorizeRoute } from "./components/AuthorizeScreen";
 import { JoinScreen } from "./components/JoinScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon } from "./components/icons";
@@ -96,9 +97,13 @@ export function App() {
   const [device, setDevice] = useDevice();
   const [help, setHelp] = useState(false);
   // `#/join?invite=…` (D-051): the partner join screen, before or instead of sign-in.
+  // `#/authorize?…` (D-055): connect Claude or ChatGPT, after the passkey sign-in.
+  const [authHash, setAuthHash] = useState(() => (isAuthorizeRoute(location.hash) ? location.hash : undefined));
   const [joinHash, setJoinHash] = useState(() => (isJoinRoute(location.hash) ? location.hash : undefined));
   useEffect(() => {
     const onHash = () => setJoinHash(isJoinRoute(location.hash) ? location.hash : undefined);
+    const onAuth = () => setAuthHash(isAuthorizeRoute(location.hash) ? location.hash : undefined);
+    window.addEventListener("hashchange", onAuth);
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -189,6 +194,19 @@ export function App() {
         unavailable={status.kind === "unavailable" ? status.message : undefined}
         onSignedIn={session.signedIn}
         onRetry={() => void session.refresh()}
+      />
+    );
+  }
+
+  if (authHash) {
+    return (
+      <AuthorizeScreen
+        hash={authHash}
+        userName={status.user.displayName}
+        onLeave={() => {
+          setAuthHash(undefined);
+          location.hash = "/home";
+        }}
       />
     );
   }

@@ -1347,6 +1347,44 @@ ${today},Cafe,-4.00
     await page.waitForText("JARVIS only · created");
   });
 
+  await step("Connect an assistant (D-055): /oauth/authorize → consent screen → Allow (read only) → token → Settings lists it → Disconnect", async () => {
+    const { createHash, randomBytes } = await import("node:crypto");
+    const redirect = `${server.origin}/assistant-callback`;
+    const reg = await (
+      await fetch(`${server.origin}/oauth/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client_name: "E2E Claude", redirect_uris: [redirect] }) })
+    ).json();
+    const verifier = randomBytes(32).toString("base64url");
+    const q = new URLSearchParams({ response_type: "code", client_id: reg.client_id, redirect_uri: redirect, code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", scope: "read write", state: "e2e" });
+    await page.navigate(`${server.origin}/oauth/authorize?${q}`);
+    await page.waitForText("E2E Claude wants to use Directory");
+    await shot("assistant-consent");
+    await page.evaluate(`document.querySelector('input[type="checkbox"]').click()`);
+    await page.waitForText("leave off for read-only");
+    if ((await page.text()).includes("Add and change your tasks")) throw new Error("unticking changes kept the write line");
+    await page.click("Allow");
+    await waitFor("back at the assistant", async () => (await page.evaluate("location.pathname")) === "/assistant-callback");
+    const back = new URL(await page.evaluate("location.href"));
+    if (back.searchParams.get("state") !== "e2e") throw new Error(`state: ${back}`);
+    const tok = await fetch(`${server.origin}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "authorization_code", code: back.searchParams.get("code"), code_verifier: verifier, client_id: reg.client_id, redirect_uri: redirect }).toString(),
+    });
+    const t = await tok.json();
+    if (tok.status !== 200 || t.scope !== "read") throw new Error(`token ${tok.status} ${JSON.stringify(t)}`);
+    const mcp = await fetch(`${server.origin}/mcp`, { method: "POST", headers: { Authorization: `Bearer ${t.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
+    if (mcp.status !== 200) throw new Error(`mcp ${mcp.status}`);
+
+    await page.navigate(`${server.origin}/#/settings`);
+    await page.waitForText("E2E Claude");
+    await page.waitForText("read only · connected");
+    await shot("settings-assistants");
+    await page.click("Disconnect");
+    await page.waitForText("No assistants connected");
+    const after = await fetch(`${server.origin}/mcp`, { method: "POST", headers: { Authorization: `Bearer ${t.access_token}`, "Content-Type": "application/json" }, body: "{}" });
+    if (after.status !== 401) throw new Error(`after disconnect → ${after.status}`);
+  });
+
   await step("Settings: JARVIS scheduling preferences save, persist, and reset (D-048)", async () => {
     await page.hash("/settings");
     await page.waitForText("JARVIS SCHEDULING");

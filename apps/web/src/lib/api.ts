@@ -91,6 +91,34 @@ export interface InviteInfo {
 }
 
 // ---- Together (D-052) ----
+export type AssistantScope = "read" | "write";
+
+/** One partner's connection to Claude or ChatGPT (D-055). */
+export interface AssistantGrant {
+  id: string;
+  client_id: string;
+  client_name: string;
+  scopes: AssistantScope[];
+  created_at: number;
+  last_used_at: number | null;
+}
+
+export interface OAuthConsent {
+  client_name: string;
+  scopes: AssistantScope[];
+  redirect_uri: string;
+}
+
+export interface OAuthApproval {
+  client_id: string;
+  redirect_uri: string;
+  code_challenge: string;
+  code_challenge_method: string;
+  scope: string;
+  state: string;
+  scopes: AssistantScope[];
+}
+
 export type ShareKind = "task" | "event" | "file" | "budget_category" | "budget_transaction" | "budget_goal";
 export type ProposalAction = "share" | "unshare" | "create" | "update" | "delete" | "assign";
 export type ProposalStatus = "pending" | "applying" | "accepted" | "declined" | "countered" | "withdrawn" | "stale" | "failed";
@@ -284,6 +312,12 @@ export class Api {
   /** Owner only. The secret comes back once. */
   createInvite = () => this.call<{ invite: InviteInfo; secret: string }>("POST", "/api/v1/auth/invites", {});
   revokeInvite = (id: string) => this.call<void>("DELETE", `/api/v1/auth/invites/${encodeURIComponent(id)}`);
+
+  // ---- Assistants over MCP (D-055) ----
+  oauthConsent = (query: string) => this.call<OAuthConsent>("GET", `/api/v1/oauth/authorize?${query}`);
+  oauthApprove = (body: OAuthApproval) => this.call<{ redirect: string }>("POST", "/api/v1/oauth/approve", body);
+  assistants = () => this.call<AssistantGrant[]>("GET", "/api/v1/oauth/grants");
+  disconnectAssistant = (id: string) => this.call<void>("DELETE", `/api/v1/oauth/grants/${encodeURIComponent(id)}`);
   joinOptions = (invite: string, displayName: string) =>
     this.call<CreationOptionsJson>("POST", "/api/v1/auth/join/options", { invite, displayName });
   joinVerify = (reg: RegistrationJson, remember = false) =>

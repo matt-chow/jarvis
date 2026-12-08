@@ -17,6 +17,7 @@ pub const SESSION_COOKIE: &str = "__Host-dir_session";
 
 pub struct Identity {
     repo: D1IdentityRepository,
+    oauth: super::oauth::OAuth,
     entropy: WebCryptoEntropy,
     config: IdentityConfig,
     now: i64,
@@ -40,6 +41,7 @@ impl Identity {
             .unwrap_or_default();
         Ok(Self {
             repo: D1IdentityRepository::new(env.d1(bindings::DB)?),
+            oauth: super::oauth::OAuth::from_env(env)?,
             entropy: WebCryptoEntropy,
             config: IdentityConfig {
                 rp: RelyingParty {
@@ -58,6 +60,10 @@ impl Identity {
 
     pub fn service(&self) -> IdentityService<'_, D1IdentityRepository, WebCryptoEntropy> {
         IdentityService::new(&self.repo, &self.entropy, &self.config, self.now)
+    }
+
+    pub(crate) fn oauth(&self) -> &super::oauth::OAuth {
+        &self.oauth
     }
 
     fn origin_allowed(&self, origin: Option<&str>) -> bool {
@@ -124,6 +130,19 @@ pub async fn authenticate(
 ) -> Result<std::result::Result<Principal, Response>> {
     let svc = identity.service();
     if let Some(token) = bearer_token(req.headers().get("Authorization")?.as_deref()) {
+        if token.starts_with(directory_core::oauth::ACCESS_PREFIX) {
+            let p = match super::oauth::principal_for(identity, token).await {
+                Ok(Some(p)) => p,
+                Ok(None) => return Ok(Err(unauthorized()?)),
+                Err(e) => return Ok(Err(super::oauth::oauth_error(e)?)),
+            };
+            // The one place assistant scopes are enforced (D-055); /mcp reuses it.
+            let verb = req.method().to_string();
+            if !directory_core::oauth::allows(p.method, &verb, &req.path()) {
+                return Ok(Err(error(403, "assistant_scope")?));
+            }
+            return Ok(Ok(p));
+        }
         return match svc.authenticate_api_token(token).await {
             Ok(Some(p)) => Ok(Ok(p)),
             Ok(None) => Ok(Err(unauthorized()?)),
@@ -180,7 +199,7 @@ fn require_session(p: &Principal) -> Option<Result<Response>> {
 /// Per-client throttle for unauthenticated sign-in and setup endpoints.
 /// Fails open on storage errors (logged): availability over strictness here,
 /// since WebAuthn itself is not guessable.
-async fn throttle(req: &Request, ctx: &RouteContext<()>) -> Result<Option<Response>> {
+pub(crate) async fn throttle(req: &Request, ctx: &RouteContext<()>) -> Result<Option<Response>> {
     let ip = req
         .headers()
         .get("CF-Connecting-IP")?

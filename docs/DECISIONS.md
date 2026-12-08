@@ -1448,3 +1448,37 @@ look for every screen; Paper stays the reference for layout, not for style.
   other's.
 - Not done: drag-and-drop (buttons stay, D-050), and a real-iPhone check of
   thumb reach (owed by the owner).
+
+## D-055 — Claude and ChatGPT over MCP, with OAuth per partner
+**Status:** accepted (owner goal, 2026-12-08: "Remote MCP with per-partner
+OAuth, scoped grants and revocation"). Changes auth policy as the owner asked.
+
+- **One remote MCP server** at `POST /mcp` (Streamable HTTP, JSON responses,
+  protocol 2025-11-25, 2025-06-18, or 2025-03-26). Claude and ChatGPT add it
+  as a custom connector. No assistant runs inside Directory.
+- **OAuth 2.1 inside the Worker**, no third party: discovery
+  (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`),
+  dynamic client registration (public clients, https or localhost redirects
+  only), authorization code with **PKCE S256 required**, rotating refresh
+  tokens, and revocation. An anonymous `/mcp` call gets `401` with
+  `WWW-Authenticate: Bearer resource_metadata=…`.
+- **Consent is a passkey session.** `/oauth/authorize` sends the browser to
+  `#/authorize?…`; the partner signs in with their own passkey and sees what
+  the assistant can and cannot do. Only a session can approve, list, or
+  disconnect (`session_required`). Each grant belongs to one partner.
+- **Scopes.** `read`: `GET` on tasks, events, notes, reminders, projects,
+  habits, inbox, search, budget, and Together. `write` (opt-in, the partner
+  can untick it): also create and edit those items, complete or snooze
+  reminders, check off shared tasks, and propose to the partner. Never:
+  deletes, files, backups, export, credentials, settings, grants, or
+  answering proposals. Assistant approval never replaces partner approval:
+  edits to shared things still come back as proposals (202).
+- **One enforcement point.** `auth::authenticate` resolves `dmcp_` tokens and
+  applies `oauth::allows` (`403 assistant_scope`). Each MCP tool runs as an
+  internal REST request with the assistant's own token, so tools and REST
+  can't drift apart.
+- **Storage** (migration 0033, schema v33): clients, grants, codes (10 min,
+  single use), access tokens (1 h), and refresh tokens (90 days), all hashed.
+  Disconnecting deletes the grant's tokens and codes at once.
+- Not verified here: a real Claude or ChatGPT connector against staging
+  (owner, after deploy).

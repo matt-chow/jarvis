@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { ModuleProps } from "../App";
 import { deviceLabel } from "../components/AuthScreen";
+import { AssistantsPanel } from "../components/AssistantsPanel";
 import { JarvisSettings } from "../components/JarvisSettings";
 import { NotificationSettings } from "../components/NotificationSettings";
 import { PartnerPanel } from "../components/PartnerPanel";
@@ -307,6 +308,8 @@ export function Settings({ online, session }: ModuleProps) {
       <LaunchPanel />
 
       <NotificationSettings online={online} />
+
+      <AssistantsPanel online={online} />
 
       <JarvisSettings online={online} />
 
