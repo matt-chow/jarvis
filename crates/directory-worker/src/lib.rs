@@ -16,8 +16,8 @@ mod zone;
 
 use http::{
     auth, automations, backup, blocks, budget, categories, diagnostics, events, export, files,
-    habits, health, inbox, journal, library, links, mcp, music, notes, notifications, oauth,
-    preferences, projects, reminders, search, tasks, together,
+    habits, health, inbox, journal, library, links, mcp, messages, music, notes, notifications,
+    oauth, preferences, projects, reminders, search, tasks, together,
 };
 
 /// Cron (every minute, wrangler.toml `[triggers]`): reminder alerts (D-049).
@@ -188,6 +188,11 @@ pub async fn route(req: Request, env: Env) -> Result<Response> {
         .delete_async("/api/v1/habits/:id", habits::delete)
         .put_async("/api/v1/habits/:id/checkins/:date", habits::check)
         .delete_async("/api/v1/habits/:id/checkins/:date", habits::uncheck)
+        // Partner chat and comments (D-057)
+        .get_async("/api/v1/messages", messages::list)
+        .post_async("/api/v1/messages", messages::send)
+        .post_async("/api/v1/messages/read", messages::read)
+        .get_async("/api/v1/messages/unread", messages::unread)
         // Inbox
         .get_async("/api/v1/inbox", inbox::list)
         .post_async("/api/v1/inbox", inbox::capture)

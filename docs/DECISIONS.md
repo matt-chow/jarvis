@@ -1507,3 +1507,30 @@ D-042, D-043, D-044, and D-048.
 - **Data is kept.** Tables (`jarvis_plans`, `jarvis_presets`, conversations)
   and `preferences.jarvis` stay; migrations are append-only. Nothing reads
   the conversation or preset tables any more.
+
+## D-057 — Partner chat and comments on shared items
+
+Status: accepted (owner goal, 2026-12-08).
+
+- **Threads.** `chat` is the partners' conversation; `<kind>:<item_id>` holds
+  comments on a shared item (task, event, budget item, file). Only the two
+  household members read or write. A comment thread is reachable only while
+  its item is shared; after unsharing, its messages stay stored but can't be
+  read or counted as unread.
+- **Retry-safe sends.** The client picks a `client_id` (8–64 of
+  `[A-Za-z0-9_-]`); `UNIQUE(author_id, client_id)` stores a retried send once
+  (`201` first, `200` with the stored message after). Bodies are trimmed,
+  1–2,000 characters, no control characters except newline and tab.
+- **Unread and "seen".** A read marker per person and thread that only moves
+  forward and never past the server clock. Sending marks your own thread read.
+  A page includes the partner's marker for "Seen".
+- **Notifications.** Each new message queues one push notice for the partner
+  (`notification_log`, `occurrence = 'message'`) and is sent at once; the
+  cron retries. Pushes carry no payload, and the claimed notice says only
+  "New message from your partner" with a deep link to the thread. The text
+  never reaches the lock screen.
+- **Assistants have no access.** `/api/v1/messages` is outside the MCP scope
+  allowlist (`403 assistant_scope`): chat is between the two people.
+- **Polling, not sockets.** The client polls while the thread is open;
+  Durable Objects and WebSockets are not needed for two people.
+- Migration 0034, schema v34.

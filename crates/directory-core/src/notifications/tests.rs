@@ -577,3 +577,43 @@ fn purging_a_reminder_removes_its_notices() {
     block_on(s.delete(&u, &r.id)).unwrap();
     assert!(w.reminders.notices.borrow().is_empty());
 }
+
+#[test]
+fn a_message_notice_shows_where_to_read_it_but_never_the_text() {
+    let n = Notice {
+        id: "n1".into(),
+        owner_id: "bo".into(),
+        reminder_id: "task:0123456789abcdef0123456789abcdef".into(),
+        occurrence: crate::messages::NOTICE_OCCURRENCE.into(),
+        slot: "m1".into(),
+        due_at: 0,
+        state: notice::PENDING.into(),
+        created_at: 0,
+    };
+    assert!(n.is_message() && !n.is_test());
+    let d = Delivery {
+        id: "d1".into(),
+        owner_id: "bo".into(),
+        notice_id: "n1".into(),
+        subscription_id: "s1".into(),
+        state: delivery::ACCEPTED.into(),
+        attempts: 1,
+        next_try: None,
+        status: Some(201),
+        created_at: 0,
+        updated_at: 0,
+    };
+    let s = message_shown(&n, &d);
+    assert_eq!(s.title, "New comment from your partner");
+    assert_eq!(s.body, "Open Directory to read it.");
+    assert_eq!(
+        s.url,
+        "/#/together?thread=task:0123456789abcdef0123456789abcdef"
+    );
+    assert_eq!(s.tag, "m-task:0123456789abcdef0123456789abcdef");
+    let chat = Notice {
+        reminder_id: "chat".into(),
+        ..n
+    };
+    assert_eq!(message_shown(&chat, &d).url, "/#/together?thread=chat");
+}

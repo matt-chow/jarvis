@@ -68,6 +68,11 @@ approval (AGENTS.md).
   GETs on planner data, `write` adds create and edit. Assistants can never
   delete, reach files, credentials, settings, export, or grants, or answer
   proposals. Disconnecting in Settings revokes every token at once.
+  Partner chat and comments (`/api/v1/messages`, D-057) are outside the
+  assistant allowlist.
+- **Messages** (D-057) are scoped to the household; comments only while the
+  item is shared. Message pushes carry no payload and the claimed notice
+  never includes the text.
 - **Rate limiting:** sign-in and setup endpoints allow 30 requests per 10
   minutes per client IP (`429` + `Retry-After`).
 - **Files** live in a private R2 bucket (no public URL). Content is served

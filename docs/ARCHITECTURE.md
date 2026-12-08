@@ -131,6 +131,10 @@ new backend, such as SQLite on a desktop client, implements the core traits.
 | POST | `/api/v1/habits` | session or token | `{ id?, name, days? }` (`days`: weekdays 0 = Monday … 6, default all) → `201`; a repeated client id → `409 exists` |
 | PATCH / DELETE | `/api/v1/habits/{id}` | session or token | `{ name?, days?, archived? }`; delete removes its check-ins |
 | PUT / DELETE | `/api/v1/habits/{id}/checkins/{YYYY-MM-DD}` | session or token | Check a day / clear it → `204`. Idempotent. Dates after the server's UTC date + 1 day are rejected. |
+| GET | `/api/v1/messages?thread=&before=` | household member (session or token; not assistants) | `{ messages, partner_read_at }`: up to 100, oldest first. `thread` is `chat` or `<kind>:<item_id>` of a shared item (else `404`); no partner → `409 no_partner`. D-057. |
+| POST | `/api/v1/messages` | household member | `{ thread, body, client_id }` → `201` message, or `200` with the stored one on a retry. Queues a payload-free push for the partner. |
+| POST | `/api/v1/messages/read` | household member | `{ thread, at }` → `204`. The marker only moves forward, never past now. |
+| GET | `/api/v1/messages/unread` | household member | `{ total, threads: [{ thread, count, last_at }] }` |
 | GET / POST | `/api/v1/inbox` | session or token | List (oldest first), or capture `{ text, id? }` (≤ 2,000 chars; an optional client-chosen 32-hex `id` makes offline replays idempotent: a repeat → `409 exists`) |
 | DELETE | `/api/v1/inbox/{id}` | session or token | Discard |
 | POST | `/api/v1/inbox/{id}/triage` | session or token | `{ to: task|note|journal, date? }` → `{ kind, task|note|entry }`. Goes through the target module's service; the target is created before the item is removed. |
@@ -175,7 +179,7 @@ JSON bodies are capped at 64 KiB.
 ## Data
 
 - **D1** migrations live in `migrations/NNNN_name.sql` and are append-only.
-  `system_meta.schema_version` must equal `EXPECTED_SCHEMA_VERSION` (now **24**).
+  `system_meta.schema_version` must equal `EXPECTED_SCHEMA_VERSION` (now **34**).
   - `0001`: `system_meta`
   - `0002`: `users`, `passkeys`, `auth_challenges`, `sessions`, `api_tokens`.
     Times are epoch milliseconds; secrets are stored only as SHA-256 hex.
@@ -216,6 +220,9 @@ JSON bodies are capped at 64 KiB.
     `due_at`/`notified_through`/`wake_at`, `write_id`), `reminder_lists`,
     `reminder_categories`, `reminder_occurrences` (completed/missed), and
     `reminder_history`.
+  - `0034`: partner chat and comments (D-057): `messages` (household, thread,
+    author, `UNIQUE(author_id, client_id)`), and `message_reads` (a read
+    marker per person and thread).
 - IndexedDB v3 adds a `media` store: tracks the owner chose to save for
   offline playback (blobs, explicit download; the service worker still never
   caches `/api/*`).

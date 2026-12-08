@@ -155,7 +155,10 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
    OpenRouter are retired** (D-056): no assistant inside Directory, Ask
    Directory opens the question in Claude or ChatGPT next to the connector
    setup, automations moved to Settings, and new JARVIS-only tokens are
-   refused. Staging now needs migrations 0025–0033 (no new migration).
+   refused. **Partner chat and comments backend is done** (D-057, migration
+   0034, schema v34): retry-safe sends, unread counts, read markers, comments
+   on shared items, payload-free pushes; the UI is next. Staging now needs
+   migrations 0025–0034.
    Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
    e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).
 0000. **Personal home redesign (D-050) is committed and pushed, not
@@ -209,6 +212,17 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 ---
 
 ## Log
+
+### 2026-12-08 — Partner chat and comments, backend (D-057)
+- Migration 0034 (schema v34): `messages` and `message_reads`.
+- `/api/v1/messages` (list, send, read, unread). Sends are idempotent per
+  `client_id`; comments need a shared item; no partner → `409 no_partner`.
+  Assistants are refused.
+- Each new message queues a push notice for the partner, sent at once
+  without its text ("New message from your partner", deep link to the
+  thread).
+- Core tests for chat, retries, comments, validation, and the notice; smoke
+  covers the partner flow and the assistant refusal.
 
 ### 2026-12-08 — Retire JARVIS and OpenRouter (D-056)
 - Removed: the JARVIS console and side panel, the Ask conversation, speech,

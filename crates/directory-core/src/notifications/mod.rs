@@ -128,6 +128,36 @@ impl Notice {
     pub fn is_test(&self) -> bool {
         self.reminder_id.is_empty()
     }
+
+    /// A partner's message or comment (D-057): `reminder_id` is the thread.
+    pub fn is_message(&self) -> bool {
+        self.occurrence == crate::messages::NOTICE_OCCURRENCE
+    }
+}
+
+/// What a message notice shows: never the text, only where to read it.
+fn message_shown(n: &Notice, d: &Delivery) -> Shown {
+    let (title, url) = match crate::messages::parse_thread(&n.reminder_id) {
+        Some(Some((kind, id))) => (
+            "New comment from your partner",
+            format!("/#/together?thread={}:{id}", kind.as_str()),
+        ),
+        _ => (
+            "New message from your partner",
+            "/#/together?thread=chat".into(),
+        ),
+    };
+    Shown {
+        delivery_id: d.id.clone(),
+        notice_id: n.id.clone(),
+        reminder_id: None,
+        occurrence: None,
+        title: title.into(),
+        body: "Open Directory to read it.".into(),
+        url,
+        // One notification per thread on the device; newer ones replace it.
+        tag: format!("m-{}", n.reminder_id),
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -437,6 +467,8 @@ impl<'a, N: NotificationRepository, R: ReminderRepository, E: Entropy + ?Sized>
                     url: "/#/settings".into(),
                     tag: format!("test-{}", n.id),
                 })
+            } else if n.is_message() {
+                Some(message_shown(&n, &d))
             } else {
                 self.reminders
                     .get(&p.user_id, &n.reminder_id)
@@ -491,23 +523,28 @@ impl<'a, N: NotificationRepository, R: ReminderRepository, E: Entropy + ?Sized>
             .history(&p.user_id, limit.clamp(1, MAX_HISTORY))
             .await
             .map_err(backend)?;
-        let reminders: HashMap<String, Reminder> = if rows.iter().any(|(n, _)| !n.is_test()) {
-            self.reminders
-                .list(&p.user_id)
-                .await
-                .map_err(backend)?
-                .into_iter()
-                .map(|r| (r.id.clone(), r))
-                .collect()
-        } else {
-            HashMap::new()
-        };
+        let reminders: HashMap<String, Reminder> =
+            if rows.iter().any(|(n, _)| !n.is_test() && !n.is_message()) {
+                self.reminders
+                    .list(&p.user_id)
+                    .await
+                    .map_err(backend)?
+                    .into_iter()
+                    .map(|r| (r.id.clone(), r))
+                    .collect()
+            } else {
+                HashMap::new()
+            };
         Ok(rows
             .into_iter()
             .map(|(n, deliveries)| {
-                let r = reminders.get(&n.reminder_id);
+                let r = reminders.get(&n.reminder_id).filter(|_| !n.is_message());
                 HistoryItem {
-                    title: r.map(|r| r.title.clone()),
+                    title: if n.is_message() {
+                        Some("Message from your partner".into())
+                    } else {
+                        r.map(|r| r.title.clone())
+                    },
                     open: r.is_some_and(|r| still_due(r, &n)),
                     notice: n,
                     deliveries,
@@ -566,6 +603,7 @@ pub async fn dispatch_pending<
     let mut report = DispatchReport::default();
     for mut n in repo.pending_notices(limit).await? {
         let open = n.is_test()
+            || n.is_message()
             || reminders
                 .get(&n.owner_id, &n.reminder_id)
                 .await?

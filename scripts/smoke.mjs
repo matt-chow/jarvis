@@ -1283,6 +1283,25 @@ async function local() {
       expect((await api.req("POST", `${t}/settlements`, { body: { id: paid.json.id, amount: 3000, date: today, note: "groceries" } })).status === 201, "settle retry-safe");
       expect((await api.req("GET", `${t}/ledger`)).json.balance === 0, "settled");
 
+      // Partner chat and comments (D-057): retry-safe sends, unread, read markers.
+      const m = "/api/v1/messages";
+      const hi = await partner.req("POST", m, { body: { thread: "chat", body: "Dinner at 7?", client_id: "smoke-msg-0001" } });
+      expect(hi.status === 201 && hi.json.body === "Dinner at 7?" && !("household_id" in hi.json), `send ${hi.status} ${hi.text}`);
+      const retry = await partner.req("POST", m, { body: { thread: "chat", body: "Dinner at 7?", client_id: "smoke-msg-0001" } });
+      expect(retry.status === 200 && retry.json.id === hi.json.id, `retry ${retry.status} ${retry.text}`);
+      const unread = await api.req("GET", `${m}/unread`);
+      expect(unread.status === 200 && unread.json.total === 1 && unread.json.threads[0].thread === "chat", `unread ${unread.text}`);
+      const chat = await api.req("GET", `${m}?thread=chat`);
+      expect(chat.status === 200 && chat.json.messages.length === 1 && chat.json.partner_read_at >= hi.json.created_at, `list ${chat.text}`);
+      expect((await api.req("POST", `${m}/read`, { body: { thread: "chat", at: hi.json.created_at } })).status === 204, "mark read");
+      expect((await api.req("GET", `${m}/unread`)).json.total === 0, "read clears unread");
+      const note = await api.req("POST", m, { body: { thread: `task:${tid}`, body: "Picked up the paint", client_id: "smoke-msg-0002" } });
+      expect(note.status === 201, `comment ${note.status} ${note.text}`);
+      expect((await partner.req("GET", `${m}/unread`)).json.threads.some((u) => u.thread === `task:${tid}`), "comment unread for partner");
+      expect((await api.req("POST", m, { body: { thread: `task:${ownerTask.json.id}`, body: "x", client_id: "smoke-msg-0003" } })).status === 404, "private item has no comments");
+      expect((await api.req("POST", m, { body: { thread: "chat", body: "   ", client_id: "smoke-msg-0004" } })).status === 400, "empty body refused");
+      expect((await api.req("GET", `${m}?thread=nope`)).status === 404, "unknown thread");
+
       const members = await api.req("GET", "/api/v1/auth/members");
       const p = members.json.members.find((m) => m.role === "partner");
       expect(members.json.members.length === 2 && p && !p.you, JSON.stringify(members.json));
@@ -1293,6 +1312,7 @@ async function local() {
       expect((await partner.req("GET", "/api/v1/tasks")).status === 401, "removed partner → 401");
       const after = await api.req("GET", "/api/v1/auth/members");
       expect(after.json.members.length === 1, "one member left");
+      expect((await api.req("GET", "/api/v1/messages?thread=chat")).json.error === "no_partner", "chat ends with the partnership");
       await api.req("DELETE", `/api/v1/tasks/${ownerTask.json.id}`);
     });
 
@@ -1357,7 +1377,7 @@ async function local() {
       expect(made.body.result.isError === false, JSON.stringify(made.body));
       const madeId = JSON.parse(made.body.result.content[0].text).id;
       const bearer = { Authorization: `Bearer ${rw.access_token}` };
-      for (const [method, path] of [["DELETE", `/api/v1/tasks/${madeId}`], ["POST", `/api/v1/together/proposals/${"0".repeat(32)}/accept`], ["GET", "/api/v1/auth/tokens"], ["GET", "/api/v1/oauth/grants"], ["GET", "/api/v1/files"]]) {
+      for (const [method, path] of [["DELETE", `/api/v1/tasks/${madeId}`], ["POST", `/api/v1/together/proposals/${"0".repeat(32)}/accept`], ["GET", "/api/v1/auth/tokens"], ["GET", "/api/v1/oauth/grants"], ["GET", "/api/v1/files"], ["GET", "/api/v1/messages?thread=chat"]]) {
         const r = await fetch(`${baseUrl}${path}`, { method, headers: bearer });
         expect(r.status === 403, `assistant ${method} ${path} → ${r.status}`);
       }
