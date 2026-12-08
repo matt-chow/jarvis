@@ -15,6 +15,7 @@ import { useHealth, type HealthState } from "./hooks/useHealth";
 import { useOnline } from "./hooks/useOnline";
 import { useSession, type SessionApi } from "./hooks/useSession";
 import { useSync } from "./hooks/useSync";
+import { useUnread } from "./hooks/useUnread";
 import { useServiceWorker, type SwState } from "./hooks/useServiceWorker";
 import { inviteFromHash, isJoinRoute } from "./lib/household";
 import { MODULES, SIDEBAR_GROUPS, TABS, moduleFromHash, sidebarModules, type ModuleId } from "./lib/modules";
@@ -69,6 +70,19 @@ const VIEWS: Record<ModuleId, ComponentType<ModuleProps>> = {
   settings: Settings,
   modules: Modules,
 };
+
+/** Unread partner messages (D-057); mounted only inside the signed-in shell. */
+function UnreadBadge({ label }: { label?: boolean }) {
+  const total = useUnread()?.total ?? 0;
+  if (total === 0) return null;
+  return label ? (
+    <span aria-label={`${total} unread`} className="rounded-full bg-accent px-1.5 font-mono text-xs text-canvas">
+      {total}
+    </span>
+  ) : (
+    <span aria-label={`${total} unread`} className="absolute top-2 right-[calc(50%-18px)] size-2 rounded-full bg-accent" />
+  );
+}
 
 function useHashModule(): [ModuleId, (id: ModuleId) => void] {
   const [id, setId] = useState(() => moduleFromHash(location.hash));
@@ -228,6 +242,7 @@ export function App() {
                         >
                           <Icon name={m.icon} className={isActive ? "text-accent" : ""} />
                           <span className="flex-1">{m.label}</span>
+                          {m.id === "together" && <UnreadBadge label />}
                           {m.stage === "planned" && <StageTag stage={m.stage} />}
                         </a>
                       </li>
@@ -336,8 +351,9 @@ export function App() {
                     <a
                       href={`#/${id}`}
                       aria-current={isActive ? "page" : undefined}
-                      className={`flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "text-ink" : "text-muted"}`}
+                      className={`relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "text-ink" : "text-muted"}`}
                     >
+                      {id === "modules" && <UnreadBadge />}
                       <Icon name={m.icon} size={22} className={isActive ? "text-accent" : ""} />
                       {m.label}
                     </a>

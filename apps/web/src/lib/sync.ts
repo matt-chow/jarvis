@@ -17,6 +17,7 @@ import type { OutboxEntry } from "./db";
 import { withCheck, type Habit, type HabitPatch, type HabitView, type NewHabit } from "./habits";
 import type { InboxItem, Triaged, TriageTarget } from "./inbox";
 import type { EntityRef, Linked } from "./links";
+import type { NewMessage } from "./messages";
 import type { JournalEntry, PutJournal } from "./journal";
 import { applyProgress, type LibraryItem, type Progress, type ProgressPatch } from "./library";
 import type { Note, NotePatch } from "./notes";
@@ -102,7 +103,9 @@ export type Op =
   | { kind: "budget.post"; template_id: string; txn_id: string }
   | { kind: "budget.currency"; currency: string }
   /** Ids already stored are skipped, so a replay is safe. */
-  | { kind: "budget.import"; transactions: (TransactionInput & { id: string })[] };
+  | { kind: "budget.import"; transactions: (TransactionInput & { id: string })[] }
+  /** Partner chat or a comment; the server stores a retried `client_id` once (D-057). */
+  | { kind: "message.send"; message: NewMessage };
 
 export interface NoteFields {
   title: string;
@@ -192,6 +195,7 @@ export interface SyncApi {
   deleteReminderList(id: string): Promise<void>;
   capture(text: string, id?: string): Promise<InboxItem>;
   deleteInboxItem(id: string): Promise<void>;
+  sendMessage(m: NewMessage): Promise<unknown>;
   triage(id: string, to: TriageTarget, date?: string): Promise<Triaged>;
   createProject(p: NewProject & { id: string }): Promise<Project>;
   updateProject(id: string, patch: ProjectPatch): Promise<Project>;
@@ -402,6 +406,9 @@ async function apply(api: SyncApi, op: Op, seen: Map<string, number>): Promise<n
       case "budget.import":
         await api.importBudget(op.transactions);
         return;
+      case "message.send":
+        await api.sendMessage(op.message);
+        return;
     }
   } catch (e) {
     // Already applied by an earlier, interrupted replay.
@@ -520,6 +527,8 @@ function describeOp(op: Op): string {
       return `set the budget currency to ${op.currency}`;
     case "budget.import":
       return `import ${op.transactions.length} transaction${op.transactions.length === 1 ? "" : "s"}`;
+    case "message.send":
+      return `send “${op.message.body.slice(0, 40)}”`;
   }
 }
 

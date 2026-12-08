@@ -13,6 +13,7 @@ import type { ClientError, ErrorReport } from "./errors";
 import type { FileEntry, Listing, Usage } from "./files";
 import { HISTORY_DAYS, type Habit, type HabitPatch, type HabitView, type NewHabit } from "./habits";
 import type { InboxItem, Triaged, TriageTarget } from "./inbox";
+import type { Message, MessagePage, NewMessage, Unread } from "./messages";
 import type { JournalEntry, JournalSummary, PutJournal } from "./journal";
 import type { LibraryItem, Progress, ProgressPatch } from "./library";
 import type { EntityRef, Linked } from "./links";
@@ -417,6 +418,13 @@ export class Api {
     this.call<Project>("PATCH", `/api/v1/projects/${encodeURIComponent(id)}`, patch);
   deleteProject = (id: string) => this.call<void>("DELETE", `/api/v1/projects/${encodeURIComponent(id)}`);
 
+
+  // ---- Partner chat and comments (D-057) ----
+  messages = (thread: string, before?: number) =>
+    this.call<MessagePage>("GET", `/api/v1/messages?thread=${encodeURIComponent(thread)}${before ? `&before=${before}` : ""}`);
+  sendMessage = (m: NewMessage) => this.call<Message>("POST", "/api/v1/messages", m);
+  markRead = (thread: string, at: number) => this.call<void>("POST", "/api/v1/messages/read", { thread, at });
+  unread = () => this.call<Unread>("GET", "/api/v1/messages/unread");
 
   // ---- Together (D-052) ----
   together = () => this.call<TogetherOverview>("GET", "/api/v1/together");

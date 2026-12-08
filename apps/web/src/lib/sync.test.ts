@@ -75,6 +75,7 @@ function fakeApi(fail: (op: string) => unknown = () => undefined) {
     deleteCategory: async (id) => void (await run(`category-delete:${id}`)),
     capture: async (_text, id) => ({ id: (await run(`capture:${id}`)).id, text: "", created_at: 0 }),
     deleteInboxItem: async (id) => void (await run(`discard:${id}`)),
+    sendMessage: (m) => run(`message:${m.client_id}`),
     createProject: async (p) => ({ ...(await run(`project:${p.id}`)), name: p.name, description: "", status: "active" }),
     updateProject: async (id) => ({ ...(await run(`project-update:${id}`)), name: "", description: "", status: "active" }),
     deleteProject: async (id) => void (await run(`project-delete:${id}`)),
@@ -243,6 +244,20 @@ describe("applyLocally", () => {
 
   it("generates server-compatible ids", () => {
     expect(clientId()).toMatch(/^[0-9a-f]{32}$/);
+  });
+});
+
+describe("message ops", () => {
+  it("replays queued sends in order and drops one whose item was unshared, saying so", async () => {
+    const db = await outboxWith([
+      { kind: "message.send", message: { thread: "chat", body: "on my way", client_id: "c-00000001" } },
+      { kind: "message.send", message: { thread: `task:${"a".repeat(32)}`, body: "done?", client_id: "c-00000002" } },
+    ]);
+    const { api, calls } = fakeApi((op) => (op === "message:c-00000002" ? new ApiError(404, "not_found") : undefined));
+    const r = await replay(db, api);
+    expect(calls).toEqual(["message:c-00000001", "message:c-00000002"]);
+    expect(r.applied).toBe(1);
+    expect(r.rejected[0].reason).toBe("Couldn't send “done?”: not_found");
   });
 });
 

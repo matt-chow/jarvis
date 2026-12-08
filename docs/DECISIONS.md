@@ -1531,6 +1531,9 @@ Status: accepted (owner goal, 2026-12-08).
   never reaches the lock screen.
 - **Assistants have no access.** `/api/v1/messages` is outside the MCP scope
   allowlist (`403 assistant_scope`): chat is between the two people.
+- **Where it lives.** Chat sits at the top of Together; comments open from
+  a shared row or the Shared marker in task and event details. Offline
+  sends queue in the outbox as `message.send`.
 - **Polling, not sockets.** The client polls while the thread is open;
   Durable Objects and WebSockets are not needed for two people.
 - Migration 0034, schema v34.

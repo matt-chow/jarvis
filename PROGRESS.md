@@ -157,7 +157,9 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
    setup, automations moved to Settings, and new JARVIS-only tokens are
    refused. **Partner chat and comments backend is done** (D-057, migration
    0034, schema v34): retry-safe sends, unread counts, read markers, comments
-   on shared items, payload-free pushes; the UI is next. Staging now needs
+   on shared items, payload-free pushes, and the UI: chat at the top of
+   Together, Comments on shared rows and in task and event details,
+   `#/together?thread=…` deep links, unread badges, and offline sends. Staging now needs
    migrations 0025–0034.
    Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
    e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).
@@ -212,6 +214,19 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 ---
 
 ## Log
+
+### 2026-12-08 — Partner chat and comments, UI (D-057)
+- Together opens with the chat (`#/together?thread=chat`); a shared row's
+  Comments link, and Comments next to the Shared marker in task and event
+  details, open `#/together?thread=<kind>:<id>`. Polls every 10 s while open
+  and marks the thread read; "Seen" under your last message.
+- Unread badges on the Together sidebar item and the phone Modules tab, one
+  shared poller (30 s, on navigation, and after reading).
+- Offline sends go through the outbox (`message.send`) and show "Waiting
+  to send"; the server stores each `client_id` once, so replays are safe.
+  A send whose item was unshared meanwhile is dropped with a notice.
+- Web tests for thread keys, merging, pending sends, and the replay; browser
+  e2e covers an offline send, the badge, reading, and a comment.
 
 ### 2026-12-08 — Partner chat and comments, backend (D-057)
 - Migration 0034 (schema v34): `messages` and `message_reads`.

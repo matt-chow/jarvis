@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { MessageThread } from "../components/MessageThread";
 import { Button, Empty, inputClass, Panel, StatusChip } from "../components/ui";
 import { useHashParam } from "../hooks/useHashParam";
 import { reportIfUnauthorized } from "../hooks/useSession";
+import { useUnread } from "../hooks/useUnread";
 import { api, ApiError, isNetworkError, type Busy, type Ledger, type Member, type Proposal, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
 import { DEFAULT_CURRENCY, formatMoney, parseMoney, toDecimal, type BudgetData } from "../lib/budget";
 import type { CalendarEvent } from "../lib/calendar";
+import { CHAT, isThread, threadOf, unreadFor } from "../lib/messages";
 import { clientId } from "../lib/sync";
 import { localDate, type Task } from "../lib/tasks";
 import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, eventFromSlot, inbox, slotLabel, togetherMessage, type SharedKind } from "../lib/together";
@@ -44,6 +47,8 @@ export function Together({
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const wantedThread = useHashParam("thread");
+  const unread = useUnread();
 
   const load = useCallback(async () => {
     try {
@@ -120,6 +125,13 @@ export function Together({
   const myZone = data.zones.find((z) => z.user_id === data.me)?.timezone ?? null;
   const currency = budget?.currency ?? DEFAULT_CURRENCY;
 
+  const thread = isThread(wantedThread) ? wantedThread : CHAT;
+  const threadTitle = (() => {
+    if (thread === CHAT) return `Chat with ${partnerName}`;
+    const s = data.shared.find((x) => threadOf(x.kind, x.item_id) === thread);
+    return `Comments · ${s && typeof s.item.title === "string" ? s.item.title : "shared item"}`;
+  })();
+
   const sections: Record<TogetherWidgetId, ReactNode> = {
     approvals: (
       <div className="flex flex-col gap-[var(--gap-grid)]">
@@ -174,7 +186,7 @@ export function Together({
           ) : (
             <ul className="flex flex-col divide-y divide-line">
               {data.shared.map((s) => (
-                <SharedRow key={`${s.kind}:${s.item_id}`} s={s} currency={currency} owner={s.mine ? "You" : partnerName} busy={busy || !online} run={run} />
+                <SharedRow key={`${s.kind}:${s.item_id}`} s={s} currency={currency} owner={s.mine ? "You" : partnerName} busy={busy || !online} run={run} unread={unreadFor(unread, threadOf(s.kind, s.item_id))} />
               ))}
             </ul>
           )}
@@ -208,6 +220,11 @@ export function Together({
         <p role={error ? "alert" : "status"} className={`md:col-span-2 rounded-sm border px-3 py-2 text-sm ${error ? "border-bad text-bad" : "border-line text-ok"}`}>
           {error ?? done}
         </p>
+      )}
+      {!layout && (
+        <div id="chat" className="md:col-span-2">
+          <MessageThread key={thread} thread={thread} title={threadTitle} me={data.me} partnerName={partnerName} online={online} />
+        </div>
       )}
       {widgets.map((id) => {
         const span = wide.includes(id) ? "md:col-span-2" : "";
@@ -357,7 +374,7 @@ function budgetLine(s: SharedItem, currency: string): { title: string; when: str
   return { title: String(i.name ?? "Goal"), when: `${money(i.saved)} of ${money(i.target)}${by}` };
 }
 
-function SharedRow({ s, currency, owner, busy, run }: { s: SharedItem; currency: string; owner: string; busy: boolean; run: Run }) {
+function SharedRow({ s, currency, owner, busy, run, unread }: { s: SharedItem; currency: string; owner: string; busy: boolean; run: Run; unread: number }) {
   const item = s.item;
   const isBudget = s.kind.startsWith("budget_");
   const line = isBudget ? budgetLine(s, currency) : undefined;
@@ -389,6 +406,9 @@ function SharedRow({ s, currency, owner, busy, run }: { s: SharedItem; currency:
         {when && <span className="ml-2 font-mono text-xs text-muted">{when}</span>}
       </span>
       <span className="text-xs text-muted">{owner}</span>
+      <a className="text-sm text-accent underline" href={`#/together?thread=${threadOf(s.kind, s.item_id)}`} aria-label={`Comments on ${title}${unread ? `, ${unread} unread` : ""}`}>
+        Comments{unread > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 font-mono text-xs text-canvas">{unread}</span>}
+      </a>
       <Button
         variant="ghost"
         disabled={busy}

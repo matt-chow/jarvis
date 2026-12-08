@@ -1296,10 +1296,42 @@ ${today},Cafe,-4.00
       await second.page.click("Accept");
       await second.page.waitForText("Accepted.");
       if ((await second.page.text()).includes("secret budget")) throw new Error("partner sees omitted notes");
+      await waitFor("partner's shared task", () => second.page.evaluate(`!!document.querySelector('input[aria-label="Check off Plan the trip"]')`));
       await second.page.evaluate(`document.querySelector('input[aria-label="Check off Plan the trip"]').click()`);
       await second.page.waitForText("Checked off.");
       const mine = await page.evaluate(`fetch("/api/v1/tasks/${made.id}").then((r) => r.json())`);
       if (mine.status !== "done") throw new Error(`owner's task not done: ${JSON.stringify(mine)}`);
+
+      // Chat and comments (D-057): the partner writes offline, the message
+      // waits in the outbox and goes out on reconnect; the owner gets an
+      // unread badge that clears on reading, and comments on the shared task.
+      await second.page.waitForText("Chat with Browser Owner");
+      await second.page.send("Network.enable", {});
+      const net2 = (offline) => second.page.send("Network.emulateNetworkConditions", { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+      await net2(true);
+      await waitFor("partner offline", () => second.page.evaluate("!navigator.onLine"));
+      await second.page.fill("Message Browser Owner", "Back at 6, bringing bread");
+      await second.page.evaluate(`document.querySelector('textarea[aria-label="Message Browser Owner"]').form.requestSubmit()`);
+      await second.page.waitForText("Waiting to send");
+      await net2(false);
+      await waitFor("queued message sent", async () => !(await second.page.text()).includes("Waiting to send"), 20_000);
+      await page.hash("/home");
+      const badge = `!!document.querySelector('[aria-label="1 unread"]')`;
+      await waitFor("owner unread badge", () => page.evaluate(badge), 15_000);
+      await page.hash("/together");
+      await page.waitForText("Back at 6, bringing bread");
+      await waitFor("badge clears once read", async () => !(await page.evaluate(badge)), 15_000);
+      await page.hash(`/together?thread=task:${made.id}`);
+      await page.waitForText("Back to chat");
+      await page.fill("Add a comment", "Booked the hotel");
+      await page.evaluate(`document.querySelector('textarea[aria-label="Add a comment"]').form.requestSubmit()`);
+      await page.waitForText("Booked the hotel");
+      await second.page.hash("/home");
+      await second.page.hash("/together");
+      await waitFor("partner sees the comment as unread", () => second.page.evaluate(`!!document.querySelector('a[aria-label="Comments on Plan the trip, 1 unread"]')`), 15_000);
+      await second.page.click("Comments on Plan the trip");
+      await second.page.waitForText("Booked the hotel");
+      await second.page.hash("/together");
 
       // Shared budget (D-053): a split expense shared without its note; the
       // partner sees what they owe; the owner records the payment.
