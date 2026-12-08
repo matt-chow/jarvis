@@ -22,7 +22,19 @@ approval (AGENTS.md).
   like setup. Removing the partner deletes their passkeys, sessions, and
   device tokens; their user row and data stay, private to them. Each member
   still sees only their own data: every query is scoped by
-  `principal.user_id` (sharing is a later slice).
+  `principal.user_id`, except what the owner of an item explicitly shares.
+- **Sharing is by proposal** (D-052). Nothing is shared by migration. An item
+  becomes visible to the partner only after its owner proposes it and the
+  partner accepts; the partner then sees a redacted snapshot (omitted fields
+  are removed server-side). Changes to shared items, and creating shared
+  items, are proposals; the confirmed item stays as it is until the
+  recipient accepts. **Only an interactive session can accept, decline, or
+  counter**: device and JARVIS tokens (and, later, MCP grants) can only
+  propose, so an assistant never stands in for partner approval. Accepting
+  claims the proposal atomically (`pending → applying`), refuses stale
+  proposals by the item's `updated_at`, and is retry-safe. The partner sees
+  only busy times (no titles) for private events. Removing the partner
+  deletes every share and withdraws open proposals.
 - **Every personal-data route resolves a `Principal`** (`http::auth::principal`).
   Core services scope every query by `principal.user_id`. Public routes are
   only health, the sign-in, setup, and join ceremonies, the session probe,

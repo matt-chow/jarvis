@@ -25,6 +25,7 @@ mod rate_limit;
 mod reminders;
 mod search;
 mod tasks;
+mod together;
 
 pub use automations::D1AutomationRepository;
 pub use blocks::D1BlockRepository;
@@ -51,6 +52,7 @@ pub use rate_limit::D1RateLimitStore;
 pub use reminders::D1ReminderRepository;
 pub use search::D1SearchSource;
 pub use tasks::D1TaskRepository;
+pub use together::D1TogetherRepository;
 
 use directory_core::system::SystemRepository;
 use worker::wasm_bindgen::JsValue;

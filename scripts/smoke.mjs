@@ -1439,10 +1439,57 @@ async function local() {
       const again = await api.req("POST", "/api/v1/auth/invites", { body: {} });
       expect(again.status === 409 && again.json.error === "partner_exists", `second invite → ${again.status}`);
 
+      // Together (D-052): sharing and changes to shared items are proposals.
+      const t = "/api/v1/together";
+      const secret = await api.req("POST", "/api/v1/tasks", { body: { title: "Shared smoke task", notes: "owner-only note" } });
+      const tid = secret.json.id;
+      const share = await api.req("POST", `${t}/proposals`, { body: { action: "share", kind: "task", item_id: tid, omit: ["notes"] } });
+      expect(share.status === 201 && share.json.status === "pending" && !share.text.includes("owner-only note"), `share ${share.status} ${share.text}`);
+      expect((await partner.req("GET", t)).json.shared.length === 0, "not shared until accepted");
+      expect((await api.req("POST", `${t}/proposals/${share.json.id}/accept`)).json.error === "not_recipient", "proposer can't accept");
+      const tokenAccept = await partner.req("POST", `${t}/proposals/${share.json.id}/accept`, { cookie: false, headers: { Authorization: `Bearer ${deviceSecret}` } });
+      expect(tokenAccept.status === 403 || tokenAccept.status === 404, `token can't accept → ${tokenAccept.status}`);
+      const ok = await partner.req("POST", `${t}/proposals/${share.json.id}/accept`);
+      expect(ok.status === 200 && ok.json.status === "accepted", `accept ${ok.status} ${ok.text}`);
+      expect((await partner.req("POST", `${t}/proposals/${share.json.id}/accept`)).json.status === "accepted", "accept is retry-safe");
+      const seen = await partner.req("GET", t);
+      const item = seen.json.shared.find((s) => s.item_id === tid);
+      expect(item && item.item.title === "Shared smoke task" && !("notes" in item.item) && !seen.text.includes("Owner-only smoke task"), JSON.stringify(seen.json.shared));
+      // The owner's edit becomes a proposal; the confirmed item stays.
+      const edit = await api.req("PATCH", `/api/v1/tasks/${tid}`, { body: { title: "Renamed" } });
+      expect(edit.status === 202 && edit.headers.get("Directory-Proposal") && edit.json.title === "Shared smoke task", `edit ${edit.status} ${edit.text}`);
+      expect((await api.req("GET", `/api/v1/tasks/${tid}`)).json.title === "Shared smoke task", "unchanged while pending");
+      const del = await partner.req("POST", `${t}/proposals`, { body: { action: "delete", kind: "task", item_id: tid } });
+      expect((await partner.req("POST", `${t}/proposals/${edit.headers.get("Directory-Proposal")}/accept`)).json.status === "accepted", "rename accepted");
+      expect((await api.req("POST", `${t}/proposals/${del.json.id}/accept`)).json.error === "stale", "stale delete refused");
+      expect((await api.req("GET", `/api/v1/tasks/${tid}`)).json.title === "Renamed", "rename applied once");
+      // Check-off is immediate, by either member.
+      const done = await partner.req("POST", `${t}/tasks/${tid}/status`, { body: { status: "done" } });
+      expect(done.status === 200 && done.json.item.status === "done", `check off ${done.status} ${done.text}`);
+      expect((await partner.req("POST", `${t}/tasks/${ownerTask.json.id}/status`, { body: { status: "done" } })).status === 404, "private task not reachable");
+      // A new shared event, created once on acceptance; busy time has no titles.
+      await api.req("POST", "/api/v1/events", { body: { title: "Private dentist", start_date: "2031-03-04", start_time: "10:00", end_time: "11:00", timezone: "UTC" } });
+      const ev = await partner.req("POST", `${t}/proposals`, { body: { action: "create", kind: "event", item: { title: "Dinner", start_date: "2031-03-04", start_time: "19:00", end_time: "21:00" } } });
+      const counter = await api.req("POST", `${t}/proposals/${ev.json.id}/counter`, { body: { item: { start_time: "19:30" }, note: "later?" } });
+      expect(counter.status === 201 && counter.json.recipient_id === ev.json.proposer_id, `counter ${counter.status} ${counter.text}`);
+      expect((await partner.req("POST", `${t}/proposals/${counter.json.id}/accept`)).json.status === "accepted", "counter accepted");
+      const shared = (await api.req("GET", t)).json.shared.filter((s) => s.kind === "event");
+      expect(shared.length === 1 && shared[0].item.start_time === "19:30" && !shared[0].mine, JSON.stringify(shared));
+      expect((await api.req("PUT", `${t}/timezone`, { body: { timezone: "Europe/Paris" } })).status === 200, "set zone");
+      expect((await api.req("PUT", `${t}/timezone`, { body: { timezone: "Mars/Base" } })).status === 400, "bad zone");
+      const busy = await partner.req("GET", `${t}/busy?from=2031-03-04&to=2031-03-04`);
+      expect(busy.status === 200 && busy.json.busy.length >= 1 && !busy.text.includes("dentist"), `busy ${busy.text}`);
+      const slots = await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-03-05&minutes=90`);
+      expect(slots.status === 200 && slots.json.slots.length > 0 && slots.json.slots[0].local.length === 2, `slots ${slots.text}`);
+      expect((await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-06-04`)).status === 400, "range capped");
+
       const members = await api.req("GET", "/api/v1/auth/members");
       const p = members.json.members.find((m) => m.role === "partner");
       expect(members.json.members.length === 2 && p && !p.you, JSON.stringify(members.json));
+      const pendingAtRemoval = await partner.req("POST", `${t}/proposals`, { body: { action: "unshare", kind: "task", item_id: tid } });
       expect((await api.req("DELETE", `/api/v1/auth/members/${p.id}`)).status === 204, "remove partner");
+      const alone = await api.req("GET", t);
+      expect(alone.json.shared.length === 0 && alone.json.proposals.find((x) => x.id === pendingAtRemoval.json.id).status === "withdrawn", "sharing ends with the partnership");
       expect((await partner.req("GET", "/api/v1/tasks")).status === 401, "removed partner → 401");
       const after = await api.req("GET", "/api/v1/auth/members");
       expect(after.json.members.length === 1, "one member left");

@@ -1311,3 +1311,84 @@ UI removed. 7. Long-distance extras.
   e2e had two test bugs (returning a DOM node through CDP; a teardown that
   stopped the dev server twice), both fixed; the Planner step had failed
   because of the tablet sheet on later weekdays.
+
+## D-052 — Together: sharing by proposal, approvals, and the slices after it
+**Status:** accepted (owner brief, 2026-12-08). Refines D-051's sharing
+section: a shared item is not freely editable by both partners; changes to
+it are proposals the other partner confirms. Replaces D-051's order from
+slice 2 on.
+
+### What can be shared
+
+- **Shareable kinds:** calendar events, tasks, budget categories (a budget
+  with its limit), budget expenses, budget goals, and files (audio for
+  Listen Together). Notes, journal, habits, projects, reminders, and the
+  inbox stay private: they have no share control, and no route exposes them
+  to the partner.
+- **Existing records stay private.** Sharing is a row in `shares`
+  (migration 0031); nothing is backfilled.
+- **Busy time.** The partner sees each of your private events only as a
+  busy interval (start and end, no title, place, or notes), computed on the
+  server.
+- **Hidden fields.** When sharing, the owner can leave out optional fields
+  (an event's notes or place, a task's notes). Shared reads strip them on
+  the server.
+
+### Proposals
+
+- These need the other partner's confirmation: **sharing** a private item
+  (the recipient sees only the snapshot of the fields being shared until
+  they accept), **unsharing**, **creating** a shared item (a shared event,
+  task, expense, or goal, including a proposed time slot), **editing** or
+  **deleting** a shared item, **reassigning** a shared task, and budget
+  changes to shared budget items.
+- Immediate (no approval): comments, chat, and checking a shared task off
+  (or reopening it).
+- The confirmed item is untouched while a proposal is pending. When the
+  owner edits or deletes their own shared item through the normal module
+  route (app, offline replay, MCP), the server records an update or delete
+  proposal instead and answers `202` with the unchanged item and a
+  `Directory-Proposal: <id>` header, so every client keeps its response
+  shape.
+- **Decisions:** the recipient accepts, declines, or counters (a counter is
+  a new proposal back to the proposer; the original becomes `countered`);
+  the proposer can withdraw. Every proposal row is kept as the audit log
+  (who proposed, who decided, when, the result).
+- **Stale:** each proposal records the item's version (`updated_at`) when it
+  was made. If the item changed before acceptance (another accepted
+  proposal, a check-off), accepting answers `409 stale` and the proposal is
+  closed as `stale`.
+- **Atomic and retry-safe:** accepting claims the proposal
+  (`pending → applying`) with one conditional update, so it is applied at
+  most once even under concurrent accepts. Every apply step is idempotent
+  (a created item takes the proposal's id, so a retried create answers
+  `exists`; share rows are upserts). An accept that finds an already
+  accepted proposal returns it; one that finds an `applying` proposal older
+  than a minute (a Worker that died midway) finishes it, treating a version
+  that already moved as applied. Validation runs again at apply time; a
+  failure closes the proposal as `failed` with the message.
+- **Assistants never approve.** MCP and device tokens may create proposals
+  but cannot accept, decline, or counter: only the partner, in a signed-in
+  session, decides.
+- Removing the partner deletes the household's share rows and withdraws
+  pending proposals, so a later partner never inherits earlier shares.
+
+### Coordination
+
+- Tasks can be assigned to either partner (or left to both); the assignee
+  lives on the share row.
+- Each member has a home time zone (`household_members.timezone`, set from
+  the device on first use and changeable in Settings). Times for both
+  partners are shown in each partner's zone.
+- **Gap matching:** given a duration and range, the server finds times when
+  both are free (no events, private ones counted as busy) inside each
+  partner's waking hours (08:00–22:00 local by default) and returns them in
+  both local times. Either partner can propose one as a shared event; the
+  event is created once, on acceptance.
+
+### Later slices of this brief
+
+Redesign (bento dashboards, per-user layouts), budget sharing (goals,
+splits, settlement), remote MCP with OAuth replacing JARVIS, partner chat
+and comments, and Listen Together each record their details below as they
+land.

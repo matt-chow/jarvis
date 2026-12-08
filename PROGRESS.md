@@ -134,8 +134,13 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 00000. **Refocus (D-051, 2026-12-02):** a shared home for two partners with
    Claude or ChatGPT as the assistant over MCP. Milestone M6 in
    docs/ROADMAP.md. Slices 1a (remember me, migration 0029) and 1b (partner
-   invite, migration 0030) are done; sharing (slice 2: Private/Shared per
-   item, default and lock) is next. Staging now needs migrations 0025–0030.
+   invite, migration 0030) are done. **Sharing backend (D-052, migration
+   0031, schema v31) is done**: share by proposal with redacted snapshots,
+   accept/decline/counter/withdraw (sessions only accept), owner edits on
+   shared tasks and events answer 202 + `Directory-Proposal`, immediate
+   check-off, partner busy times without titles, and a slot finder in both
+   zones. Next: the sharing UI (Together screen, approvals inbox). Staging
+   now needs migrations 0025–0031.
    Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
    e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).
 0000. **Personal home redesign (D-050) is committed and pushed, not

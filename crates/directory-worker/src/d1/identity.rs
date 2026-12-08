@@ -728,6 +728,17 @@ impl HouseholdRepository for D1IdentityRepository {
                 stmt(&self.db, &format!("DELETE FROM passkeys WHERE user_id = ?1 AND {guard}"), &args)?,
                 stmt(&self.db, &format!("DELETE FROM sessions WHERE user_id = ?1 AND {guard}"), &args)?,
                 stmt(&self.db, &format!("DELETE FROM api_tokens WHERE user_id = ?1 AND {guard}"), &args)?,
+                // Sharing ends with the partnership (D-052); items stay with their owners.
+                stmt(&self.db, &format!("DELETE FROM shares WHERE household_id = ?2 AND {guard}"), &args)?,
+                stmt(
+                    &self.db,
+                    &format!(
+                        "UPDATE proposals SET status = 'withdrawn', decided_by = ?1,
+                                decided_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000
+                          WHERE household_id = ?2 AND status IN ('pending', 'applying') AND {guard}"
+                    ),
+                    &args,
+                )?,
                 stmt(
                     &self.db,
                     "DELETE FROM household_members WHERE user_id = ?1 AND household_id = ?2 AND role = 'partner'",

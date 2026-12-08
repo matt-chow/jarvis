@@ -97,6 +97,15 @@ new backend, such as SQLite on a desktop client, implements the core traits.
 | POST | `/api/v1/auth/join/verify` | — (rate limited) | Registration (plus optional `remember`) → `201` + session cookie. Claims the invite atomically. |
 | GET | `/api/v1/auth/members` | session only | `{ members: [{ id, display_name, role, joined_at, you }] }`, owner first |
 | DELETE | `/api/v1/auth/members/{id}` | session only, owner | Remove the partner: their passkeys, sessions, and tokens are deleted; their data stays |
+| GET | `/api/v1/together` | any | `{ me, partner, shared, proposals, zones }`: accepted shared items (redacted, with `version` and `mine`) and recent proposals. D-052. |
+| GET | `/api/v1/together/shares` | any | The caller's own shares |
+| POST | `/api/v1/together/proposals` | any (tokens propose only) | `{ action: share\|unshare\|create\|update\|delete\|assign, kind, item_id?, item?, omit?, detail?, assignee_id?, note?, id? }` → `201` proposal. `409 no_partner`. |
+| POST | `/api/v1/together/proposals/{id}/accept`, `/decline`, `/counter` | session only, recipient | Accept applies once (`409 stale` if the item changed, `in_progress` while claimed); retry returns the accepted proposal. Counter `{ item, note }` closes the original and proposes back. |
+| POST | `/api/v1/together/proposals/{id}/withdraw` | proposer | Withdraw a pending proposal |
+| POST | `/api/v1/together/tasks/{id}/status` | any member | `{ status }`: immediate check-off on a shared task |
+| PUT | `/api/v1/together/timezone` | any | `{ timezone }` (IANA) home zone for availability |
+| GET | `/api/v1/together/busy`, `/slots` | any | `from`, `to` (≤ 31 days), `minutes` (15–720): the partner's busy times (no titles), and common free slots 08:00–22:00 in both zones, each shown in both local times |
+| PATCH / DELETE | `/api/v1/tasks/{id}`, `/api/v1/events/{id}` on a shared item | any | `202` with the unchanged item and a `Directory-Proposal: <id>` header; the change waits for the partner |
 | POST | `/api/v1/jarvis/ask` | session, token, or JARVIS-only token | Apple Shortcuts (D-042, docs/JARVIS_SHORTCUTS.md). `{ text, today?, confirm? }` → `{ speech, status, needs_confirmation, plan_id? }`. Same approval as `plan`; a `confirm` answer runs or cancels the plan once. Understanding errors are 200 with `speech`. |
 | POST | `/api/v1/jarvis/plan` | session or token | `{ input, today }` → plan with typed actions. Read-only plans come back `executed`; writes are `pending` (10-minute expiry). Errors: `400 not_understood { message, examples }`, `422 unresolved`. |
 | POST | `/api/v1/jarvis/chat` | session only | JARVIS 2.0 conversation (D-048). `{ text, today, time?, conversation_id?, screen?, skip?, undo? }` → `{ conversation_id, status, say, plan?, choices?, via, ai, examples? }`. Parser first, then the optional free model with bounded read-only lookups; changes come back as `pending` plans. |

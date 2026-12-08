@@ -90,6 +90,12 @@ export interface InviteInfo {
   status: InviteStatus;
 }
 
+/** Fired when the server turned a write into a proposal for the partner. */
+export const PROPOSED_EVENT = "directory:proposed";
+export interface ProposedDetail {
+  id: string;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -143,6 +149,9 @@ export class Api {
   private async call<T>(method: string, path: string, json?: unknown): Promise<T> {
     const res = await this.send(method, path, { json });
     if (!res.ok) return fail(res);
+    // A change to a shared item waits for the partner (D-052): the body is the unchanged item.
+    const proposal = res.status === 202 ? res.headers.get("Directory-Proposal") : null;
+    if (proposal) globalThis.dispatchEvent?.(new CustomEvent<ProposedDetail>(PROPOSED_EVENT, { detail: { id: proposal } }));
     return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
   }
 

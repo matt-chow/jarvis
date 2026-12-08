@@ -1,10 +1,12 @@
 //! Calendar event routes. Every route requires an authenticated owner.
 
 use super::auth::principal;
+use super::together;
 use super::{error, error_with, json, no_content, read_json};
 use crate::{bindings, d1::D1EventRepository, entropy::WebCryptoEntropy, try_or_respond};
 use directory_core::calendar::{CalendarError, CalendarService, EventPatch, NewEvent, Split};
 use directory_core::identity::Principal;
+use directory_core::together::{Action, Kind};
 use serde_json::json as body;
 use worker::{Date, Request, Response, Result, RouteContext};
 
@@ -92,7 +94,23 @@ pub async fn create(mut req: Request, rc: RouteContext<()>) -> Result<Response> 
 
 pub async fn update(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
-    let patch: EventPatch = try_or_respond!(read_json(&mut req).await?);
+    let raw: serde_json::Value = try_or_respond!(read_json(&mut req).await?);
+    let patch: EventPatch = match serde_json::from_value(raw.clone()) {
+        Ok(p) => p,
+        Err(e) => return error_with(400, "invalid_json", e.to_string()),
+    };
+    if let Some(resp) = together::intercept(
+        &rc.env,
+        &c.principal,
+        Kind::Event,
+        &id_param(&rc),
+        Action::Update,
+        raw,
+    )
+    .await?
+    {
+        return Ok(resp);
+    }
     match c
         .service()
         .update(&c.principal, &id_param(&rc), patch)
@@ -107,6 +125,13 @@ pub async fn update(mut req: Request, rc: RouteContext<()>) -> Result<Response> 
 pub async fn split(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
     let input: Split = try_or_respond!(read_json(&mut req).await?);
+    if together::is_shared(&rc.env, Kind::Event, &id_param(&rc)).await? {
+        return error_with(
+            409,
+            "shared",
+            "propose changes to a shared series from Together",
+        );
+    }
     match c.service().split(&c.principal, &id_param(&rc), input).await {
         Ok(r) => json(200, &r),
         Err(e) => calendar_error(e),
@@ -115,6 +140,18 @@ pub async fn split(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
 
 pub async fn delete(req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
+    if let Some(resp) = together::intercept(
+        &rc.env,
+        &c.principal,
+        Kind::Event,
+        &id_param(&rc),
+        Action::Delete,
+        serde_json::Value::Null,
+    )
+    .await?
+    {
+        return Ok(resp);
+    }
     match c.service().delete(&c.principal, &id_param(&rc)).await {
         Ok(()) => no_content(),
         Err(e) => calendar_error(e),

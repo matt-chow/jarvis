@@ -2,6 +2,7 @@
 
 use super::auth::principal;
 use super::automations;
+use super::together;
 use super::{error, error_with, json, no_content, read_json};
 use crate::d1::{D1ProjectRepository, D1TaskRepository};
 use crate::{bindings, entropy::WebCryptoEntropy, try_or_respond};
@@ -10,7 +11,9 @@ use directory_core::identity::Principal;
 use directory_core::planner;
 use directory_core::projects::ProjectRepository;
 use directory_core::tasks::{Filter, NewTask, Status, Task, TaskError, TaskPatch, TaskService};
+use directory_core::together::{Action, Kind};
 use serde::Serialize;
+use serde_json::Value;
 use worker::{Date, Env, Request, Response, Result, RouteContext};
 
 fn task_error(e: TaskError) -> Result<Response> {
@@ -103,8 +106,17 @@ pub async fn get(req: Request, rc: RouteContext<()>) -> Result<Response> {
 
 pub async fn update(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
-    let patch: TaskPatch = try_or_respond!(read_json(&mut req).await?);
+    let raw: Value = try_or_respond!(read_json(&mut req).await?);
     let id = id_param(&rc);
+    let patch: TaskPatch = match serde_json::from_value(raw.clone()) {
+        Ok(p) => p,
+        Err(e) => return error_with(400, "invalid_json", e.to_string()),
+    };
+    if let Some(resp) =
+        together::intercept(&rc.env, &c.principal, Kind::Task, &id, Action::Update, raw).await?
+    {
+        return Ok(resp);
+    }
     let was_open = c
         .service()
         .get(&c.principal, &id)
@@ -145,6 +157,18 @@ pub(crate) async fn completed(date: &str, env: &Env, p: &Principal, task: &Task)
 
 pub async fn delete(req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
+    if let Some(resp) = together::intercept(
+        &rc.env,
+        &c.principal,
+        Kind::Task,
+        &id_param(&rc),
+        Action::Delete,
+        Value::Null,
+    )
+    .await?
+    {
+        return Ok(resp);
+    }
     match c.service().delete(&c.principal, &id_param(&rc)).await {
         Ok(()) => no_content(),
         Err(e) => task_error(e),

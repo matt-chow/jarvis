@@ -18,7 +18,7 @@ mod zone;
 use http::{
     auth, automations, backup, blocks, budget, categories, diagnostics, events, export, files,
     habits, health, inbox, jarvis, journal, library, links, music, notes, notifications,
-    preferences, projects, reminders, search, tasks,
+    preferences, projects, reminders, search, tasks, together,
 };
 
 /// Cron (every minute, wrangler.toml `[triggers]`): reminder alerts (D-049).
@@ -199,6 +199,21 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         .get_async("/api/v1/tasks/:id", tasks::get)
         .patch_async("/api/v1/tasks/:id", tasks::update)
         .delete_async("/api/v1/tasks/:id", tasks::delete)
+        // Together (D-052): sharing by proposal between the two members
+        .get_async("/api/v1/together", together::overview)
+        .get_async("/api/v1/together/shares", together::mine)
+        .post_async("/api/v1/together/proposals", together::propose)
+        .post_async("/api/v1/together/proposals/:id/accept", together::accept)
+        .post_async("/api/v1/together/proposals/:id/decline", together::decline)
+        .post_async(
+            "/api/v1/together/proposals/:id/withdraw",
+            together::withdraw,
+        )
+        .post_async("/api/v1/together/proposals/:id/counter", together::counter)
+        .post_async("/api/v1/together/tasks/:id/status", together::task_status)
+        .put_async("/api/v1/together/timezone", together::set_timezone)
+        .get_async("/api/v1/together/busy", together::busy)
+        .get_async("/api/v1/together/slots", together::find_slots)
         // Files: metadata in D1, content streamed via R2
         .get_async("/api/v1/files", files::list)
         .post_async("/api/v1/files", files::upload)

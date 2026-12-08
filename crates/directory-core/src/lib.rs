@@ -38,6 +38,7 @@ pub mod reminders;
 pub mod search;
 pub mod system;
 pub mod tasks;
+pub mod together;
 pub mod validate;
 
 #[cfg(test)]

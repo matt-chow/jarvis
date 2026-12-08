@@ -26,6 +26,7 @@ pub mod projects;
 pub mod reminders;
 pub mod search;
 pub mod tasks;
+pub mod together;
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;

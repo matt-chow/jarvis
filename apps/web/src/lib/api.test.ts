@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { Api, ApiError, type HealthReport } from "./api";
+import { Api, ApiError, PROPOSED_EVENT, type HealthReport } from "./api";
 
 const report: HealthReport = {
   status: "degraded",
@@ -65,5 +65,21 @@ describe("requests", () => {
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ status: 409, code: "last_passkey" });
+  });
+});
+
+describe("shared items (D-052)", () => {
+  it("announces a proposal when an edit waits for the partner", async () => {
+    const seen: string[] = [];
+    const target = new EventTarget();
+    target.addEventListener(PROPOSED_EVENT, (e) => seen.push((e as CustomEvent<{ id: string }>).detail.id));
+    vi.stubGlobal("dispatchEvent", (e: Event) => target.dispatchEvent(e));
+    const unchanged = { id: "t1", title: "Groceries" };
+    const res = json(202, unchanged);
+    res.headers.set("Directory-Proposal", "p1");
+    const got = await new Api(async () => res).updateTask("t1", { title: "Big shop" });
+    vi.unstubAllGlobals();
+    expect(got).toEqual(unchanged);
+    expect(seen).toEqual(["p1"]);
   });
 });
