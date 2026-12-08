@@ -3,6 +3,7 @@ import { reportIfUnauthorized } from "../hooks/useSession";
 import { api, ApiError, isNetworkError, type SharedItem } from "../lib/api";
 import { clockOffset, correction, expectedSeconds, listenContentUrl, type ListenChange, type ListenSession, type ListenState } from "../lib/listen";
 import { trackTitle } from "../lib/music";
+import { useDevice } from "../lib/device";
 import { Button, inputClass, Panel } from "./ui";
 import { usePlayer } from "./Player";
 
@@ -24,6 +25,7 @@ export function ListenTogether({
   onUnknownSong: () => Promise<void>;
 }) {
   const player = usePlayer();
+  const [device, setDevice] = useDevice();
   const audio = useRef<HTMLAudioElement>(null);
   const [session, setSession] = useState<ListenSession>();
   const offset = useRef(0);
@@ -109,6 +111,11 @@ export function ListenTogether({
     return () => window.clearInterval(t);
   }, [session, joined, current]);
 
+  // Volume stays on this device; the partner's player is untouched.
+  useEffect(() => {
+    if (audio.current) audio.current.volume = device.volume;
+  }, [device.volume, current, joined]);
+
   const ended = () => {
     if (!session) return;
     const next = session.track + 1;
@@ -165,6 +172,12 @@ export function ListenTogether({
                 Next
               </Button>
             </div>
+          )}
+          {current && joined && (
+            <label className="flex flex-col gap-1 text-sm text-muted">
+              Volume on this device · {Math.round(device.volume * 100)}%
+              <input type="range" min={0} max={1} step={0.05} value={device.volume} onChange={(e) => setDevice({ volume: Number(e.target.value) })} className="accent-accent" />
+            </label>
           )}
           {session.queue.length > 0 && (
             <ol aria-label="Shared queue" className="flex flex-col gap-1 text-sm">

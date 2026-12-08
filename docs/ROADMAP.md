@@ -12,7 +12,7 @@ part of every slice, not deferred to the end.
 | M3 Knowledge & Offline Beta | Wiki, library, files, search, sync (P3) | 🟡 core slices done; reader awaits a dependency decision |
 | M4 Personal OS | Habits, calendar, automations, music, dashboards (P4) | 🟡 in progress |
 | M5 1.0 | Production hardening (P5) | planned |
-| **M6 Together** | Two partners, sharing, chat, Claude/ChatGPT connector (D-051) | 🟡 planned |
+| **M6 Together** | Two partners, sharing, chat, Claude/ChatGPT connector (D-051) | 🟡 built and on staging; owner device checks owed |
 
 ## M1 Private Alpha: P1 functional core
 
@@ -92,7 +92,7 @@ part of every slice, not deferred to the end.
 | Sharing UI: Together screen, Private/Shared markers, approvals inbox with counter, slot finder, "sent for approval" notice | ✅ done |
 | Shared budget: goals, partner's share on expenses, plan links, share a category (summary or detail), expense, or goal, balance and manual settlement (migration 0032, D-053) | ✅ done |
 | Redesign: dark-first neo-brutalist bento, Mine and Together dashboards with per-partner layouts (D-054) | ✅ done |
-| Coordination: both calendars, free time, assignment, shared-change alerts | planned |
+| Coordination: partner busy times, slot finder in both zones, shared task assignment (D-052) | ✅ done; push alerts for shared changes planned |
 | Chat between partners and comments on shared items: chat on Together, comments from shared items, deep links, unread badges, offline sends through the outbox (migration 0034, D-057) | ✅ done; on staging (2026-12-08) |
 | Listen Together: share songs from Music, one shared queue and clock, play/pause/skip for both, drift correction (migration 0035, D-058) | ✅ done; on staging (2026-12-08) |
 | MCP server: OAuth per partner (PKCE, scopes, revocation), read and write tools, consent screen, Settings › Connected assistants (migration 0033, D-055) | ✅ done |

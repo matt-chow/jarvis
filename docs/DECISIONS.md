@@ -1560,7 +1560,9 @@ Status: accepted (owner goal, 2026-12-08).
   until within 80 ms.
 - **Polling, not sockets** (free tier): every 3 s while the panel is open
   and visible. Playback needs a tap ("Join and listen") because browsers
-  block autoplay; joining stops the personal player.
+  block autoplay; joining stops the personal player. Volume is local: the
+  joined player uses this device's volume (shared with the vinyl player)
+  and never touches the session.
 - **Online only.** Nothing is queued offline; a shared moment can't be
   replayed later.
 - **Assistants** get 403: `listen` is not on the MCP allowlist.

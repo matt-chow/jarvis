@@ -218,6 +218,15 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-08 — M6 goal re-audit; Listen Together local volume
+- Re-checked the M6 brief against HEAD c06c849: sharing, approvals,
+  assignment, slot finder, budget sharing, redesign, MCP, JARVIS retirement,
+  chat, and Listen Together were already built (D-052–D-058) and on staging.
+- Gap fixed: Listen Together ignored the device volume. It now uses it, with
+  a "Volume on this device" slider while joined (D-058).
+- Gate: `npm run ci` ✅ (core 256, Vitest 238, handoff 50, smoke, browser
+  e2e all steps).
+
 ### 2026-12-08 — Staging release
 - D1 restore point before migrating: bookmark
   `0000002d-00000000-0000513b-3df98d5b3225afdaedd1403e5b4addfa`.
