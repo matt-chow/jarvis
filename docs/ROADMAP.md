@@ -93,10 +93,10 @@ part of every slice, not deferred to the end.
 | Shared budget: goals, partner's share on expenses, plan links, share a category (summary or detail), expense, or goal, balance and manual settlement (migration 0032, D-053) | ✅ done |
 | Redesign: dark-first neo-brutalist bento, Mine and Together dashboards with per-partner layouts (D-054) | ✅ done |
 | Coordination: both calendars, free time, assignment, shared-change alerts | planned |
-| Chat between partners and comments on shared items: chat on Together, comments from shared items, deep links, unread badges, offline sends through the outbox (migration 0034, D-057) | ✅ done locally; not deployed |
-| Listen Together: share songs from Music, one shared queue and clock, play/pause/skip for both, drift correction (migration 0035, D-058) | ✅ done locally; not deployed |
+| Chat between partners and comments on shared items: chat on Together, comments from shared items, deep links, unread badges, offline sends through the outbox (migration 0034, D-057) | ✅ done; on staging (2026-12-08) |
+| Listen Together: share songs from Music, one shared queue and clock, play/pause/skip for both, drift correction (migration 0035, D-058) | ✅ done; on staging (2026-12-08) |
 | MCP server: OAuth per partner (PKCE, scopes, revocation), read and write tools, consent screen, Settings › Connected assistants (migration 0033, D-055) | ✅ done |
-| Retire JARVIS and OpenRouter; Ask hands off to Claude/ChatGPT (D-056) | ✅ done locally; not deployed |
+| Retire JARVIS and OpenRouter; Ask hands off to Claude/ChatGPT (D-056) | ✅ done; on staging (2026-12-08) |
 | Long distance: home time zones, visits, "both awake" finder | planned |
 
 ## M5 1.0 (P5)

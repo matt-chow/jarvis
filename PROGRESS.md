@@ -162,7 +162,8 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
    `#/together?thread=…` deep links, unread badges, and offline sends.
    **Listen Together is done** (D-058, migration 0035, schema v35): songs
    shared from Music, one queue and clock per household, version-checked
-   changes, and drift correction. Staging now needs migrations 0025–0035.
+   changes, and drift correction. **Staging is up to date** (2026-12-08):
+   migrations 0025–0035 applied (schema v35), version 08093b3c deployed.
    Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
    e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).
 0000. **Personal home redesign (D-050) is committed and pushed, not
@@ -216,6 +217,19 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 ---
 
 ## Log
+
+### 2026-12-08 — Staging release
+- D1 restore point before migrating: bookmark
+  `0000002d-00000000-0000513b-3df98d5b3225afdaedd1403e5b4addfa`.
+- Applied migrations 0025–0035; `migrations list` shows none pending and
+  health reports `schema v35`, storage bound.
+- Deployed version `08093b3c-d694-49f6-8f2e-73d60c2d9009` to
+  https://directory-staging.mchowcl.workers.dev.
+- Remote smoke: health, anonymous 401 on every route, app shell, and
+  security headers pass. The first run right after the deploy saw 404s from
+  the old version still being served; a re-run passed. The token checks (file
+  round trip, task persistence) need the owner token
+  (docs/STAGING.md §8) and were skipped.
 
 ### 2026-12-08 — Listen Together (D-058)
 - Migration 0035 (schema v35): `listen_sessions`, one per household.
