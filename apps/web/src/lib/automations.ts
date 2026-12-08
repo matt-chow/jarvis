@@ -6,7 +6,7 @@ export interface Rule {
   id: string;
   name: string;
   trigger: Trigger;
-  /** JARVIS command template: may use {title}, {project}, {date}. */
+  /** Command template (the automation command language, D-024): may use {title}, {project}, {date}. */
   command: string;
   enabled: boolean;
   created_at: number;

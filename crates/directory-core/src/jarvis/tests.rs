@@ -1303,5 +1303,4 @@ fn a_repeated_create_reports_instead_of_duplicating() {
     assert_eq!(f.blocks.0.borrow().len(), 1);
 }
 
-mod chat;
 mod reminders;

@@ -47,8 +47,8 @@ part of every slice, not deferred to the end.
 | More commands: `find` ✅, projects ✅ (new, list, tasks `in project …`, also within one plan), agenda ✅, habit check-ins ✅, links ✅ | ✅ done |
 | Planner: explainable priorities and time-boxed suggestions; JARVIS `priorities`, `suggest`, task updates (D-041) | ✅ done |
 | Unified planner: month/week/day calendar, time blocks (many per task), fixed vs flexible, conflicts, slot suggestions, recurrence with per-occurrence changes, recurring tasks, quick capture (D-047, docs/PLANNER.md) | ✅ done locally; iPhone check needs staging |
-| iPhone via Apple Shortcuts: `/api/v1/jarvis/ask` with JARVIS-only tokens (D-042, docs/JARVIS_SHORTCUTS.md) | ✅ done locally; on-device check needs staging |
-| AI intent provider: optional OpenRouter free model, $0, parser first (D-043) | ✅ done; off until the owner sets a key (live call unverified) |
+| iPhone via Apple Shortcuts: `/api/v1/jarvis/ask` with JARVIS-only tokens (D-042) | retired (D-056) |
+| AI intent provider: optional OpenRouter free model, $0, parser first (D-043) | retired (D-056) |
 
 - A command registry where modules expose typed, validated commands.
 - Text command input, then voice (Web Speech API).
@@ -95,7 +95,7 @@ part of every slice, not deferred to the end.
 | Coordination: both calendars, free time, assignment, shared-change alerts | planned |
 | Chat between partners (polling, push, offline queue) | planned |
 | MCP server: OAuth per partner (PKCE, scopes, revocation), read and write tools, consent screen, Settings › Connected assistants (migration 0033, D-055) | ✅ done |
-| Retire JARVIS and OpenRouter; Ask hands off to Claude/ChatGPT | planned |
+| Retire JARVIS and OpenRouter; Ask hands off to Claude/ChatGPT (D-056) | ✅ done locally; not deployed |
 | Long distance: home time zones, visits, "both awake" finder | planned |
 
 ## M5 1.0 (P5)

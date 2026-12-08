@@ -151,8 +151,11 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
    Dashboard). **Claude and ChatGPT over MCP are done** (D-055, migration
    0033, schema v33): OAuth 2.1 with PKCE, a passkey consent screen,
    read/write scopes enforced in `authenticate`, rotating refresh tokens,
-   and Settings › Connected assistants with disconnect. Staging now needs
-   migrations 0025–0033.
+   and Settings › Connected assistants with disconnect. **JARVIS and
+   OpenRouter are retired** (D-056): no assistant inside Directory, Ask
+   Directory opens the question in Claude or ChatGPT next to the connector
+   setup, automations moved to Settings, and new JARVIS-only tokens are
+   refused. Staging now needs migrations 0025–0033 (no new migration).
    Gate at slice 1b: verify ✅ (core 253, web 255), smoke ✅ (54), browser
    e2e 43/43 ✅ (the Planner failure was the tablet Unscheduled sheet; fixed).
 0000. **Personal home redesign (D-050) is committed and pushed, not
@@ -206,6 +209,18 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 ---
 
 ## Log
+
+### 2026-12-08 — Retire JARVIS and OpenRouter (D-056)
+- Removed: the JARVIS console and side panel, the Ask conversation, speech,
+  presets, `/api/v1/jarvis/*`, the OpenRouter call and its config, and
+  `eval:jarvis`. Docs JARVIS_ASK, JARVIS_SHORTCUTS, and IPHONE_SHORTCUT are
+  deleted.
+- Ask Directory: a question box with "Ask Claude" and "Ask ChatGPT" links
+  (prefilled, nothing sent until the person sends it), above the MCP
+  connector panel. Automation rules now live in Settings and still run on
+  the deterministic engine.
+- `POST /auth/tokens` with `scope: "jarvis"` → `400 token_scope_retired`;
+  old JARVIS-only tokens stay `403 token_scope`. Tables are kept.
 
 ### 2026-11-03 — Personal home redesign, slice 7: design review captures (D-050)
 - `SCREENSHOT_DIR=… npm run test:browser` now also saves Home, Tasks,

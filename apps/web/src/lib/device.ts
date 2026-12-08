@@ -19,8 +19,6 @@ export interface DeviceSettings {
   /** Turntable: surface noise on/off, and its level 0–1. */
   crackle: boolean;
   crackleLevel: number;
-  /** Desktop: the JARVIS side panel stays open across screens. */
-  jarvisPanel: boolean;
   /** Tasks: the calendar shown beside the list on wide screens. */
   splitCalendar: boolean;
 }
@@ -31,7 +29,6 @@ export const DEVICE_DEFAULTS: DeviceSettings = {
   volume: 0.8,
   crackle: false,
   crackleLevel: 0.25,
-  jarvisPanel: false,
   splitCalendar: false,
 };
 
@@ -57,7 +54,6 @@ export function parseDeviceSettings(raw: string | null): DeviceSettings {
     volume: unit(v.volume, d.volume),
     crackle: bool(v.crackle, d.crackle),
     crackleLevel: unit(v.crackleLevel, d.crackleLevel),
-    jarvisPanel: bool(v.jarvisPanel, d.jarvisPanel),
     splitCalendar: bool(v.splitCalendar, d.splitCalendar),
   };
 }

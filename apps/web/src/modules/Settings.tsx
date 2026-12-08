@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { ModuleProps } from "../App";
 import { deviceLabel } from "../components/AuthScreen";
 import { AssistantsPanel } from "../components/AssistantsPanel";
-import { JarvisSettings } from "../components/JarvisSettings";
+import { AutomationsPanel } from "./AutomationsPanel";
 import { NotificationSettings } from "../components/NotificationSettings";
 import { PartnerPanel } from "../components/PartnerPanel";
 import { Button, Panel } from "../components/ui";
 import { reportIfUnauthorized } from "../hooks/useSession";
 import { localDb } from "../lib/db";
-import { api, ApiError, isNetworkError, type DeviceToken, type PasskeyInfo, type TokenScope } from "../lib/api";
+import { api, ApiError, isNetworkError, type DeviceToken, type PasskeyInfo } from "../lib/api";
 import { KINDS, KIND_LABELS, planImport, type ExportPlan, type ImportKind, type ImportReport } from "../lib/backup";
 import type { ClientError } from "../lib/errors";
 import { formatDate } from "../lib/format";
@@ -84,7 +84,7 @@ function LaunchPanel() {
           aria-label="Home Screen app opens on"
           className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-accent"
         >
-          <option value="ask">Ask (JARVIS)</option>
+          <option value="ask">Ask</option>
           <option value="home">Home</option>
         </select>
       </label>
@@ -99,11 +99,10 @@ function LaunchPanel() {
 export function Settings({ online, session }: ModuleProps) {
   const [passkeys, setPasskeys] = useState<PasskeyInfo[]>();
   const [tokens, setTokens] = useState<DeviceToken[]>();
-  const [tokenScope, setTokenScope] = useState<TokenScope>("full");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [tokenName, setTokenName] = useState("");
-  const [newSecret, setNewSecret] = useState<{ name: string; secret: string; scope: TokenScope }>();
+  const [newSecret, setNewSecret] = useState<{ name: string; secret: string }>();
 
   const run = useCallback(async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -151,9 +150,9 @@ export function Settings({ online, session }: ModuleProps) {
     e.preventDefault();
     void run(async () => {
       const name = tokenName.trim() || "Device";
-      const { token, secret } = await api.createToken(name, tokenScope);
+      const { token, secret } = await api.createToken(name);
       setTokens((ts) => [...(ts ?? []), token]);
-      setNewSecret({ name: token.name, secret, scope: token.scope });
+      setNewSecret({ name: token.name, secret });
       setTokenName("");
     });
   };
@@ -235,8 +234,8 @@ export function Settings({ online, session }: ModuleProps) {
 
       <Panel title={`device tokens${tokens ? ` · ${tokens.length}` : ""}`}>
         <p className="text-sm text-muted">
-          For native apps and scripts. A full token can read and write data but can't manage credentials. A JARVIS-only token can only talk to
-          JARVIS (the iPhone Shortcut in docs/JARVIS_SHORTCUTS.md), and changes still need a spoken "yes".
+          For native apps and scripts. A full token can read and write data but can't manage credentials. Assistants connect under
+          Connected assistants instead.
         </p>
         <form onSubmit={createToken} className="mt-3 flex flex-wrap gap-2">
           <input
@@ -247,15 +246,6 @@ export function Settings({ online, session }: ModuleProps) {
             maxLength={64}
             className="min-h-9 min-w-[12rem] flex-1 rounded-sm border border-line bg-sunken/40 px-3 text-sm focus:border-accent"
           />
-          <select
-            value={tokenScope}
-            onChange={(e) => setTokenScope(e.target.value as TokenScope)}
-            aria-label="Token access"
-            className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-accent"
-          >
-            <option value="full">Full access</option>
-            <option value="jarvis">JARVIS only (Shortcuts)</option>
-          </select>
           <Button type="submit" disabled={busy || !online}>
             Create
           </Button>
@@ -266,14 +256,6 @@ export function Settings({ online, session }: ModuleProps) {
               Copy the token for <span className="font-medium">{newSecret.name}</span> now. It won't be shown again.
             </p>
             <code className="mt-2 block font-mono text-xs break-all select-all">{newSecret.secret}</code>
-            {newSecret.scope === "jarvis" && (
-              <p className="mt-2 text-sm text-muted">
-                In the iPhone Shortcut, POST JSON <span className="font-mono text-xs">{"{ text, today }"}</span> to{" "}
-                <span className="font-mono text-xs break-all">{`${location.origin}/api/v1/jarvis/ask`}</span> with the header{" "}
-                <span className="font-mono text-xs">Authorization: Bearer</span> and this token, then speak the reply's{" "}
-                <span className="font-mono text-xs">speech</span>. Full steps: docs/JARVIS_SHORTCUTS.md.
-              </p>
-            )}
             <div className="mt-2 flex gap-2">
               <Button className={small} onClick={() => void navigator.clipboard?.writeText(newSecret.secret)}>
                 Copy
@@ -292,7 +274,7 @@ export function Settings({ online, session }: ModuleProps) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm">{t.name}</span>
                   <span className="font-mono text-[11px] text-muted">
-                    {t.scope === "jarvis" ? "JARVIS only · " : ""}created {formatDate(t.created_at)}
+                    {t.scope === "jarvis" ? "retired JARVIS token, refused · " : ""}created {formatDate(t.created_at)}
                     {t.last_used_at ? ` · used ${formatDate(t.last_used_at)}` : " · never used"}
                   </span>
                 </span>
@@ -311,7 +293,7 @@ export function Settings({ online, session }: ModuleProps) {
 
       <AssistantsPanel online={online} />
 
-      <JarvisSettings online={online} />
+      <AutomationsPanel online={online} />
 
       <Panel title="your data" className="lg:col-span-2">
         <p className="text-sm text-muted">

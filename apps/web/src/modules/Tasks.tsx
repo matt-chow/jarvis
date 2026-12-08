@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useShown } from "../lib/focus";
 import type { ModuleProps } from "../App";
 import { CategoryChips, CategoryManager, CategoryPicker } from "../components/Categories";
 import { LinkedSection } from "../components/LinkedSection";
@@ -76,7 +75,6 @@ export function Tasks({ online }: ModuleProps) {
   const [grouped, setGrouped] = useState(false);
   const [managing, setManaging] = useState(false);
   const [selected, setSelected] = useState<string>();
-  useShown("tasks", { task_id: selected });
   const today = localDate();
   const categoryIds = useMemo(() => {
     const m = new Map<string, Category[]>();

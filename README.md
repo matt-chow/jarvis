@@ -1,7 +1,7 @@
 # Directory
 
-A modular, cloud-hosted, offline-capable personal operating environment, with a
-future JARVIS voice/AI assistant. One Cloudflare Worker serves a React PWA and a
+A modular, cloud-hosted, offline-capable planner for two partners, with Claude
+or ChatGPT as the assistant over MCP. One Cloudflare Worker serves a React PWA and a
 Rust API backed by D1 (structured data) and a private R2 bucket (files).
 
 > Status: **MVP on staging.** The modules below work end to end, online and
@@ -14,7 +14,7 @@ Rust API backed by D1 (structured data) and a private R2 bucket (files).
 | Plan | **Calendar** (unified planner: tasks, events, and work sessions in month, week, and day views; repeats; suggested times; [PLANNER](docs/PLANNER.md)) · **Tasks** · **Projects** · **Habits** |
 | Capture and write | **Inbox** · **Notes** (wiki links and backlinks) · **Journal** |
 | Files and media | **Files** · **Library** (PDF and ePub reader) · **Music** |
-| Assistant | **JARVIS** (typed and spoken commands; changes need confirmation) · **Ask** (JARVIS 2.0 conversation: natural language with an optional free model, multi-step plans you preview, edit, and confirm, undo, and screen context; the iPhone Home Screen app's default start page; [JARVIS_ASK](docs/JARVIS_ASK.md), DECISIONS D-048) · **Automations** |
+| Assistant | **Ask Directory** (open a question in Claude or ChatGPT, which reach Directory through its MCP connector with each partner's own scoped grant; DECISIONS D-055, D-056) · **Automations** (in Settings) |
 | Everywhere | **Home** dashboard with widgets · **Search** · quick task capture · **Settings** (passkeys, device tokens, export and restore, diagnostics) |
 
 Sign-in is by passkey. The owner can invite one partner from Settings with a
@@ -25,7 +25,7 @@ free tier, and edits made offline queue and sync when the connection returns.
 
 ```
 apps/web/                 React + TypeScript + Vite + Tailwind PWA
-  src/modules/            One screen per module (Calendar, Tasks, Notes, JARVIS, …)
+  src/modules/            One screen per module (Calendar, Tasks, Notes, Ask, …)
   src/components/         Shared UI (Panel, Button, StatusChip) and the planner grid
   src/hooks/              Data hooks: cached lists, optimistic edits, offline outbox
   src/lib/                API client, IndexedDB, sync, planner engine, time zones
@@ -38,7 +38,7 @@ wrangler.toml             Worker, assets, D1 and R2 configuration
 ```
 
 Docs: [VISION](docs/VISION.md) · [PRD](docs/PRD.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) ·
-[MODULES](docs/MODULES.md) · [PLANNER](docs/PLANNER.md) · [JARVIS_ASK](docs/JARVIS_ASK.md) ·
+[MODULES](docs/MODULES.md) · [PLANNER](docs/PLANNER.md) ·
 [SECURITY](docs/SECURITY.md) · [STAGING](docs/STAGING.md) · [ROADMAP](docs/ROADMAP.md) ·
 [DECISIONS](docs/DECISIONS.md) · [AGENTS](AGENTS.md) · [HANDOFF](docs/HANDOFF.md) · [PROGRESS](PROGRESS.md)
 
@@ -104,9 +104,6 @@ npx wrangler d1 migrations list DB --remote --env staging
 npm run db:migrate:staging
 npm run deploy:staging
 ```
-
-`npm run eval:jarvis` runs the JARVIS phrase table as a dry run on an
-isolated local Worker (see docs/JARVIS_ASK.md).
 
 Then open `/api/v1/health` on the staging host: it should report the schema
 version the code expects (see docs/ARCHITECTURE.md).

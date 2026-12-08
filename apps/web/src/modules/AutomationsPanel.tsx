@@ -12,7 +12,7 @@ import { formatDate, formatTime } from "../lib/format";
 
 const small = "min-h-7 px-2 text-[10px]";
 
-/** Rules that run a JARVIS command when a task is completed or a habit is checked in (D-024). */
+/** Rules that run a command when a task is completed or a habit is checked in (D-024). */
 export function AutomationsPanel({ online }: { online: boolean }) {
   const [rules, setRules] = useState<Rule[]>();
   const [error, setError] = useState<string>();

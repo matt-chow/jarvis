@@ -13,8 +13,6 @@ import type { ClientError, ErrorReport } from "./errors";
 import type { FileEntry, Listing, Usage } from "./files";
 import { HISTORY_DAYS, type Habit, type HabitPatch, type HabitView, type NewHabit } from "./habits";
 import type { InboxItem, Triaged, TriageTarget } from "./inbox";
-import type { ChatReply, ChatRequest } from "./chat";
-import type { Plan, Preset } from "./jarvis";
 import type { JournalEntry, JournalSummary, PutJournal } from "./journal";
 import type { LibraryItem, Progress, ProgressPatch } from "./library";
 import type { EntityRef, Linked } from "./links";
@@ -25,7 +23,6 @@ import type { Preferences, PreferencesPatch } from "./preferences";
 import type { NewProject, Project, ProjectPatch } from "./projects";
 import type { AgendaItem, HistoryEntry, NewReminder, Reminder, ReminderList, ReminderPatch } from "./reminders";
 import type { SearchHit } from "./search";
-import type { AskAnswer } from "./talk";
 import { localDate, type NewTask, type PlanProposal, type Task, type TaskFilter, type TaskPatch } from "./tasks";
 import type { AssertionJson, CreationOptionsJson, RegistrationJson, RequestOptionsJson } from "./webauthn";
 
@@ -60,7 +57,7 @@ export interface PasskeyInfo {
   last_used_at: number | null;
 }
 
-/** `jarvis`: only `/api/v1/jarvis/ask` (Apple Shortcuts, D-042). */
+/** `jarvis`: a retired JARVIS-only token (D-056), refused everywhere; listed so it can be revoked. */
 export type TokenScope = "full" | "jarvis";
 
 export interface DeviceToken {
@@ -301,8 +298,7 @@ export class Api {
   addPasskeyVerify = (reg: RegistrationJson) => this.call<PasskeyInfo>("POST", "/api/v1/auth/passkeys/verify", reg);
   deletePasskey = (id: string) => this.call<void>("DELETE", `/api/v1/auth/passkeys/${encodeURIComponent(id)}`);
   tokens = async () => (await this.call<{ tokens: DeviceToken[] }>("GET", "/api/v1/auth/tokens")).tokens;
-  createToken = (name: string, scope: TokenScope = "full") =>
-    this.call<{ token: DeviceToken; secret: string }>("POST", "/api/v1/auth/tokens", { name, scope });
+  createToken = (name: string) => this.call<{ token: DeviceToken; secret: string }>("POST", "/api/v1/auth/tokens", { name });
   deleteToken = (id: string) => this.call<void>("DELETE", `/api/v1/auth/tokens/${encodeURIComponent(id)}`);
 
   // ---- Household (D-051) ----
@@ -513,26 +509,6 @@ export class Api {
   updateReminderList = (id: string, patch: { name?: string; color?: string }) =>
     this.call<ReminderList>("PATCH", `/api/v1/reminder-lists/${encodeURIComponent(id)}`, patch);
   deleteReminderList = (id: string) => this.call<void>("DELETE", `/api/v1/reminder-lists/${encodeURIComponent(id)}`);
-
-  // ---- JARVIS ----
-  /** Preview a command. Read-only plans come back already executed. */
-  jarvisPlan = (input: string, today: string) => this.call<Plan>("POST", "/api/v1/jarvis/plan", { input, today });
-  /** `today` (local) dates any automations the plan fires. */
-  jarvisExecute = (id: string, approval?: { skip: number[]; conversation_id?: string }) =>
-    this.call<Plan>("POST", `/api/v1/jarvis/plans/${encodeURIComponent(id)}/execute?today=${localDate()}`, approval);
-  jarvisCancel = (id: string) => this.call<Plan>("POST", `/api/v1/jarvis/plans/${encodeURIComponent(id)}/cancel`);
-  /**
-   * One conversational turn (D-042, D-044): `{ speech, status, plan_id? }`.
-   * With `confirm`, `text` answers that pending plan ("yes" / "no").
-   */
-  jarvisAsk = (text: string, today: string, confirm?: string) =>
-    this.call<AskAnswer>("POST", "/api/v1/jarvis/ask", { text, today, confirm });
-  /** One turn of a JARVIS conversation (D-048). */
-  jarvisChat = (req: ChatRequest) => this.call<ChatReply>("POST", "/api/v1/jarvis/chat", req);
-  jarvisHistory = async () => (await this.call<{ plans: Plan[] }>("GET", "/api/v1/jarvis/history")).plans;
-  presets = async () => (await this.call<{ presets: Preset[] }>("GET", "/api/v1/jarvis/presets")).presets;
-  createPreset = (name: string, input: string) => this.call<Preset>("POST", "/api/v1/jarvis/presets", { name, input });
-  deletePreset = (id: string) => this.call<void>("DELETE", `/api/v1/jarvis/presets/${encodeURIComponent(id)}`);
 
   // ---- Search ----
   search = async (q: string) =>

@@ -851,8 +851,8 @@ try {
     await page.waitForText("RECENT NOTES");
   });
 
-  await step("Automations: add a rule in JARVIS, it runs when a task is completed, then delete it", async () => {
-    await page.hash("/jarvis");
+  await step("Automations: add a rule in Settings, it runs when a task is completed, then delete it", async () => {
+    await page.hash("/settings");
     await page.waitForText("No automations yet.");
     await page.fill("Automation name", "Log wins");
     await page.fill("Automation command", "capture finished {title}");
@@ -987,7 +987,7 @@ ${today},Cafe,-4.00
 
   await step("Accessibility: on every module, controls have accessible names and the page has a heading", async () => {
     const problems = [];
-    for (const m of ["home", "ask", "search", "inbox", "tasks", "projects", "calendar", "habits", "notes", "journal", "library", "music", "files", "jarvis", "settings"]) {
+    for (const m of ["home", "ask", "search", "inbox", "tasks", "projects", "calendar", "habits", "notes", "journal", "library", "music", "files", "settings"]) {
       await page.hash(`/${m}`);
       await waitFor(`${m} loaded`, async () => !/Loading/.test(await page.text()), 10_000).catch(() => {});
       for (const p of await audit(page)) problems.push(`${m}: ${p}`);
@@ -1066,46 +1066,17 @@ ${today},Cafe,-4.00
     );
   });
 
-  await step("JARVIS: command preview, approve, results link to items", async () => {
-    await page.hash("/jarvis");
-    await page.waitForText("No commands yet");
-    await page.fill("Command", "dance wildly");
-    await page.click("run");
-    await page.waitForText("I don't know how to");
-    await page.fill("Command", "add task Plan the offsite due tomorrow; journal started planning the offsite");
-    await page.click("run");
-    await page.waitForText("Create task “Plan the offsite” due");
-    const before = await page.evaluate(`fetch("/api/v1/tasks").then((r) => r.json())`);
-    if (before.tasks.some((t) => t.title === "Plan the offsite")) throw new Error("created before approval");
-    await shot("jarvis-preview");
-    await page.click("approve");
-    await page.waitForText("Created task “Plan the offsite”.");
-    await page.waitForText("EXECUTED"); // innerText reflects CSS text-transform
-    const after = await page.evaluate(`fetch("/api/v1/tasks").then((r) => r.json())`);
-    if (!after.tasks.some((t) => t.title === "Plan the offsite" && t.due_date)) throw new Error("task missing after approval");
-
-    // Save it as a preset, then run the preset: it previews again and needs approval.
-    await page.click("save as preset");
-    await page.fill("Preset name", "Offsite kickoff");
-    await page.click("save");
-    await page.waitForText("▸ Offsite kickoff");
-    await page.click("▸ Offsite kickoff");
-    await page.waitForText("PENDING");
-    await page.click("cancel");
-    await page.waitForText("CANCELLED");
-  });
-
-  await step("Reminders × JARVIS, Calendar, Projects (D-049): JARVIS sets a reminder after approval; it shows on the calendar and opens in Reminders; the project lists its reminder", async () => {
+  await step("Reminders × Calendar, Projects (D-049): a timed reminder shows on the calendar and opens in Reminders; the project lists its reminder", async () => {
     const json = (path, init) => page.evaluate(`fetch(${JSON.stringify(path)}, ${JSON.stringify(init ?? {})}).then((r) => r.json())`);
-    await page.hash("/jarvis");
-    await page.fill("Command", "remind me to water the garden tomorrow at 9 am");
-    await page.click("run");
-    await page.waitForText("Remind you: “water the garden”");
-    if ((await json("/api/v1/reminders")).some((r) => r.title === "water the garden")) throw new Error("reminder created before approval");
-    await page.click("approve");
-    await page.waitForText("Reminder “water the garden” set");
-    const r = (await json("/api/v1/reminders")).find((x) => x.title === "water the garden");
-    if (!r || r.due_time !== "09:00") throw new Error(`jarvis reminder: ${JSON.stringify(r)}`);
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const tomorrow = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const r = await json("/api/v1/reminders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: server.origin },
+      body: JSON.stringify({ title: "water the garden", due_date: tomorrow, due_time: "09:00" }),
+    });
+    if (!r?.id || r.due_time !== "09:00") throw new Error(`reminder: ${JSON.stringify(r)}`);
 
     await page.hash(`/calendar?date=${r.due_date}&view=day`);
     await page.waitForText("water the garden");
@@ -1138,102 +1109,32 @@ ${today},Cafe,-4.00
     await shot("project-reminders");
   });
 
-  await step("Ask (phone): full screen, keyboard-dictation fallback, ask, confirm, undo, screen context, cancel over /jarvis/chat (D-044, D-048)", async () => {
-    await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-    try {
-      await page.hash("/ask");
-      await page.waitForText("Changes wait for your confirm");
-      // Full screen on a phone: the composer, not the tab bar, sits at the bottom.
-      const bottom = await page.evaluate(`(() => { const el = document.elementFromPoint(195, 830); return el?.closest("nav") ? "nav" : el?.closest("form") ? "form" : String(el?.tagName); })()`);
-      if (bottom !== "form") throw new Error(`bottom of the screen is ${bottom}, expected the composer`);
-      const wide = await page.evaluate(`document.documentElement.scrollWidth > window.innerWidth`);
-      if (wide) throw new Error("horizontal scroll at phone width");
-      // The site's Permissions-Policy denies the microphone, so recognition is
-      // off; the mic opens the keyboard (whose dictation key still works).
-      await page.click("Dictate with the keyboard");
-      await page.waitForText("Type instead");
-      const focused = await page.evaluate(`document.activeElement?.getAttribute("aria-label")`);
-      if (focused !== "Message to JARVIS") throw new Error(`focus on ${focused}`);
-      await shot("ask-phone", { width: 390, height: 844 });
-
-      await page.fill("Message to JARVIS", "what should I do today");
-      await page.click("send");
-      await page.waitForText("Top ");
-
-      await page.fill("Message to JARVIS", "add task Ask from the phone due tomorrow");
-      await page.click("send");
-      await page.waitForText("Create task “Ask from the phone” due");
-      await page.waitForText("needs confirm");
-      const before = await page.evaluate(`fetch("/api/v1/tasks").then((r) => r.json())`);
-      if (before.tasks.some((t) => t.title === "Ask from the phone")) throw new Error("created before confirm");
-      // A double tap sends one confirmation (the buttons disable while it runs).
-      await page.evaluate(`(() => { const b = [...document.querySelectorAll("button")].find((x) => x.innerText.toLowerCase() === "confirm"); b.click(); b.click(); })()`);
-      await page.waitForText("Created task “Ask from the phone”");
-      await page.waitForText("confirmed");
-      const after = await page.evaluate(`fetch("/api/v1/tasks").then((r) => r.json())`);
-      const made = after.tasks.filter((t) => t.title === "Ask from the phone");
-      if (made.length !== 1 || !made[0].due_date) throw new Error(`expected one dated task, got ${JSON.stringify(made)}`);
-      if ((await page.text()).includes("That was already done")) throw new Error("confirm was sent twice");
-
-      // Undo that change from its card: a previewed plan, then a confirm.
-      await page.click("undo");
-      await page.waitForText("Undo “add task Ask from the phone due tomorrow”");
-      await page.click("confirm");
-      await waitFor("undone", async () => !(await page.evaluate(`fetch("/api/v1/tasks").then((r) => r.json())`)).tasks.some((t) => t.title === "Ask from the phone"));
-      await page.waitForText("undone");
-
-      // "This task" means the task selected on the screen Ask was opened from.
-      const focus = await page.evaluate(`fetch("/api/v1/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "Focus from Tasks" }) }).then((r) => r.json())`);
-      await page.hash(`/tasks?task=${focus.id}`);
-      await page.waitForText("Focus from Tasks");
-      await page.hash("/ask");
-      await page.waitForText("Changes wait for your confirm");
-      await page.fill("Message to JARVIS", "complete this task");
-      await page.click("send");
-      await page.waitForText("Complete task “Focus from Tasks”");
-      await page.click("cancel");
-      await page.waitForText("Okay, I won't do that.");
-
-      await page.fill("Message to JARVIS", "add task Should not exist");
-      await page.click("send");
-      await page.waitForText("Create task “Should not exist”");
-      await page.click("cancel");
-      await page.waitForText("Okay, I won't do that.");
-      const final = await page.evaluate(`fetch("/api/v1/tasks").then((r) => r.json())`);
-      if (final.tasks.some((t) => t.title === "Should not exist")) throw new Error("cancelled task was created");
-      await shot("ask-phone-conversation", { width: 390, height: 844 });
-
-      // Without the session cookie, the same request is refused.
-      const anon = await page.evaluate(`fetch("/api/v1/jarvis/ask", { method: "POST", credentials: "omit", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "list tasks" }) }).then((r) => r.status)`);
-      if (anon !== 401) throw new Error(`anonymous ask → ${anon}`);
-      const anonChat = await page.evaluate(`fetch("/api/v1/jarvis/chat", { method: "POST", credentials: "omit", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "list tasks", today: "2026-01-01" }) }).then((r) => r.status)`);
-      if (anonChat !== 401) throw new Error(`anonymous chat → ${anonChat}`);
-    } finally {
-      await page.send("Emulation.clearDeviceMetricsOverride", {});
-    }
-    await page.hash("/settings");
-  });
-
-  await step("Paper shell (D-046): phone tab bar with the JARVIS button, Modules launcher, Ctrl+J, Night theme, JARVIS suggests", async () => {
+  await step("Paper shell (D-046): phone tab bar with the Ask button, Modules launcher, Ctrl+J, Night theme, suggestions", async () => {
     // Desktop: the hero card is fed by the planner (a real task, not demo text).
     await page.hash("/home");
-    await page.waitForText("JARVIS SUGGESTS");
+    await page.waitForText("SUGGESTED NEXT");
     await waitFor("a suggestion or an empty state", async () => /Start with “|Nothing open\. Nice\./.test(await page.text()));
     await shot("home-desktop");
-    // Ctrl+J opens Ask from anywhere.
+    // Ctrl+J opens Ask from anywhere. Ask hands the question to Claude or ChatGPT (D-056).
     await page.evaluate(`window.dispatchEvent(new KeyboardEvent("keydown", { key: "j", ctrlKey: true, bubbles: true }))`);
-    await page.waitForText("Changes wait for your confirm");
+    await page.waitForText("Opens in a new tab with your question");
+    await page.fill("Question", "What is due today?");
+    await waitFor("prefilled links", async () => {
+      const hrefs = await page.evaluate(`[...document.querySelectorAll("a[target=_blank]")].map((a) => a.href)`);
+      return hrefs.includes("https://claude.ai/new?q=What%20is%20due%20today%3F") && hrefs.includes("https://chatgpt.com/?q=What%20is%20due%20today%3F");
+    });
+    await page.waitForText("Copy");
     await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     try {
       await page.hash("/home");
-      await page.waitForText("JARVIS SUGGESTS");
+      await page.waitForText("SUGGESTED NEXT");
       const tabs = await page.evaluate(`[...document.querySelectorAll('nav[aria-label="Tabs"] li a')].filter((a) => a.offsetParent).map((a) => a.getAttribute("aria-label") ?? a.innerText.trim().split("\\n").pop())`);
-      if (JSON.stringify(tabs) !== JSON.stringify(["Home", "Tasks", "Ask JARVIS", "Calendar", "Modules"])) throw new Error(`tab bar: ${JSON.stringify(tabs)}`);
+      if (JSON.stringify(tabs) !== JSON.stringify(["Home", "Tasks", "Ask Directory", "Calendar", "Modules"])) throw new Error(`tab bar: ${JSON.stringify(tabs)}`);
       const wide = await page.evaluate(`document.documentElement.scrollWidth > window.innerWidth`);
       if (wide) throw new Error("horizontal scroll at phone width");
       await shot("home-phone", { width: 390, height: 844 });
-      await page.click("Ask JARVIS");
-      await page.waitForText("Changes wait for your confirm");
+      await page.click("Ask Directory");
+      await page.waitForText("Opens in a new tab with your question");
       await page.hash("/modules");
       await page.waitForText("NEEDS CONNECTION");
       await page.click("Projects");
@@ -1255,7 +1156,7 @@ ${today},Cafe,-4.00
     const ground = await page.evaluate(`getComputedStyle(document.body).backgroundColor`);
     if (ground !== "rgb(18, 19, 31)") throw new Error(`night ground ${ground}`);
     await page.hash("/home");
-    await page.waitForText("JARVIS SUGGESTS");
+    await page.waitForText("SUGGESTED NEXT");
     await shot("home-desktop-night");
     await page.evaluate(`localStorage.removeItem("theme"); document.documentElement.removeAttribute("data-theme")`);
     await page.hash("/settings");
@@ -1277,7 +1178,7 @@ ${today},Cafe,-4.00
     });
     try {
       await fresh("/");
-      await page.waitForText("Changes wait for your confirm");
+      await page.waitForText("Opens in a new tab with your question");
       if ((await page.evaluate("location.hash")) !== "#/ask") throw new Error("launch did not open #/ask");
       // Moving on, then reloading, stays where the user is.
       await page.hash("/tasks");
@@ -1322,29 +1223,6 @@ ${today},Cafe,-4.00
     const r = await fetch(`${server.origin}/api/v1/files?folder=uploads`, { headers: { Authorization: `Bearer ${secret}` } });
     const body = await r.json();
     if (!body.files?.some((f) => f.name === "hello e2e.txt")) throw new Error(`token list: ${JSON.stringify(body)}`);
-
-    // A JARVIS-only token (D-042): Settings shows the Shortcut URL; the token
-    // works for /jarvis/ask and nothing else.
-    await page.click("done");
-    await page.fill("Token name", "E2E Shortcut");
-    await page.evaluate(`(() => {
-      const el = document.querySelector('select[aria-label="Token access"]');
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(el, "jarvis");
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    })()`);
-    await page.click("create");
-    await page.waitForText("/api/v1/jarvis/ask");
-    const jarvisSecret = await page.evaluate(`document.querySelector("code.select-all")?.innerText`);
-    const asked = await fetch(`${server.origin}/api/v1/jarvis/ask`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${jarvisSecret}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ text: "list tasks", today: "2026-10-21" }),
-    });
-    const spoken = await asked.json();
-    if (spoken.status !== "executed" || typeof spoken.speech !== "string") throw new Error(`ask: ${JSON.stringify(spoken)}`);
-    const refused = await fetch(`${server.origin}/api/v1/files?folder=uploads`, { headers: { Authorization: `Bearer ${jarvisSecret}` } });
-    if (refused.status !== 403) throw new Error(`JARVIS-only token on files → ${refused.status}`);
-    await page.waitForText("JARVIS only · created");
   });
 
   await step("Connect an assistant (D-055): /oauth/authorize → consent screen → Allow (read only) → token → Settings lists it → Disconnect", async () => {
@@ -1383,23 +1261,6 @@ ${today},Cafe,-4.00
     await page.waitForText("No assistants connected");
     const after = await fetch(`${server.origin}/mcp`, { method: "POST", headers: { Authorization: `Bearer ${t.access_token}`, "Content-Type": "application/json" }, body: "{}" });
     if (after.status !== 401) throw new Error(`after disconnect → ${after.status}`);
-  });
-
-  await step("Settings: JARVIS scheduling preferences save, persist, and reset (D-048)", async () => {
-    await page.hash("/settings");
-    await page.waitForText("JARVIS SCHEDULING");
-    await page.fill("Most session minutes per day", "10");
-    await page.waitForText("Daily maximum must be 30 to 960 minutes.");
-    await page.fill("Most session minutes per day", "180");
-    await page.fill("Break around sessions in minutes", "15");
-    await page.click("save jarvis settings");
-    await page.waitForText("Saved.");
-    const saved = await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`);
-    if (saved.jarvis?.max_daily_minutes !== 180 || saved.jarvis?.break_minutes !== 15) throw new Error(`saved: ${JSON.stringify(saved)}`);
-    await page.click("use defaults");
-    await page.waitForText("JARVIS uses its defaults again.");
-    const reset = await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`);
-    if (reset.jarvis !== undefined && reset.jarvis !== null) throw new Error(`reset: ${JSON.stringify(reset)}`);
   });
 
   await step("Partner invite (D-051): the owner makes a link in Settings, a second browser joins with its own passkey, the owner removes them", async () => {
@@ -1490,7 +1351,7 @@ ${today},Cafe,-4.00
   // light and dark. Only when SCREENSHOT_DIR is set; it checks nothing else.
   if (SHOTS) {
     await step("Design review captures: key screens at 390, 820, and 1440 px in light and dark", async () => {
-      const routes = ["home", "tasks", "calendar", "reminders", "habits", "budget", "music", "jarvis", "notes", "settings"];
+      const routes = ["home", "tasks", "calendar", "reminders", "habits", "budget", "music", "notes", "settings"];
       const sizes = [
         ["phone", 390, 844, true],
         ["tablet", 820, 1180, true],

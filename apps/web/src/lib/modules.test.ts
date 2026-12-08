@@ -10,7 +10,8 @@ describe("module registry", () => {
   it("resolves hashes", () => {
     expect(moduleFromHash("#/notes")).toBe("notes");
     expect(moduleFromHash("#files")).toBe("files");
-    expect(moduleFromHash("#/jarvis/sub?x=1")).toBe("jarvis");
+    expect(moduleFromHash("#/tasks/sub?x=1")).toBe("tasks");
+    expect(moduleFromHash("#/jarvis")).toBe(DEFAULT_MODULE); // retired (D-056)
     expect(moduleFromHash("")).toBe(DEFAULT_MODULE);
     expect(moduleFromHash("#/unknown")).toBe(DEFAULT_MODULE);
   });

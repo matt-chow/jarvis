@@ -3,9 +3,6 @@
 
 use super::*;
 use crate::categories::CategoryService;
-use crate::jarvis::ai::AiBudget;
-use crate::jarvis::chat::{Assistant, ChatRequest};
-use crate::jarvis::conversation::Screen;
 use crate::reminders::zone::testing::FakeZones;
 use crate::reminders::{NewReminder, ReminderService};
 
@@ -187,69 +184,10 @@ fn categories_are_created_and_assigned_by_name_and_undo_restores_them() {
 }
 
 #[test]
-fn past_times_are_refused_and_undated_reminders_say_they_wont_notify() {
+fn undated_reminders_say_they_wont_notify() {
     let f = F::default();
-    let c = ChatRequest {
-        text: "remind me to call mom today at 7 am".into(),
-        today: TODAY.into(),
-        time: Some("08:00".into()),
-        zone: Some("Test/Toronto".into()),
-        conversation_id: None,
-        screen: None,
-        skip: vec![],
-        undo: None,
-    };
-    let convs = MemoryChats::default();
-    let ai: Assistant<'_, NoModel, NoBudget> = Assistant {
-        model: None,
-        budget: &NoBudget,
-    };
-    let r = block_on(f.svc(1_000).chat(&me(), &ai, &convs, c, &f)).unwrap();
-    assert_eq!(r.status, "unresolved", "{r:?}");
-
     let plan = f.plan("remind me to water the plants").unwrap();
     assert!(plan.actions[0].notes[0].contains("won't notify"));
-}
-
-#[test]
-fn this_project_follows_the_screen_and_the_device_zone_is_kept() {
-    let f = F::default();
-    f.execute(&f.plan("new project Garden").unwrap().id, 1_100)
-        .unwrap();
-    let project = f.projects.0.borrow()[0].id.clone();
-    f.sync();
-    let req = ChatRequest {
-        text: "Remind me to follow up on this project in three days".into(),
-        today: TODAY.into(),
-        time: Some("08:00".into()),
-        zone: Some("Test/Toronto".into()),
-        conversation_id: None,
-        screen: Some(Screen {
-            project_id: Some(project.clone()),
-            ..Default::default()
-        }),
-        skip: vec![],
-        undo: None,
-    };
-    let convs = MemoryChats::default();
-    let ai: Assistant<'_, NoModel, NoBudget> = Assistant {
-        model: None,
-        budget: &NoBudget,
-    };
-    let r = block_on(f.svc(2_000).chat(&me(), &ai, &convs, req, &f)).unwrap();
-    assert_eq!(r.status, "plan", "{r:?}");
-    let plan = r.plan.unwrap();
-    f.execute(&plan.id, 3_000).unwrap();
-    let rem = only(&f);
-    assert_eq!(rem.project_id.as_deref(), Some(project.as_str()));
-    assert_eq!(rem.due_date.as_deref(), Some("2026-10-24"));
-    assert_eq!(rem.timezone, "Test/Toronto");
-
-    // Without a project on screen, "this project" is asked about.
-    assert!(matches!(
-        f.plan("remind me to follow up on this project tomorrow"),
-        Err(JarvisError::Unresolved(_))
-    ));
 }
 
 #[test]
@@ -285,43 +223,4 @@ fn deadline_reminders_are_proposed_and_complete_with_their_task() {
         .unwrap();
     assert!(linked.complete_with_task);
     assert_eq!(linked.due_date.as_deref(), Some("2026-10-23"));
-}
-
-#[derive(Default)]
-struct MemoryChats(RefCell<Vec<crate::jarvis::conversation::Conversation>>);
-
-impl crate::jarvis::conversation::ConversationRepository for MemoryChats {
-    async fn get(
-        &self,
-        owner_id: &str,
-        id: &str,
-    ) -> Result<Option<crate::jarvis::conversation::Conversation>, String> {
-        Ok(self
-            .0
-            .borrow()
-            .iter()
-            .find(|c| c.owner_id == owner_id && c.id == id)
-            .cloned())
-    }
-    async fn put(&self, c: &crate::jarvis::conversation::Conversation) -> Result<(), String> {
-        self.0.borrow_mut().retain(|x| x.id != c.id);
-        self.0.borrow_mut().push(c.clone());
-        Ok(())
-    }
-}
-
-struct NoBudget;
-
-impl AiBudget for NoBudget {
-    async fn allow(&self) -> bool {
-        false
-    }
-}
-
-struct NoModel;
-
-impl crate::jarvis::ai::TextModel for NoModel {
-    async fn complete(&self, _: &str, _: &str) -> Result<String, String> {
-        Err("no model in these tests".into())
-    }
 }

@@ -6,18 +6,12 @@
 //! anything that writes waits for approval and runs exactly once. Every
 //! command executes through the owning module's service as the caller.
 
-pub mod agent;
-pub mod ai;
-pub mod chat;
-pub mod conversation;
 mod expand;
 pub mod parser;
-pub mod presets;
 mod remind;
 mod remind_parse;
 pub mod schedule;
 pub mod undo;
-pub mod voice;
 
 use crate::blocks::BlockRepository;
 use crate::calendar::{CalendarService, EventRepository, Occurrence};

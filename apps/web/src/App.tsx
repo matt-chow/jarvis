@@ -16,11 +16,9 @@ import { useOnline } from "./hooks/useOnline";
 import { useSession, type SessionApi } from "./hooks/useSession";
 import { useSync } from "./hooks/useSync";
 import { useServiceWorker, type SwState } from "./hooks/useServiceWorker";
-import { useDevice } from "./lib/device";
-import { noteRoute } from "./lib/focus";
 import { inviteFromHash, isJoinRoute } from "./lib/household";
 import { MODULES, SIDEBAR_GROUPS, TABS, moduleFromHash, sidebarModules, type ModuleId } from "./lib/modules";
-import { ariaKeys, isTyping, keyLabel, matchShortcut, shortcutById } from "./lib/shortcuts";
+import { isTyping, matchShortcut } from "./lib/shortcuts";
 import { Home } from "./modules/Home";
 
 // Modules load on first use (each is its own chunk; the service worker
@@ -29,7 +27,6 @@ const Together = lazy(() => import("./modules/Together").then((m) => ({ default:
 const Ask = lazy(() => import("./modules/Ask").then((m) => ({ default: m.Ask })));
 const Files = lazy(() => import("./modules/Files").then((m) => ({ default: m.Files })));
 const Inbox = lazy(() => import("./modules/Inbox").then((m) => ({ default: m.Inbox })));
-const Jarvis = lazy(() => import("./modules/Jarvis").then((m) => ({ default: m.Jarvis })));
 const Journal = lazy(() => import("./modules/Journal").then((m) => ({ default: m.Journal })));
 const Library = lazy(() => import("./modules/Library").then((m) => ({ default: m.Library })));
 const Modules = lazy(() => import("./modules/Modules").then((m) => ({ default: m.Modules })));
@@ -69,7 +66,6 @@ const VIEWS: Record<ModuleId, ComponentType<ModuleProps>> = {
   budget: Budget,
   music: Music,
   files: Files,
-  jarvis: Jarvis,
   settings: Settings,
   modules: Modules,
 };
@@ -84,17 +80,14 @@ function useHashModule(): [ModuleId, (id: ModuleId) => void] {
   return [id, (next) => (location.hash = `/${next}`)];
 }
 
-const desktop = () => window.matchMedia("(min-width: 1024px)").matches;
 
 export function App() {
   const [active, navigate] = useHashModule();
-  useEffect(() => noteRoute(active), [active]);
   const online = useOnline();
   const health = useHealth(online);
   const sw = useServiceWorker();
   const session = useSession(online);
   const sync = useSync(online);
-  const [device, setDevice] = useDevice();
   const [help, setHelp] = useState(false);
   // `#/join?invite=…` (D-051): the partner join screen, before or instead of sign-in.
   // `#/authorize?…` (D-055): connect Claude or ChatGPT, after the passkey sign-in.
@@ -113,18 +106,6 @@ export function App() {
   useEffect(() => installGlobalErrorReporting(() => activeRef.current), []);
   const current = MODULES.find((m) => m.id === active)!;
   const View = VIEWS[active];
-  // The side panel shows beside other screens; on Ask itself it would be a duplicate.
-  const panelOpen = device.jarvisPanel && active !== "ask";
-  const togglePanel = () => {
-    if (!desktop()) {
-      location.hash = "/ask";
-      return;
-    }
-    setDevice({ jarvisPanel: !device.jarvisPanel });
-  };
-  const toggleRef = useRef(togglePanel);
-  toggleRef.current = togglePanel;
-
   useEffect(() => {
     document.title = active === "home" ? "Directory" : `${current.label} · Directory`;
   }, [active, current.label]);
@@ -151,7 +132,6 @@ export function App() {
       if (hit.id === "task") return;
       e.preventDefault();
       if (hit.id === "help") setHelp(true);
-      else if (hit.id === "panel") toggleRef.current();
       else if (hit.id === "expense") location.hash = "/budget?add=expense";
       else if (hit.to) location.hash = `/${hit.to}`;
     };
@@ -212,7 +192,6 @@ export function App() {
   }
 
   const user = status.user;
-  const panelKeys = shortcutById("panel");
 
   return (
     <PlayerProvider>
@@ -293,21 +272,6 @@ export function App() {
               {active === "home" && <span className="flex-1" />}
               <StatusIndicator online={online} health={health} sw={sw} sync={sync} />
               {active !== "ask" && <QuickTask online={online} />}
-              {active !== "ask" && (
-                <button
-                  type="button"
-                  onClick={togglePanel}
-                  aria-pressed={panelOpen}
-                  aria-keyshortcuts={ariaKeys(panelKeys)}
-                  title={`JARVIS side panel (${panelKeys.keys.map((k) => keyLabel(k)).join(" ")})`}
-                  className={`press hidden min-h-9 items-center gap-2 rounded-full border px-3 text-[13px] transition-colors md:inline-flex ${
-                    panelOpen ? "border-accent bg-accent text-accent-ink" : "border-line bg-panel hover:border-accent"
-                  }`}
-                >
-                  <Icon name="ask" size={16} />
-                  JARVIS
-                </button>
-              )}
               <button type="button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts and help" className="grid size-9 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink md:hidden">
                 <Icon name="help" />
               </button>
@@ -345,18 +309,9 @@ export function App() {
                 </ErrorBoundary>
               </div>
             </main>
-            {panelOpen && (
-              <aside aria-label="JARVIS side panel" className="drawer hidden w-[24rem] shrink-0 border-l border-line lg:block">
-                <ErrorBoundary module="ask">
-                  <Suspense fallback={<p className="p-5 text-sm text-muted">Loading…</p>}>
-                    <Ask online={online} panel={{ onClose: () => setDevice({ jarvisPanel: false }) }} />
-                  </Suspense>
-                </ErrorBoundary>
-              </aside>
-            )}
           </div>
 
-          {/* Tab bar (phone). JARVIS capture is the raised middle button. */}
+          {/* Tab bar (phone). Ask is the raised middle button. */}
           <nav aria-label="Tabs" className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel/95 backdrop-blur md:hidden">
             <ul className="mx-auto flex max-w-md items-end">
               {TABS.map((id) => {
@@ -367,7 +322,7 @@ export function App() {
                     <li key={id} className="flex flex-1 justify-center">
                       <a
                         href="#/ask"
-                        aria-label="Ask JARVIS"
+                        aria-label="Ask Directory"
                         aria-current={isActive ? "page" : undefined}
                         className="press bg-tidal -mt-6 mb-2 grid size-14 place-items-center rounded-full ring-4 ring-canvas"
                       >

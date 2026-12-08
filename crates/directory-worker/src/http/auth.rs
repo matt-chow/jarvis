@@ -176,14 +176,6 @@ pub async fn principal(
     })
 }
 
-/// The guard for `/api/v1/jarvis/ask` only: also accepts JARVIS-only tokens.
-pub async fn jarvis_principal(
-    req: &Request,
-    env: &Env,
-) -> Result<std::result::Result<Principal, Response>> {
-    authenticate(req, &Identity::from_env(env)?).await
-}
-
 fn unauthorized() -> Result<Response> {
     let mut resp = error(401, "unauthorized")?;
     resp.headers_mut().set("WWW-Authenticate", "Bearer")?;
@@ -439,7 +431,7 @@ pub async fn list_tokens(req: Request, ctx: RouteContext<()>) -> Result<Response
 struct NewTokenRequest {
     #[serde(default)]
     name: Option<String>,
-    /// `full` (default) or `jarvis` (only `/api/v1/jarvis/ask`).
+    /// Only `full`: JARVIS-only tokens were retired with JARVIS (D-056); old ones stay refused.
     #[serde(default)]
     scope: TokenScope,
 }
@@ -451,6 +443,9 @@ pub async fn create_token(mut req: Request, ctx: RouteContext<()>) -> Result<Res
         return resp;
     }
     let body: NewTokenRequest = try_or_respond!(read_json(&mut req).await?);
+    if body.scope != TokenScope::Full {
+        return error(400, "token_scope_retired");
+    }
     match identity
         .service()
         .create_api_token(&p, body.name.as_deref(), body.scope)

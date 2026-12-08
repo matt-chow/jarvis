@@ -930,137 +930,7 @@ async function local() {
       await api.req("DELETE", `/api/v1/files/${file.id}`);
     });
 
-    await check("jarvis: read plans run now; write plans need approval, run once; cancel; history; parse errors", async () => {
-      const plan = (input) => api.req("POST", "/api/v1/jarvis/plan", { body: { input, today: "2026-10-21" } });
-
-      const read = await plan("list tasks");
-      expect(read.status === 200 && read.json.status === "executed" && !read.json.requires_approval, `read → ${read.text}`);
-
-      const write = await plan("add task Buy stamps due tomorrow; capture check postage rates");
-      expect(write.json.status === "pending" && write.json.requires_approval && write.json.actions.length === 2, `write → ${write.text}`);
-      expect(write.json.actions[0].summary === "Create task “Buy stamps” due 2026-10-22", write.json.actions[0].summary);
-      const before = await api.req("GET", "/api/v1/tasks");
-      expect(!before.json.tasks.some((t) => t.title === "Buy stamps"), "nothing written before approval");
-
-      const ran = await api.req("POST", `/api/v1/jarvis/plans/${write.json.id}/execute`);
-      expect(ran.status === 200 && ran.json.status === "executed" && ran.json.results.every((r) => r.ok), `execute → ${ran.text}`);
-      const task = (await api.req("GET", "/api/v1/tasks")).json.tasks.find((t) => t.title === "Buy stamps");
-      expect(task && task.due_date === "2026-10-22", "task created with due date");
-      const twice = await api.req("POST", `/api/v1/jarvis/plans/${write.json.id}/execute`);
-      expect(twice.status === 409 && twice.json.message === "executed", `second execute → ${twice.status}`);
-
-      const complete = await plan("done stamps");
-      expect(complete.json.actions[0].summary === "Complete task “Buy stamps”", complete.text);
-      const cancelled = await api.req("POST", `/api/v1/jarvis/plans/${complete.json.id}/cancel`);
-      expect(cancelled.json.status === "cancelled", "cancel");
-      expect((await api.req("POST", `/api/v1/jarvis/plans/${complete.json.id}/execute`)).status === 409, "cancelled can't run");
-
-      const unknown = await plan("dance wildly");
-      expect(unknown.status === 400 && unknown.json.error === "not_understood" && unknown.json.examples.length > 0, `parse error → ${unknown.text}`);
-      const unresolved = await plan("complete nonexistent thing");
-      expect(unresolved.status === 422 && unresolved.json.error === "unresolved", `unresolved → ${unresolved.status}`);
-
-      const history = await api.req("GET", "/api/v1/jarvis/history");
-      expect(history.json.plans[0].id === complete.json.id && history.json.plans.length >= 3, "history newest first");
-      expect((await fetch(`${baseUrl}/api/v1/jarvis/history`)).status === 401, "anonymous → 401");
-      await api.req("DELETE", `/api/v1/tasks/${task.id}`);
-    });
-
-    await check("jarvis chat (D-048): conversation, typed yes, follow-up pronoun, skip steps, undo, honest fallback", async () => {
-      expect((await fetch(`${baseUrl}/api/v1/jarvis/chat`, { method: "POST" })).status === 401, "anonymous → 401");
-      let conversation;
-      const say = async (text, extra = {}) => {
-        const r = await api.req("POST", "/api/v1/jarvis/chat", { body: { text, today: "2026-10-21", time: "09:00", conversation_id: conversation, ...extra } });
-        expect(r.status === 200, `chat ${text} → ${r.status} ${r.text}`);
-        conversation = r.json.conversation_id;
-        return r.json;
-      };
-      const add = await say("add task Chat smoke due tomorrow");
-      expect(add.status === "plan" && add.plan.status === "pending" && add.via === "parser", `add → ${JSON.stringify(add)}`);
-      expect(/^[0-9a-f]{32}$/.test(conversation), "conversation id");
-      const yes = await say("yes");
-      expect(yes.plan.status === "executed" && yes.plan.id === add.plan.id, `yes → ${JSON.stringify(yes)}`);
-      const task = (await api.req("GET", "/api/v1/tasks")).json.tasks.find((t) => t.title === "Chat smoke");
-      expect(task && task.due_date === "2026-10-22", "created once");
-      const again = await say("yes");
-      expect(again.status !== "plan", "a second yes approves nothing");
-
-      const done = await say("complete it");
-      expect(done.plan.actions[0].summary === "Complete task “Chat smoke”", `it → ${JSON.stringify(done)}`);
-      const ran = await api.req("POST", `/api/v1/jarvis/plans/${done.plan.id}/execute`, { body: { conversation_id: conversation } });
-      expect(ran.json.status === "executed", `execute → ${ran.text}`);
-      const undo = await say("undo the last change");
-      expect(undo.plan.status === "pending" && undo.plan.actions.length === 1, `undo → ${JSON.stringify(undo)}`);
-      const undone = await say("yes");
-      expect(undone.plan.status === "executed", `undo yes → ${JSON.stringify(undone)}`);
-      const reopened = (await api.req("GET", `/api/v1/tasks/${task.id}`)).json;
-      expect(reopened.status === "todo", `reopened → ${reopened.status}`);
-
-      const two = await say("add task Chat keep; add task Chat skip");
-      const skipped = await api.req("POST", `/api/v1/jarvis/plans/${two.plan.id}/execute`, { body: { skip: [1] } });
-      expect(skipped.json.results[1].skipped && !skipped.json.results[0].skipped, `skip → ${skipped.text}`);
-      const titles = (await api.req("GET", "/api/v1/tasks")).json.tasks.map((t) => t.title);
-      expect(titles.includes("Chat keep") && !titles.includes("Chat skip"), "left-out step not run");
-      const bad = await api.req("POST", `/api/v1/jarvis/plans/${two.plan.id}/execute`, { body: "{nope" });
-      expect(bad.status === 400 || bad.status === 409, `malformed body → ${bad.status}`);
-
-      const unknown = await say("could you reorganise my whole life");
-      if (!unknown.ai) {
-        expect(unknown.status === "not_understood" && unknown.examples.length > 0, `fallback → ${JSON.stringify(unknown)}`);
-      }
-      const forged = await say("list tasks", { conversation_id: "0".repeat(32) });
-      expect(forged.conversation_id !== "0".repeat(32), "unknown conversation ids start a new one");
-      const reset = await say("start over");
-      expect(reset.status === "reset", "reset");
-      for (const t of (await api.req("GET", "/api/v1/tasks")).json.tasks.filter((t) => t.title.startsWith("Chat "))) {
-        await api.req("DELETE", `/api/v1/tasks/${t.id}`);
-      }
-    });
-
-    await check("jarvis projects: create, add a task to one (also within the same plan), list with progress", async () => {
-      const plan = (input) => api.req("POST", "/api/v1/jarvis/plan", { body: { input, today: "2026-10-21" } });
-      const both = await plan("new project Smoke Garden; add task sow seeds in project smoke garden due friday");
-      expect(both.status === 200 && both.json.actions[1].summary === "Create task “sow seeds” in project “Smoke Garden” due 2026-10-23", both.text);
-      const ran = await api.req("POST", `/api/v1/jarvis/plans/${both.json.id}/execute`);
-      expect(ran.json.status === "executed" && ran.json.results[1].message === "Created task “sow seeds” in “Smoke Garden”.", ran.text);
-      const project = (await api.req("GET", "/api/v1/projects")).json.projects.find((p) => p.name === "Smoke Garden");
-      const task = (await api.req("GET", "/api/v1/tasks")).json.tasks.find((t) => t.title === "sow seeds");
-      expect(project && task && task.project_id === project.id && task.due_date === "2026-10-23", "task in the new project");
-
-      const later = await plan("add task weed beds to project garden");
-      expect(later.json.actions?.[0].command.project_id === project.id, `existing project resolved → ${later.text}`);
-      await api.req("POST", `/api/v1/jarvis/plans/${later.json.id}/cancel`);
-      const list = await plan("list projects");
-      expect(list.json.status === "executed" && list.json.results[0].message.includes("Smoke Garden (0/1 done)"), list.text);
-      const none = await plan("add task x in project nowhere");
-      expect(none.status === 422 && none.json.message === "No active project matches “nowhere”.", `unresolved → ${none.text}`);
-
-      await api.req("DELETE", `/api/v1/tasks/${task.id}`);
-      await api.req("DELETE", `/api/v1/projects/${project.id}`);
-    });
-
-    await check("jarvis agenda and habit check-ins run through the calendar and habits modules", async () => {
-      const plan = (input) => api.req("POST", "/api/v1/jarvis/plan", { body: { input, today: "2026-10-21" } });
-      const habit = (await api.req("POST", "/api/v1/habits", { body: { name: "Smoke Read" } })).json;
-      const event = (await api.req("POST", "/api/v1/events", { body: { title: "Smoke standup", start_date: "2026-10-21", start_time: "09:00" } })).json;
-
-      const agenda = await plan("what's on today");
-      expect(agenda.json.status === "executed", agenda.text);
-      const message = agenda.json.results[0].message;
-      expect(message.startsWith("Wednesday 2026-10-21 — Events: 09:00 Smoke standup") && message.includes("Habits left: Smoke Read"), message);
-
-      const check = await plan("check in smoke read");
-      expect(check.json.status === "pending" && check.json.actions[0].summary === "Check in “Smoke Read” for 2026-10-21", check.text);
-      const ran = await api.req("POST", `/api/v1/jarvis/plans/${check.json.id}/execute`);
-      expect(ran.json.results[0].message === "Checked in “Smoke Read” for 2026-10-21.", ran.text);
-      const habits = (await api.req("GET", "/api/v1/habits?today=2026-10-21")).json.habits;
-      expect(habits.find((h) => h.id === habit.id).checkins.includes("2026-10-21"), "checked in on the server");
-
-      await api.req("DELETE", `/api/v1/habits/${habit.id}`);
-      await api.req("DELETE", `/api/v1/events/${event.id}`);
-    });
-
-    await check("automations: validated rules fire on completions and check-ins (routes and JARVIS), once, without injection", async () => {
+    await check("automations: validated rules fire on completions and check-ins, once, without injection", async () => {
       const rule = (body) => api.req("POST", "/api/v1/automations", { body });
       const bad = await rule({ name: "x", trigger: { kind: "task_completed" }, command: "complete {title}" });
       expect(bad.status === 400 && /only add task/.test(bad.json.message), `not allowed → ${bad.text}`);
@@ -1090,10 +960,6 @@ async function local() {
       await check(); // replayed: no second run
       expect((await inbox()).filter((t) => t === `did Floss on ${day}`).length === 1, `habit rule once → ${await inbox()}`);
 
-      const viaJarvis = (await api.req("POST", "/api/v1/tasks", { body: { title: "Call the bank" } })).json;
-      const plan = (await api.req("POST", "/api/v1/jarvis/plan", { body: { input: "complete call the bank", today: day } })).json;
-      await api.req("POST", `/api/v1/jarvis/plans/${plan.id}/execute?today=${day}`);
-      expect((await journal()).endsWith("Finished Call the bank"), "JARVIS completions fire too");
 
       await api.req("PATCH", `/api/v1/automations/${log.id}`, { body: { enabled: false } });
       const quiet = (await api.req("POST", "/api/v1/tasks", { body: { title: "Quiet one" } })).json;
@@ -1101,29 +967,14 @@ async function local() {
       expect(!(await journal()).includes("Quiet one"), "disabled rules don't run");
 
       for (const id of [log.id, habitRule.id]) expect((await api.req("DELETE", `/api/v1/automations/${id}`)).status === 204, "delete rule");
-      for (const t of [task, tricky, viaJarvis, quiet]) await api.req("DELETE", `/api/v1/tasks/${t.id}`);
+      for (const t of [task, tricky, quiet]) await api.req("DELETE", `/api/v1/tasks/${t.id}`);
       await api.req("DELETE", `/api/v1/habits/${habit.id}`);
       await api.req("DELETE", `/api/v1/journal/${day}`);
       for (const i of (await api.req("GET", "/api/v1/inbox")).json.items) await api.req("DELETE", `/api/v1/inbox/${i.id}`);
       expect((await fetch(`${baseUrl}/api/v1/automations`)).status === 401, "anonymous → 401");
     });
 
-    await check("jarvis link: names resolve on D1, the link is made through the links module", async () => {
-      const plan = (input) => api.req("POST", "/api/v1/jarvis/plan", { body: { input, today: "2026-10-21" } });
-      const task = (await api.req("POST", "/api/v1/tasks", { body: { title: "Book ferry" } })).json;
-      const note = (await api.req("POST", "/api/v1/notes", { body: { body: "Island trip\nferry times" } })).json;
-      const p = await plan("link note island trip to task book ferry");
-      expect(p.status === 200 && p.json.actions[0].summary === "Link note “Island trip” with task “Book ferry”", p.text);
-      const ran = await api.req("POST", `/api/v1/jarvis/plans/${p.json.id}/execute`);
-      expect(ran.json.results[0].ok, ran.text);
-      const links = (await api.req("GET", `/api/v1/links?kind=task&id=${task.id}`)).json.links;
-      expect(links.length === 1 && links[0].id === note.id, `links → ${JSON.stringify(links)}`);
-      expect((await plan("link note island trip to project nowhere")).status === 422, "unresolved");
-      await api.req("DELETE", `/api/v1/tasks/${task.id}`);
-      await api.req("DELETE", `/api/v1/notes/${note.id}`);
-    });
-
-    await check("planner (D-041): estimates validated; ranked proposal with reasons; time budget; jarvis priorities/suggest/update", async () => {
+    await check("planner (D-041): estimates validated; ranked proposal with reasons; time budget", async () => {
       const today = "2026-10-21";
       const bad = await api.req("POST", "/api/v1/tasks", { body: { title: "Too long", estimate_minutes: 2000 } });
       expect(bad.status === 400 && bad.json.message.startsWith("estimate_minutes"), `estimate 2000 → ${bad.status}`);
@@ -1140,41 +991,16 @@ async function local() {
       expect((await api.req("GET", `/api/v1/tasks/plan?date=nope`)).status === 400, "bad date → 400");
       expect((await api.req("GET", `/api/v1/tasks/plan?date=${today}&minutes=0`)).status === 400, "0 minutes → 400");
 
-      const say = (input) => api.req("POST", "/api/v1/jarvis/plan", { body: { input, today } });
-      const top = await say("What should I do today?");
-      expect(top.json.status === "executed" && top.json.results[0].message.includes("1. Planner urgent (overdue by 1 day, high priority)"), `priorities → ${top.text}`);
-      const sug = await say("I have 15 minutes");
-      expect(sug.json.results[0].message.startsWith("For 15 min on Wednesday 2026-10-21: 1. Planner quick (10 min)"), `suggest → ${sug.text}`);
-      const up = await say("move planner long to friday; set priority of planner quick to high");
-      expect(up.json.status === "pending" && up.json.requires_approval, "updates need approval");
-      const ran = await api.req("POST", `/api/v1/jarvis/plans/${up.json.id}/execute`);
-      expect(ran.json.status === "executed", `update ran → ${ran.text}`);
-      const after = (await api.req("GET", `/api/v1/tasks/${long.id}`)).json;
-      expect(after.due_date === "2026-10-23", `moved → ${after.due_date}`);
-      expect((await api.req("GET", `/api/v1/tasks/${quick.id}`)).json.priority === "high", "re-prioritized");
       const cleared = await api.req("PATCH", `/api/v1/tasks/${long.id}`, { body: { estimate_minutes: null } });
       expect(cleared.json.estimate_minutes === null, "estimate cleared");
-      // Constraint: one project (API and JARVIS).
+      // Constraint: one project.
       const proj = (await api.req("POST", "/api/v1/projects", { body: { name: "Planner garden" } })).json;
       const inProj = (await api.req("POST", "/api/v1/tasks", { body: { title: "Planner weed beds", project_id: proj.id } })).json;
       const scoped = await api.req("GET", `/api/v1/tasks/plan?date=${today}&project_id=${proj.id}`);
       expect(scoped.json.picks.length === 1 && scoped.json.picks[0].task_id === inProj.id, `project plan → ${scoped.text}`);
-      const said = await say("what should I do for project planner garden?");
-      expect(said.json.results[0].message === "Top 1 in “Planner garden” for Wednesday 2026-10-21: 1. Planner weed beds.", `jarvis project → ${said.text}`);
       await api.req("DELETE", `/api/v1/tasks/${inProj.id}`);
       await api.req("DELETE", `/api/v1/projects/${proj.id}`);
       for (const t of [urgent, quick, long]) await api.req("DELETE", `/api/v1/tasks/${t.id}`);
-    });
-
-    await check("jarvis presets: save (validated by parsing), list, delete", async () => {
-      const bad = await api.req("POST", "/api/v1/jarvis/presets", { body: { name: "Bad", input: "dance" } });
-      expect(bad.status === 400 && bad.json.error === "not_understood", `unparseable → ${bad.status}`);
-      const p = await api.req("POST", "/api/v1/jarvis/presets", { body: { name: "Morning", input: "list tasks; journal started the day" } });
-      expect(p.status === 201 && p.json.name === "Morning", `create → ${p.text}`);
-      const list = await api.req("GET", "/api/v1/jarvis/presets");
-      expect(list.json.presets.some((x) => x.id === p.json.id), "listed");
-      expect((await api.req("DELETE", `/api/v1/jarvis/presets/${p.json.id}`)).status === 204, "delete");
-      expect((await api.req("DELETE", `/api/v1/jarvis/presets/${p.json.id}`)).status === 404, "gone");
     });
 
     await check("search: calendar events (title, location, notes) and habits, with the event's date", async () => {
@@ -1198,7 +1024,7 @@ async function local() {
       await api.req("DELETE", `/api/v1/notes/${note.id}`);
     });
 
-    await check("search: across kinds, title matches first, LIKE wildcards escaped, jarvis find", async () => {
+    await check("search: across kinds, title matches first, LIKE wildcards escaped", async () => {
       const task = (await api.req("POST", "/api/v1/tasks", { body: { title: "Renew passport", notes: "form 100% done" } })).json;
       const note = (await api.req("POST", "/api/v1/notes", { body: { body: "Travel docs\nPassport is in the top drawer" } })).json;
       const proj = (await api.req("POST", "/api/v1/projects", { body: { name: "Japan trip", description: "need passport photos" } })).json;
@@ -1213,8 +1039,6 @@ async function local() {
       const underscore = await api.req("GET", "/api/v1/search?q=_a");
       expect(underscore.json.hits.length === 0, "literal _ is not a wildcard");
       expect((await api.req("GET", "/api/v1/search?q=a")).status === 400, "too short");
-      const find = await api.req("POST", "/api/v1/jarvis/plan", { body: { input: "find passport", today: "2026-10-21" } });
-      expect(find.json.status === "executed" && find.json.results[0].entity.id === task.id, `jarvis find → ${find.text}`);
       await api.req("DELETE", `/api/v1/tasks/${task.id}`);
       await api.req("DELETE", `/api/v1/notes/${note.id}`);
       await api.req("DELETE", `/api/v1/projects/${proj.id}`);
@@ -1289,6 +1113,8 @@ async function local() {
       const r = await api.req("POST", "/api/v1/auth/tokens", { body: { name: "Smoke device" } });
       expect(r.status === 201 && r.json.secret.startsWith("dir_"), `${r.status} ${r.text}`);
       expect(!("token_hash" in r.json.token) && !("tokenHash" in r.json.token), "hash not exposed");
+      const retired = await api.req("POST", "/api/v1/auth/tokens", { body: { name: "Shortcut", scope: "jarvis" } });
+      expect(retired.status === 400 && retired.json.error === "token_scope_retired", `JARVIS-only token (D-056) → ${retired.text}`);
       deviceSecret = r.json.secret;
       deviceTokenId = r.json.token.id;
       const bearer = new Client(baseUrl);
@@ -1301,61 +1127,6 @@ async function local() {
       expect(mint.status === 403 && mint.json.error === "session_required", `mint via bearer → ${mint.status}`);
       const wrong = await bearer.req("GET", "/api/v1/files", { headers: { Authorization: "Bearer dir_wrong" } });
       expect(wrong.status === 401, `wrong bearer → ${wrong.status}`);
-    });
-
-    await check("jarvis ask (D-042): JARVIS-only token, spoken preview, yes runs once, no cancels, other routes refused", async () => {
-      const made = await api.req("POST", "/api/v1/auth/tokens", { body: { name: "Shortcut", scope: "jarvis" } });
-      expect(made.status === 201 && made.json.token.scope === "jarvis", `create → ${made.text}`);
-      const auth = { Authorization: `Bearer ${made.json.secret}` };
-      const phone = new Client(baseUrl);
-      const ask = (body) => phone.req("POST", "/api/v1/jarvis/ask", { body, headers: auth });
-      // Default deny: every other route refuses this token.
-      for (const [method, path] of [["GET", "/api/v1/tasks"], ["GET", "/api/v1/export"], ["GET", "/api/v1/files"], ["POST", "/api/v1/jarvis/plan"], ["POST", "/api/v1/jarvis/chat"], ["GET", "/api/v1/auth/tokens"]]) {
-        const r = await phone.req(method, path, { body: method === "POST" ? { input: "list tasks", today: "2026-10-21" } : undefined, headers: auth });
-        expect(r.status === 403 && r.json.error === "token_scope", `${method} ${path} → ${r.status}`);
-      }
-      const who = await phone.req("GET", "/api/v1/auth/session", { headers: auth });
-      expect(who.json.authenticated === false, "session status doesn't reveal the owner");
-
-      const preview = await ask({ text: "Add task smoke voice task high priority due Friday.", today: "2026-10-21" });
-      expect(preview.status === 200 && preview.json.status === "pending" && preview.json.needs_confirmation, `preview → ${preview.text}`);
-      expect(preview.json.speech === "Create task “smoke voice task” due 2026-10-23, high priority. Say yes to confirm.", preview.json.speech);
-      const unclear = await ask({ text: "hmm", confirm: preview.json.plan_id });
-      expect(unclear.json.speech === "Please say yes or no." && unclear.json.needs_confirmation, `unclear → ${unclear.text}`);
-      const yes = await ask({ text: "Yes, do it.", confirm: preview.json.plan_id });
-      expect(yes.json.status === "executed" && yes.json.speech === "Created task “smoke voice task”.", `yes → ${yes.text}`);
-      const again = await ask({ text: "yes", confirm: preview.json.plan_id });
-      expect(again.json.speech === "That was already done.", `repeat → ${again.text}`);
-      const tasks = (await api.req("GET", "/api/v1/tasks?status=open")).json.tasks.filter((t) => t.title === "smoke voice task");
-      expect(tasks.length === 1 && tasks[0].priority === "high" && tasks[0].due_date === "2026-10-23", `created once → ${JSON.stringify(tasks)}`);
-
-      const top = await ask({ text: "What should I do today?", today: "2026-10-21" });
-      expect(top.json.status === "executed" && top.json.speech.startsWith("Top ") && top.json.speech.includes("smoke voice task"), `priorities → ${top.text}`);
-      const move = await ask({ text: "move smoke voice task to monday", today: "2026-10-21" });
-      const no = await ask({ text: "No.", confirm: move.json.plan_id });
-      expect(no.json.status === "cancelled", `no → ${no.text}`);
-      expect((await api.req("GET", `/api/v1/tasks/${tasks[0].id}`)).json.due_date === "2026-10-23", "cancelled: unchanged");
-      const huh = await ask({ text: "dance a jig", today: "2026-10-21" });
-      expect(huh.status === 200 && huh.json.status === "not_understood" && huh.json.speech.includes("dance a jig"), `unknown → ${huh.text}`);
-      // A paid model id leaves AI off (D-043): the parser's answer, and a warning in the log.
-      expect(server.logs().includes("JARVIS_AI_MODEL is not a :free model"), "paid model refused");
-      const bad = await ask({ text: "list tasks", today: "nope" });
-      expect(bad.json.status === "invalid", `bad date → ${bad.text}`);
-      const wrong = await phone.req("POST", "/api/v1/jarvis/ask", { body: { text: "list tasks" }, headers: { Authorization: "Bearer dir_wrong" } });
-      expect(wrong.status === 401, `wrong token → ${wrong.status}`);
-
-      // A voice completion fires automations with the phone's date, not the server's.
-      const rule = (await api.req("POST", "/api/v1/automations", { body: { name: "Voice log", trigger: { kind: "task_completed" }, command: "capture voice done {title} on {date}" } })).json;
-      const finish = await ask({ text: "done smoke voice task", today: "2026-10-21" });
-      expect((await ask({ text: "yes", confirm: finish.json.plan_id, today: "2026-10-21" })).json.status === "executed", "voice completion");
-      const inbox = (await api.req("GET", "/api/v1/inbox")).json.items;
-      expect(inbox.some((i) => i.text === "voice done smoke voice task on 2026-10-21"), `automation date → ${JSON.stringify(inbox.map((i) => i.text))}`);
-      await api.req("DELETE", `/api/v1/automations/${rule.id}`);
-      for (const i of inbox) await api.req("DELETE", `/api/v1/inbox/${i.id}`);
-
-      await api.req("DELETE", `/api/v1/tasks/${tasks[0].id}`);
-      expect((await api.req("DELETE", `/api/v1/auth/tokens/${made.json.token.id}`)).status === 204, "revoke");
-      expect((await ask({ text: "list tasks" })).status === 401, "revoked → 401");
     });
 
     const oldCookie = api.cookie;
@@ -1704,24 +1475,6 @@ async function remote(base) {
     });
   } else {
     console.log("  skip file round trip and task persistence (set DIRECTORY_API_TOKEN to a full device token)");
-  }
-  const jarvisToken = process.env.DIRECTORY_JARVIS_TOKEN;
-  if (jarvisToken) {
-    await check("jarvis ask with a JARVIS-only token: reads run, writes wait for yes, other routes refused", async () => {
-      const auth = { Authorization: `Bearer ${jarvisToken}` };
-      const today = new Date().toISOString().slice(0, 10);
-      const ask = (body) => api.req("POST", "/api/v1/jarvis/ask", { body: { today, ...body }, headers: auth });
-      const read = await ask({ text: "what should I do today" });
-      expect(read.status === 200 && read.json.status === "executed" && typeof read.json.speech === "string", `priorities → ${read.status} ${read.text}`);
-      const write = await ask({ text: "add task staging smoke voice check" });
-      expect(write.json.status === "pending" && write.json.needs_confirmation, `preview → ${write.text}`);
-      const no = await ask({ text: "no", confirm: write.json.plan_id });
-      expect(no.json.status === "cancelled", `cancel → ${no.text}`);
-      const tasks = await api.req("GET", "/api/v1/tasks", { headers: auth });
-      expect(tasks.status === 403 && tasks.json.error === "token_scope", `tasks with JARVIS token → ${tasks.status}`);
-    });
-  } else {
-    console.log("  skip jarvis ask (set DIRECTORY_JARVIS_TOKEN to a JARVIS-only device token)");
   }
   await staticChecks(base);
 }

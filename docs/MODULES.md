@@ -2,13 +2,13 @@
 
 A module is a self-contained capability with a stable id. Module ids live in
 `apps/web/src/lib/modules.ts` and must stay stable, because future clients and
-JARVIS commands will refer to them.
+automations and assistants refer to them.
 
 | Id | Name | Stage | Offline | Backend | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `home` | Home | ready | yes | `/api/v1/health`, `/api/v1/preferences` | Customizable dashboard: capture, today (events, tasks due/overdue with complete), habits to check off, recent notes, system status, modules. An at-a-glance line (next event, due today, overdue). Reorder/hide/add widgets and set them full or half width; the layout is saved to the account (works offline, syncs). |
 | `together` | Together | preview | no | `/api/v1/together/*` | Partner sharing (D-052): proposals waiting for you (accept, decline, suggest a change), shared tasks and events (check-off is immediate, stop sharing is a proposal), what waits for your partner (withdraw), share a task or event (notes left out unless included; `#/together?share=task:ID`), find a time you are both free in both zones and propose it, home time zone. Task and event details show a Private/Shared marker; an edit to a shared item shows "sent to your partner to approve". |
-| `ask` | Ask | preview | no | `POST /api/v1/jarvis/ask` | JARVIS conversation, iPhone-first and full screen on phones (D-044). Type, or speak where the browser offers speech recognition and the site allows the microphone (feature-detected; otherwise the mic button opens the keyboard for system dictation). Each answer shows its `speech` and status; changes show Confirm and Cancel, which send `yes`/`no` with the plan id, once. Optional spoken replies (on-device speech synthesis). Uses the signed-in session, no device token. |
+| `ask` | Ask | preview | no | — (links out) | Ask Directory (D-056): type a question and open it in Claude or ChatGPT, prefilled; nothing is sent until you send it there. Shows the MCP connector URL, setup steps, and grants (D-055). The iPhone Home Screen app's default start page. |
 | `search` | Search | preview | cached data | `/api/v1/search` | Debounced search over tasks, notes, projects, journal, calendar events (title, location, notes; opens that day), and habits, with highlighted titles and snippets, query in the URL (`#/search?q=`), and `/` to open from anywhere. Also the JARVIS `find …` command. Offline or with the server unreachable, it searches the copies cached on this device, ranked the same way (D-031). |
 | `inbox` | Inbox | preview | yes | `/api/v1/inbox` | Quick capture (also on Home); triage into task (first line becomes the title), note, or today's journal. Capture, discard, and triage all work offline (queued; triage files the item when it syncs, D-036). |
 | `tasks` | Tasks | preview | yes | `/api/v1/tasks` | Tasks and one-level subtasks, status, priority, due date, estimate, notes, repeat (completing a repeating task adds the next one, D-047), and scheduled time from the calendar. Quick add from the header on every screen (+ Task, Alt+N). Editable offline: changes queue and sync on reconnect. |
@@ -22,7 +22,6 @@ JARVIS commands will refer to them.
 | `budget` | Budget | preview | yes | `/api/v1/budget` | Accounts (opening and derived balances, archive), expenses, income, and transfers (transfers aren't income or spending), categories with monthly budgets, recurring items recorded when due, overview with charts and table equivalents, date ranges, CSV export, and Savings goals. A partner's share on an expense (Half or custom) and a plan link; sharing a category (summary or detail), expense, or goal goes through Together, which shows the balance and records payments (D-053). CSV import with preview and duplicate skipping. One currency (default CAD), stored in minor units. No bank connections. Everything works offline (D-050). Not yet in the JSON export. |
 | `music` | Music | preview | saved tracks | `/api/v1/music` | A turntable tied to real playback (D-050) with optional synthesized crackle, per-device volume, a Home mini-player, and session-only local files. Audio files from Files (any folder; upload here into `Music`), playlists (create, add, reorder, remove, delete), an app-wide player that keeps playing across modules (seek via Range requests, media keys), and per-track "save offline" into IndexedDB. |
 | `files` | Files | preview | read-only | `/api/v1/files` | Folders (`#/files?folder=`), streamed multi/drag-drop upload, download, rename/move, delete, usage bar against the quota. Offline: the last listing of each opened folder, read-only; files saved on the device (books, tracks) download from there (D-032). |
-| `jarvis` | JARVIS | preview | no | `/api/v1/jarvis/*` | Text command console: preview → approve → results (with links to items), clickable examples, history, and presets (save from any plan, run from chips). Automations panel: rules that run a command when a task is completed or a habit is checked in (D-024). Commands: tasks (add, optionally `in project …`; complete; list), projects (new, list with progress), agenda (`what's on [date]`: events, tasks due, overdue, habits left), habit check-ins (`check in <habit> [yesterday]`), links (`link note <name> to task <name>`), note, journal, capture, find. Deterministic parser; no AI provider yet. |
 | `settings` | Settings | ready | no | `/api/v1/auth/*`, `/api/v1/notifications/*` | Partner (invite link, members, remove, D-051), passkeys, device tokens, sign-out; notifications: turn on per device, devices, test, recent alerts (D-049). |
 
 **Links** aren't a module either. The `LinkedSection` component appears in the
@@ -51,7 +50,7 @@ Library was left out of that pass on purpose.
 | Sign-in / first-run setup | `components/AuthScreen.tsx` | design system |
 | Home dashboard and widgets | `modules/Home.tsx`, `modules/widgets.tsx`, `modules/Suggest.tsx` | integrated |
 | Music and player bar | `modules/Music.tsx`, `components/Player.tsx`, `components/Turntable.tsx` | D-050 |
-| JARVIS automations panel | `modules/AutomationsPanel.tsx` | design system |
+| Automations panel (Settings) | `modules/AutomationsPanel.tsx` | design system |
 | Search | `modules/Search.tsx` | design system |
 | Inbox + capture box | `modules/Inbox.tsx`, `components/CaptureBox.tsx` | design system |
 | Tasks | `modules/Tasks.tsx` | design system |
@@ -66,8 +65,7 @@ Library was left out of that pass on purpose.
 | Library | `modules/Library.tsx` | design system (not in the D-050 pass) |
 | Files | `modules/Files.tsx` | design system |
 | Settings | `modules/Settings.tsx` | design system |
-| JARVIS console | `modules/Jarvis.tsx` | design system |
-| JARVIS Ask (conversation) | `modules/Ask.tsx` | integrated (Mobile · JARVIS · Voice) |
+| Ask Directory (handoff) | `modules/Ask.tsx` | provisional (D-013) |
 | Modules launcher (phone tab) | `modules/Modules.tsx`, `components/ModuleGrid.tsx` | design system |
 
 ## Adding a module

@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { formatMinutes, localDate, type PlanPick } from "../lib/tasks";
 
 /**
- * Paper "JARVIS suggests" hero (Desktop/Mobile · Home): the deterministic
+ * Paper "suggests" hero (Desktop/Mobile · Home): the deterministic
  * planner's top picks for today (GET /tasks/plan, read-only, D-041). "Not now"
  * moves to the next pick; nothing is changed until the task itself is opened.
  */
@@ -33,9 +33,9 @@ export function SuggestCard({ online }: { online: boolean }) {
   const reasons = pick?.factors.map((f) => f.reason).slice(0, 2).join(" · ");
 
   return (
-    <section aria-label="JARVIS suggests" className="bg-tidal flex min-h-48 flex-col rounded-lg p-6 md:p-7">
+    <section aria-label="Suggested next" className="bg-tidal flex min-h-48 flex-col rounded-lg p-6 md:p-7">
       <header className="flex items-center justify-between font-mono text-[11px] tracking-[0.14em] uppercase opacity-90">
-        <span>JARVIS suggests</span>
+        <span>Suggested next</span>
         {picks && picks.length > 1 && pick && (
           <span>
             {index + 1} of {picks.length}
@@ -47,7 +47,7 @@ export function SuggestCard({ online }: { online: boolean }) {
         <p className="mt-4 text-xl leading-snug">Suggestions need a connection. Your tasks still work offline.</p>
       ) : failed ? (
         <div className="mt-4">
-          <p className="text-xl leading-snug">JARVIS couldn't plan your day just now.</p>
+          <p className="text-xl leading-snug">Couldn't plan your day just now.</p>
           <div className="mt-5">
             <HeroButton onClick={() => void load()}>Try again</HeroButton>
           </div>
@@ -61,7 +61,7 @@ export function SuggestCard({ online }: { online: boolean }) {
           <p className="text-xl leading-snug">{picks.length === 0 ? "Nothing open. Nice." : "That's everything for now."}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <HeroButton href="#/ask" solid>
-              Ask JARVIS
+              Ask Directory
             </HeroButton>
             {picks.length > 0 && <HeroButton onClick={() => setIndex(0)}>Start over</HeroButton>}
           </div>

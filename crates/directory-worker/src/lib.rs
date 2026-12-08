@@ -6,7 +6,6 @@
 
 use worker::*;
 
-mod ai;
 mod bindings;
 mod d1;
 mod entropy;
@@ -17,8 +16,8 @@ mod zone;
 
 use http::{
     auth, automations, backup, blocks, budget, categories, diagnostics, events, export, files,
-    habits, health, inbox, jarvis, journal, library, links, mcp, music, notes, notifications,
-    oauth, preferences, projects, reminders, search, tasks, together,
+    habits, health, inbox, journal, library, links, mcp, music, notes, notifications, oauth,
+    preferences, projects, reminders, search, tasks, together,
 };
 
 /// Cron (every minute, wrangler.toml `[triggers]`): reminder alerts (D-049).
@@ -97,15 +96,6 @@ pub async fn route(req: Request, env: Env) -> Result<Response> {
         .get_async("/api/v1/auth/members", auth::list_members)
         .delete_async("/api/v1/auth/members/:id", auth::remove_member)
         // JARVIS
-        .post_async("/api/v1/jarvis/ask", jarvis::ask)
-        .post_async("/api/v1/jarvis/chat", jarvis::chat)
-        .post_async("/api/v1/jarvis/plan", jarvis::plan)
-        .post_async("/api/v1/jarvis/plans/:id/execute", jarvis::execute)
-        .post_async("/api/v1/jarvis/plans/:id/cancel", jarvis::cancel)
-        .get_async("/api/v1/jarvis/history", jarvis::history)
-        .get_async("/api/v1/jarvis/presets", jarvis::list_presets)
-        .post_async("/api/v1/jarvis/presets", jarvis::create_preset)
-        .delete_async("/api/v1/jarvis/presets/:id", jarvis::delete_preset)
         // Library (reading progress for PDF/ePub files)
         .get_async("/api/v1/library", library::list)
         .put_async("/api/v1/library/:file_id/progress", library::update)

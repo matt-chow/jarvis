@@ -1482,3 +1482,28 @@ OAuth, scoped grants and revocation"). Changes auth policy as the owner asked.
   Disconnecting deletes the grant's tokens and codes at once.
 - Not verified here: a real Claude or ChatGPT connector against staging
   (owner, after deploy).
+
+## D-056 — Retire JARVIS and OpenRouter; Ask hands off to Claude or ChatGPT
+
+Status: accepted (owner goal, 2026-12-08). Supersedes the assistant parts of
+D-042, D-043, D-044, and D-048.
+
+- **No assistant inside Directory.** The JARVIS console, the Ask
+  conversation, the side panel, spoken replies, presets, and the
+  `/api/v1/jarvis/*` routes are removed. So is the OpenRouter model call
+  (`OPENROUTER_API_KEY`, `JARVIS_AI_*`) and `npm run eval:jarvis`. No paid or
+  free third-party model is called any more.
+- **Ask Directory** is a handoff: type a question and open it in Claude
+  (`claude.ai/new?q=`) or ChatGPT (`chatgpt.com/?q=`). Nothing is sent until
+  the person sends it there. The same screen shows the MCP connector URL,
+  setup steps, and grants (D-055), so the assistant answers from Directory
+  with the partner's own scoped grant.
+- **Automations stay.** The deterministic command engine (`JarvisService`)
+  still runs automation rules when a task is completed or a habit is checked
+  in; the rules moved to Settings.
+- **Old JARVIS-only device tokens** stay refused everywhere (`403
+  token_scope`). Creating one is refused (`400 token_scope_retired`); new
+  tokens are always full. The Apple Shortcut is retired with the endpoint.
+- **Data is kept.** Tables (`jarvis_plans`, `jarvis_presets`, conversations)
+  and `preferences.jarvis` stay; migrations are append-only. Nothing reads
+  the conversation or preset tables any more.

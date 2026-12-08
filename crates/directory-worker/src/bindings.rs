@@ -9,14 +9,6 @@ pub const SETUP_TOKEN: &str = "DIRECTORY_SETUP_TOKEN";
 pub const RP_ID: &str = "DIRECTORY_RP_ID";
 /// Var: comma-separated exact origins allowed to sign in and send cookie-authenticated writes.
 pub const ORIGINS: &str = "DIRECTORY_ORIGINS";
-/// Secret (optional): OpenRouter API key for AI intent parsing (D-043). Unset = AI off.
-pub const OPENROUTER_API_KEY: &str = "OPENROUTER_API_KEY";
-/// Var (optional): the OpenRouter model id; must end in `:free` or AI stays off.
-pub const AI_MODEL: &str = "JARVIS_AI_MODEL";
-/// Var (optional): most AI calls per owner per UTC day (default 40).
-pub const AI_DAILY: &str = "JARVIS_AI_DAILY";
-/// Var (optional): how long one AI call may take, in ms (default 12000, 2000–25000).
-pub const AI_TIMEOUT_MS: &str = "JARVIS_AI_TIMEOUT_MS";
 /// Secret (optional): VAPID private key for Web Push, base64url P-256 scalar
 /// (`node scripts/vapid-keys.mjs`). Unset = notifications "not configured".
 pub const VAPID_PRIVATE_KEY: &str = "VAPID_PRIVATE_KEY";

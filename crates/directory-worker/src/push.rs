@@ -5,7 +5,6 @@
 //! (`POST /api/v1/notifications/claim`). A 2xx from the push service only
 //! means "accepted"; "shown" is recorded by that claim.
 
-use crate::ai::within;
 use crate::d1::{D1NotificationRepository, D1ReminderRepository};
 use crate::{bindings, entropy::WebCryptoEntropy, zone::IntlZones};
 use directory_core::notifications::vapid::Vapid;
@@ -13,6 +12,7 @@ use directory_core::notifications::{
     dispatch_pending, send_due, NotificationRepository, PushTransport, KEEP_MS,
 };
 use directory_core::reminders::run_scheduler;
+use std::future::Future;
 use worker::{AbortController, Date, Env, Fetch, Headers, Method, Request, RequestInit};
 
 /// Most reminders visited, notices fanned out, and pushes sent per run;
@@ -144,4 +144,20 @@ pub async fn scheduled(env: &Env) -> Result<(), String> {
             .await?;
     }
     Ok(())
+}
+
+/// `f`'s output, or `None` if it takes longer than `ms`.
+async fn within<F: Future>(f: F, ms: u64) -> Option<F::Output> {
+    let mut f = std::pin::pin!(f);
+    let mut timer = std::pin::pin!(worker::Delay::from(std::time::Duration::from_millis(ms)));
+    std::future::poll_fn(|cx| {
+        if let std::task::Poll::Ready(v) = f.as_mut().poll(cx) {
+            return std::task::Poll::Ready(Some(v));
+        }
+        if timer.as_mut().poll(cx).is_ready() {
+            return std::task::Poll::Ready(None);
+        }
+        std::task::Poll::Pending
+    })
+    .await
 }

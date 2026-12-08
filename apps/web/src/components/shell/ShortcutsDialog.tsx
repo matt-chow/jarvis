@@ -3,7 +3,7 @@ import { SHORTCUTS, keyLabel, searchShortcuts, type Shortcut } from "../../lib/s
 import { Icon } from "../icons";
 import { inputClass } from "../ui";
 
-const GROUPS: Shortcut["group"][] = ["Navigate", "Capture", "Panels", "Help"];
+const GROUPS: Shortcut["group"][] = ["Navigate", "Capture", "Help"];
 
 export function Keys({ s }: { s: Shortcut }) {
   return (

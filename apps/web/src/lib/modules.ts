@@ -6,7 +6,7 @@
 
 import type { IconName } from "../components/icons";
 
-export type ModuleId = "home" | "together" | "ask" | "search" | "inbox" | "tasks" | "reminders" | "projects" | "calendar" | "habits" | "notes" | "journal" | "library" | "budget" | "music" | "files" | "jarvis" | "settings" | "modules";
+export type ModuleId = "home" | "together" | "ask" | "search" | "inbox" | "tasks" | "reminders" | "projects" | "calendar" | "habits" | "notes" | "journal" | "library" | "budget" | "music" | "files" | "settings" | "modules";
 
 export interface ModuleMeta {
   id: ModuleId;
@@ -26,7 +26,7 @@ export type ModuleGroup = "main" | "plan" | "knowledge" | "life" | "system";
 export const MODULES: readonly ModuleMeta[] = [
   { id: "home", label: "Home", icon: "home", summary: "Today at a glance: schedule, tasks, reminders, habits.", stage: "ready", offline: true, group: "main" },
   { id: "together", label: "Together", icon: "together", summary: "What you share with your partner, changes waiting for either of you, and time you're both free.", stage: "preview", offline: false, group: "main" },
-  { id: "ask", label: "Ask", icon: "ask", summary: "Talk or type to JARVIS. Changes wait for your confirm.", stage: "preview", offline: false, group: "main" },
+  { id: "ask", label: "Ask", icon: "ask", summary: "Ask Claude or ChatGPT about your planner, through the connector you approve.", stage: "preview", offline: false, group: "main" },
   { id: "search", label: "Search", icon: "search", summary: "Find anything across tasks, notes, projects, and journal.", stage: "preview", offline: false, group: "main" },
   { id: "inbox", label: "Inbox", icon: "inbox", summary: "Capture first, sort later: triage into tasks, notes, or the journal.", stage: "preview", offline: true, group: "main" },
   { id: "tasks", label: "Tasks", icon: "tasks", summary: "Tasks and subtasks with due dates and priorities.", stage: "preview", offline: true, group: "plan" },
@@ -40,14 +40,13 @@ export const MODULES: readonly ModuleMeta[] = [
   { id: "files", label: "Files", icon: "files", summary: "Private cloud storage.", stage: "preview", offline: false, group: "knowledge" },
   { id: "budget", label: "Budget", icon: "budget", summary: "Accounts, spending, income, and monthly budgets.", stage: "preview", offline: true, group: "life" },
   { id: "music", label: "Music", icon: "music", summary: "A turntable for your own audio files and playlists.", stage: "preview", offline: true, group: "life" },
-  { id: "jarvis", label: "JARVIS", icon: "jarvis", summary: "Command console: preview and approval, presets, automations, history.", stage: "preview", offline: false, group: "system" },
   { id: "modules", label: "Modules", icon: "modules", summary: "Every module in one place.", stage: "ready", offline: true, group: "system" },
-  { id: "settings", label: "Settings", icon: "settings", summary: "Appearance, sounds, passkeys, device tokens, and sign-out.", stage: "ready", offline: false, group: "system" },
+  { id: "settings", label: "Settings", icon: "settings", summary: "Appearance, sounds, passkeys, assistants, automations, device tokens, and sign-out.", stage: "ready", offline: false, group: "system" },
 ];
 
 export const DEFAULT_MODULE: ModuleId = "home";
 
-/** Phone tab bar: JARVIS capture sits in the middle as the raised button. */
+/** Phone tab bar: Ask sits in the middle as the raised button. */
 export const TABS: readonly ModuleId[] = ["home", "tasks", "ask", "calendar", "modules"];
 
 /** Sidebar groups, in order. Settings lives in the account footer; Modules is the phone launcher. */

@@ -5,7 +5,7 @@
  *
  * iOS opens a Home Screen app at the URL saved when it was installed and
  * ignores manifest shortcuts, so the route is chosen here, at startup, before
- * the shell reads `location.hash` (see docs/JARVIS_ASK.md › Home Screen launch).
+ * the shell reads `location.hash` (D-045).
  */
 
 export const LAUNCH_KEY = "launch:module";

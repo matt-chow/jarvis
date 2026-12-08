@@ -15,7 +15,7 @@ export interface Shortcut {
   /** A sequence (press one key, then the next) rather than a chord. */
   sequence?: boolean;
   label: string;
-  group: "Navigate" | "Capture" | "Panels" | "Help";
+  group: "Navigate" | "Capture" | "Help";
   /** Where it goes, for navigation shortcuts. */
   to?: ModuleId;
 }
@@ -37,8 +37,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   go("s", "settings", "Go to Settings"),
   { id: "task", keys: ["Alt", "n"], label: "Quick add a task", group: "Capture" },
   { id: "expense", keys: ["Alt", "m"], label: "Quick add an expense", group: "Capture" },
-  { id: "ask", keys: ["Mod", "j"], label: "Open Ask JARVIS", group: "Capture", to: "ask" },
-  { id: "panel", keys: ["Mod", "."], label: "Show or hide the JARVIS side panel", group: "Panels" },
+  { id: "ask", keys: ["Mod", "j"], label: "Open Ask Directory", group: "Capture", to: "ask" },
   { id: "help", keys: ["?"], label: "Show keyboard shortcuts", group: "Help" },
 ];
 

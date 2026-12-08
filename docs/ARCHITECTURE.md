@@ -89,7 +89,7 @@ new backend, such as SQLite on a desktop client, implements the core traits.
 | POST | `/api/v1/auth/logout` | session | Revokes the session and clears the cookie |
 | GET / POST | `/api/v1/auth/passkeys`, `/passkeys/options`, `/passkeys/verify` | session only | List / add passkeys |
 | DELETE | `/api/v1/auth/passkeys/{id}` | session only | `409 last_passkey` for the final one |
-| GET / POST | `/api/v1/auth/tokens` | session only | List / create device token (secret returned once). Create takes `{ name, scope? }`; `scope` is `full` (default) or `jarvis` (only `/jarvis/ask`, D-042). |
+| GET / POST | `/api/v1/auth/tokens` | session only | List / create device token (secret returned once). Create takes `{ name }`; tokens are always full. `scope: "jarvis"` is refused (`400 token_scope_retired`, D-056); old JARVIS-only tokens get `403 token_scope` everywhere. |
 | DELETE | `/api/v1/auth/tokens/{id}` | session only | Revoke |
 | GET / POST | `/api/v1/auth/invites` | session only, owner | List the household's invites (`{ id, created_at, expires_at, status }`, never the secret) / create one → `201 { invite, secret }` (secret shown once; replaces an unused invite; `409 partner_exists`; partner → `403 owner_only`). D-051. |
 | DELETE | `/api/v1/auth/invites/{id}` | session only, owner | Revoke an unused invite |
@@ -109,14 +109,6 @@ new backend, such as SQLite on a desktop client, implements the core traits.
 | PUT / DELETE | `/api/v1/budget/{categories,transactions,goals}/{id}` on a shared item | any | `202` with the owner's unchanged record and `Directory-Proposal`. D-053. |
 | GET | `/api/v1/together/ledger` | any member | `{ balance, splits, settlements }`: shared expenses with a split, and payments. Positive balance: the partner owes the caller. D-053. |
 | POST | `/api/v1/together/settlements` | any member | `{ id?, amount, date, note }`: the caller records that the partner paid them back. Immediate; retry-safe by `id`. |
-| POST | `/api/v1/jarvis/ask` | session, token, or JARVIS-only token | Apple Shortcuts (D-042, docs/JARVIS_SHORTCUTS.md). `{ text, today?, confirm? }` → `{ speech, status, needs_confirmation, plan_id? }`. Same approval as `plan`; a `confirm` answer runs or cancels the plan once. Understanding errors are 200 with `speech`. |
-| POST | `/api/v1/jarvis/plan` | session or token | `{ input, today }` → plan with typed actions. Read-only plans come back `executed`; writes are `pending` (10-minute expiry). Errors: `400 not_understood { message, examples }`, `422 unresolved`. |
-| POST | `/api/v1/jarvis/chat` | session only | JARVIS 2.0 conversation (D-048). `{ text, today, time?, conversation_id?, screen?, skip?, undo? }` → `{ conversation_id, status, say, plan?, choices?, via, ai, examples? }`. Parser first, then the optional free model with bounded read-only lookups; changes come back as `pending` plans. |
-| POST | `/api/v1/jarvis/plans/{id}/execute` | session or token | Approve: atomic `pending → running` claim, so a plan runs at most once (`409 not_pending`). Optional body `{ skip: [step indexes], conversation_id? }` leaves steps out; a kept step that needs a left-out one is refused. Each step is revalidated as it runs. |
-| POST | `/api/v1/jarvis/plans/{id}/cancel` | session or token | |
-| GET | `/api/v1/jarvis/history` | session or token | Last 50 plans with results |
-| GET / POST | `/api/v1/jarvis/presets` | session or token | Saved commands `{ name, input }` (≤ 50, validated by parsing). Running one is a normal `plan` call. |
-| DELETE | `/api/v1/jarvis/presets/{id}` | session or token | |
 | GET | `/api/v1/search?q=` | session or token | 2–100 chars. Case-insensitive substring match across tasks, notes, projects, and journal; LIKE wildcards escaped. Title matches first, then newest; snippets cut in core. |
 | GET | `/api/v1/export` | session or token | One JSON download (`format: "directory-export"`, `format_version: 1`): user, tasks, projects, notes with bodies, journal, inbox, links, habits with check-ins, events, time blocks, playlists, preferences, reading progress, and file metadata. No credential material. |
 | GET / POST / DELETE | `/api/v1/diagnostics/errors` | session or token | Client error reports: list the newest 50, report `{ message, module?, stack?, app_version? }` (≤ 32 KiB; cleaned and capped; newest 200 kept), or clear (D-027) |

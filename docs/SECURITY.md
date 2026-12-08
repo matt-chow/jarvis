@@ -58,9 +58,9 @@ approval (AGENTS.md).
 - **Device tokens** (`dir_…` bearer) are for native clients and scripts.
   They're hashed at rest and shown once. They can read and write data but
   can't manage credentials (`403 session_required`), so a leaked token can't
-  mint more access. A **JARVIS-only** token (for the iPhone Shortcut, D-042)
-  is refused by every route except `/api/v1/jarvis/ask` (`403 token_scope`).
-  Even there, changes need a spoken "yes".
+  mint more access. Old **JARVIS-only** tokens (D-042, retired by D-056)
+  are refused by every route (`403 token_scope`), and new ones can't be
+  created.
 - **Assistants over MCP** (D-055): Claude or ChatGPT get a `dmcp_` bearer
   through OAuth 2.1 with PKCE S256, after the partner approves on a passkey
   session. Tokens are hashed; access lasts 1 h, refresh 90 days and rotates.
@@ -87,9 +87,6 @@ approval (AGENTS.md).
     `nosniff`.
   - `Referrer-Policy: strict-origin-when-cross-origin`, and a
     Permissions-Policy that denies camera, microphone, and geolocation.
-    JARVIS Ask therefore uses keyboard dictation; allowing
-    `microphone=(self)` for in-page speech recognition is proposed and
-    awaits owner approval (D-044, docs/JARVIS_ASK.md).
   - API responses: `no-store`.
 - **Offline data** (IndexedDB) stays in the owner's browser profile. The
   service worker never caches `/api/*`. Plain sign-out keeps the copy for

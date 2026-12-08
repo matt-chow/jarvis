@@ -50,15 +50,10 @@ DIRECTORY_ORIGINS = ""
 
 # Secrets (not stored here):
 #   DIRECTORY_SETUP_TOKEN — `npx wrangler secret put DIRECTORY_SETUP_TOKEN`; locally via .dev.vars
-#   OPENROUTER_API_KEY    — optional, AI intent parsing (D-043, docs/JARVIS_SHORTCUTS.md).
 #   VAPID_PRIVATE_KEY     — optional, Web Push for reminders (D-049); `node scripts/vapid-keys.mjs`.
 #                           Unset = notifications report "not configured".
 # Optional push var: VAPID_SUBJECT = "mailto:you@example.com" (default: the first https origin).
 # Never set DIRECTORY_PUSH_TEST_ORIGIN on a deployed Worker (local smoke only).
-# Optional AI vars (AI stays off unless both the key and a ":free" model are set):
-#   JARVIS_AI_MODEL = "<openrouter model id ending in :free>"
-#   JARVIS_AI_DAILY = "40"   # most AI calls per owner per UTC day (a chat turn may use up to 3)
-#   JARVIS_AI_TIMEOUT_MS = "12000"   # per call; slower replies count as unavailable
 
 # ---------------------------------------------------------------------------
 # Staging (docs/STAGING.md): a separate Worker, D1 database, and private R2
@@ -90,8 +85,3 @@ DIRECTORY_RP_ID = "directory-staging.mchowcl.workers.dev"
 DIRECTORY_ORIGINS = "https://directory-staging.mchowcl.workers.dev"
 # Cap file storage per owner at 100 MB (default 1 GiB), far under R2's free 10 GB.
 DIRECTORY_QUOTA_BYTES = "104857600"
-# Free-form JARVIS (D-043, D-048): a free OpenRouter model, used only with the
-# OPENROUTER_API_KEY secret. Owner's choice 2026-10-29: one free NVIDIA endpoint,
-# structured outputs, tools, optional reasoning. Requests also cap price at 0
-# with no fallbacks. Alternative: "google/gemma-4-31b-it:free".
-JARVIS_AI_MODEL = "nvidia/nemotron-3.5-super-vl:free"

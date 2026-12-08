@@ -1,8 +1,8 @@
 # Staging deployment guide
 
 Staging is a private, test-only copy of Directory on Cloudflare's free tier.
-You use it to try the app on real devices (iPhone Safari and the JARVIS
-Shortcut) before any production deploy. It has its own Worker
+You use it to try the app on real devices (iPhone Safari, and Claude or
+ChatGPT over MCP) before any production deploy. It has its own Worker
 (`directory-staging`), its own D1 database (`directory-db-staging`), and its
 own private R2 bucket (`directory-files-staging`), so it never touches
 production data. They are defined in `wrangler.toml` under `[env.staging]`.
@@ -21,7 +21,9 @@ D1 `directory-db-staging` at schema v22, private R2
   were re-run separately and passed. Whether the token checks ran or were
   skipped wasn't recorded; see the note in §8.
 - Not yet done: the by-hand checks in §8, §9 (including a confirmed "yes"
-  through `/ask`), and the on-iPhone Shortcut (docs/IPHONE_SHORTCUT.md).
+  through `/ask`, retired by D-056), and the on-iPhone Shortcut (retired).
+  The `iPhone Shortcut` token is now refused everywhere; revoke it in
+  Settings › Device tokens.
 
 How to read this guide:
 
@@ -183,42 +185,12 @@ yet and offers to create it, answer **yes**; the next deploy fills in the
 code. The secret is stored encrypted at Cloudflare and never appears in
 the repository.
 
-### 4.3 Optional: AI intent parsing (skip for the first deploy)
+### 4.3 Retired: AI intent parsing
 
-JARVIS works fully without AI. To enable the free OpenRouter fallback
-later, see docs/JARVIS_SHORTCUTS.md › AI:
-
-```powershell
-npx wrangler secret put OPENROUTER_API_KEY --env staging
-```
-
-`[env.staging.vars]` sets `JARVIS_AI_MODEL = "nvidia/nemotron-3.5-super-vl:free"`
-(the owner's choice, 2026-10-29; OpenRouter's public model list shows one
-free NVIDIA endpoint, structured outputs, tools, and optional reasoning;
-alternative `google/gemma-4-31b-it:free`). Any id not ending in `:free` leaves
-AI off. Every request also sends `provider.max_price` 0 with
-`allow_fallbacks: false` and no fallback model list, so OpenRouter refuses
-rather than bills (core `openrouter_body`, unit-tested). Reasoning is
-turned off so it can't use up the reply's token limit. Privacy: free
-endpoints may log or train on prompts under the provider's policy; JARVIS
-sends only the request text and minimal handles (D-043, D-048). The model
-is active once the Worker is redeployed with this config:
-
-```powershell
-npx wrangler d1 time-travel info directory-db-staging   # note the bookmark
-npm run deploy:staging
-```
-
-To check the model live before (or after) deploying, run the eval on a
-local isolated Worker with your key in this shell only:
-
-```powershell
-$env:JARVIS_EVAL_LIVE="1"; $env:OPENROUTER_API_KEY="<your key>"; $env:JARVIS_AI_MODEL="nvidia/nemotron-3.5-super-vl:free"; npm run eval:jarvis
-``` Optional limits:
-`JARVIS_AI_DAILY` (calls per owner per UTC day, default 40; a JARVIS 2.0
-chat turn uses up to 3) and `JARVIS_AI_TIMEOUT_MS` (per call, default
-12000). Without a model, Ask understands direct commands and says so
-(DECISIONS D-048).
+The OpenRouter model call was removed with JARVIS (DECISIONS D-056); Claude
+or ChatGPT connect over MCP instead (D-055). If the `OPENROUTER_API_KEY`
+staging secret exists, it is unused; the owner may delete it with
+`npx wrangler secret delete OPENROUTER_API_KEY --env staging`.
 
 ### 4.3a Optional: reminder notifications (Web Push)
 
@@ -337,8 +309,7 @@ $base = "https://directory-staging.<subdomain>.workers.dev"
    4. Optional: in Settings, add a passkey for this PC (Windows Hello).
 5. 🧑 **Device tokens**, in Settings › Device tokens. Copy each secret when
    it's shown; it isn't shown again:
-   - `Staging smoke`, **Full access** (for the automated checks).
-   - `iPhone Shortcut`, **JARVIS only (Shortcuts)**.
+   - `Staging smoke` (for the automated checks).
 
 ---
 
@@ -353,9 +324,8 @@ after itself. Your tokens go in environment variables for this window only:
 ```powershell
 $env:BASE_URL = $base
 $env:DIRECTORY_API_TOKEN = "dir_…"      # the Full-access token
-$env:DIRECTORY_JARVIS_TOKEN = "dir_…"   # the JARVIS-only token
 npm run smoke
-Remove-Item Env:DIRECTORY_API_TOKEN, Env:DIRECTORY_JARVIS_TOKEN, Env:BASE_URL
+Remove-Item Env:DIRECTORY_API_TOKEN, Env:BASE_URL
 ```
 
 It should end with `all checks passed`. The remote checks are:
@@ -364,12 +334,11 @@ It should end with `all checks passed`. The remote checks are:
 - file round trip;
 - task persists in D1;
 - private storage needs auth;
-- JARVIS ask with a JARVIS-only token;
 - static app shell and security headers.
 
 **Read every line, not just the exit code.** If a token variable is
 missing, its checks print `skip …` and the run still ends with `all checks
-passed` and exit code 0. A full run shows `ok` for all seven checks above
+passed` and exit code 0. A full run shows `ok` for all six checks above
 and no `skip` lines.
 
 (The same remote checks also run locally against an isolated Worker:
@@ -387,40 +356,11 @@ and no `skip` lines.
 
 ---
 
-## 9. JARVIS endpoint smoke tests (💻)
+## 9. Retired: JARVIS endpoint smoke tests
 
-Use the **JARVIS-only** token.
-
-```powershell
-$h = @{ Authorization = "Bearer dir_…" }
-$today = Get-Date -Format yyyy-MM-dd
-function Ask($body) {
-  Invoke-RestMethod -Method Post -Uri "$base/api/v1/jarvis/ask" -Headers $h `
-    -ContentType "application/json" -Body ($body | ConvertTo-Json)
-}
-
-Ask @{ text = "what should I do today"; today = $today }
-```
-
-Expect `status: executed` and a `speech` line ("Top … for …", or "Nothing
-open. Nice.").
-
-```powershell
-$p = Ask @{ text = "add task test the shortcut due friday"; today = $today }
-$p.speech            # "Create task “test the shortcut” due …. Say yes to confirm."
-Ask @{ text = "yes"; confirm = $p.plan_id; today = $today }   # executed: "Created task …"
-Ask @{ text = "yes"; confirm = $p.plan_id; today = $today }   # "That was already done."
-```
-
-The JARVIS-only token must be refused everywhere else. This should print
-`403`:
-
-```powershell
-curl.exe -s -o NUL -w "%{http_code}`n" -H "Authorization: Bearer dir_…" "$base/api/v1/tasks"
-```
-
-Delete "test the shortcut" in the app afterwards. Then build the Shortcut
-on the iPhone (docs/IPHONE_SHORTCUT.md).
+The `/api/v1/jarvis/*` endpoints and the Apple Shortcut were removed
+(DECISIONS D-056). To use an assistant, connect Claude or ChatGPT in Ask ›
+Connect an assistant (D-055).
 
 ---
 
@@ -435,10 +375,8 @@ on the iPhone (docs/IPHONE_SHORTCUT.md).
   passkey made with Windows Hello can't be used on the iPhone.
 - Optional: in Safari, Share › **Add to Home Screen** installs the app.
   Check that it opens in Airplane Mode after one online visit.
-- **Shortcuts app** for JARVIS. Lock Screen controls need iOS 18, and the
-  Action button needs an iPhone 15 Pro or later.
-- The Shortcut keeps the JARVIS-only token. If the phone is lost, revoke
-  it in Settings › Device tokens.
+- If a phone is lost, sign out its sessions and disconnect its assistants
+  in Settings.
 
 ---
 
@@ -461,8 +399,8 @@ on the iPhone (docs/IPHONE_SHORTCUT.md).
   first. None are used.
 - Cloudflare Access (optional, owner decision): its free plan may also ask
   for a payment method. The app's own passkey auth already protects all
-  data. Apple Shortcuts can't complete an Access login, so `/api/v1/jarvis/ask`
-  would need a bypass rule.
+  data. Claude and ChatGPT can't complete an Access login, so `/mcp`, `/oauth/*`,
+  and `/.well-known/oauth-*` would need a bypass rule.
 - CPU: in Metrics, check CPU time for `/api/v1/auth/login/verify` against
   the 10 ms limit, and note it in PROGRESS.md.
 
@@ -481,7 +419,7 @@ on the iPhone (docs/IPHONE_SHORTCUT.md).
 | Passkey prompt errors or "authentication failed" | RP id or origin doesn't match the URL exactly (http vs https, trailing slash, other hostname) | Fix §4.1 and redeploy. Passkeys made for another hostname won't work |
 | `403 origin_not_allowed` on saves | `DIRECTORY_ORIGINS` doesn't exactly match the browser's origin | §4.1 |
 | `429 rate_limited` while signing in | 30 sign-in requests per 10 minutes per IP | Wait for the `Retry-After` time |
-| `403 token_scope` | A JARVIS-only token used outside `/jarvis/ask` | Expected; use a Full token for other routes |
+| `403 token_scope` | An old JARVIS-only token (retired, D-056) | Revoke it in Settings; create a new device token |
 | Old screens after a deploy | The service worker is still serving the previous version | Reload twice, or close and reopen the tab |
 
 Logs: `npx wrangler tail --env staging`.
@@ -519,9 +457,8 @@ npx wrangler r2 bucket delete directory-files-staging   # the bucket must be emp
 
 Record in PROGRESS.md:
 - the remote smoke result;
-- the iPhone Shortcut result;
+- the Claude or ChatGPT connector result;
 - CPU time for sign-in;
-- any phrase JARVIS misunderstood.
 
 Production uses the top-level config and is a **separate decision**
 (docs/ARCHITECTURE.md › Deployment).
