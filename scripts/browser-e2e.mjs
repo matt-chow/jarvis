@@ -274,7 +274,8 @@ try {
     await page.hash("/tasks");
     await page.waitForText("Add a task");
     await page.fill("New task", "Write the quarterly report");
-    await page.click("add");
+    await page.click("create");
+    await page.click("Add task");
     await page.waitForText("Write the quarterly report");
     await page.click("Write the quarterly report");
     await page.fill("New subtask", "Gather numbers");

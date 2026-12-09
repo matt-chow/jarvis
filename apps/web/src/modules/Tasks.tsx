@@ -54,6 +54,8 @@ export function Tasks({ online }: ModuleProps) {
   const [grouped, setGrouped] = useState(false);
   const [managing, setManaging] = useState(false);
   const [selected, setSelected] = useState<string>();
+  // The open new-task editor; `key` resets it when Create is pressed again.
+  const [draft, setDraft] = useState<{ title: string; key: number }>();
   const today = localDate();
   const categoryIds = useMemo(() => {
     const m = new Map<string, Category[]>();
@@ -106,7 +108,13 @@ export function Tasks({ online }: ModuleProps) {
             Offline: changes are saved on this device and sync when you reconnect.
           </p>
         )}
-        <QuickAdd disabled={readOnly} onAdd={(title) => state.create({ title })} />
+        <QuickCreate
+          disabled={readOnly}
+          onCreate={(title) => {
+            setSelected(undefined);
+            setDraft({ title, key: Date.now() });
+          }}
+        />
         {state.error && !offline && (
           <p role="alert" className="mt-3 text-sm text-bad">
             {state.error}
@@ -203,7 +211,10 @@ export function Tasks({ online }: ModuleProps) {
       </Panel>
       </div>
 
-      {!selectedNode && managing && (
+      {!selectedNode && draft && (
+        <NewTaskPanel key={draft.key} title={draft.title} state={state} cats={cats} onDone={() => setDraft(undefined)} />
+      )}
+      {!selectedNode && !draft && managing && (
         <Panel
           title="categories"
           actions={
@@ -215,7 +226,7 @@ export function Tasks({ online }: ModuleProps) {
           <CategoryManager state={cats} disabled={!cats.categories} />
         </Panel>
       )}
-      {!selectedNode && !managing && (
+      {!selectedNode && !draft && !managing && (
         <PlanPanel
           online={online}
           today={today}
@@ -357,32 +368,133 @@ function PlanPanel(props: {
   );
 }
 
-function QuickAdd({ disabled, onAdd }: { disabled: boolean; onAdd: (title: string) => Promise<unknown> }) {
+/** Opens the new-task editor, prefilled with the typed title. */
+function QuickCreate({ disabled, onCreate }: { disabled: boolean; onCreate: (title: string) => void }) {
   const [title, setTitle] = useState("");
-  const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
-    setBusy(true);
-    const created = await onAdd(title);
-    setBusy(false);
-    if (created) setTitle("");
+    onCreate(title);
+    setTitle("");
   };
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex gap-2">
+    <form onSubmit={submit} className="flex gap-2">
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Add a task…"
         aria-label="New task"
         maxLength={200}
-        disabled={disabled || busy}
+        disabled={disabled}
         className={`${inputClass} min-w-0 flex-1`}
       />
-      <Button type="submit" variant="primary" disabled={disabled || busy || !title.trim()}>
-        Add
+      <Button type="submit" variant="primary" disabled={disabled}>
+        Create
       </Button>
     </form>
+  );
+}
+
+/** The task editor for a task that doesn't exist yet: nothing is saved until Add. */
+function NewTaskPanel(props: { title: string; state: TasksState; cats: CategoriesState; onDone: () => void }) {
+  const { state, cats, onDone } = props;
+  const [title, setTitle] = useState(props.title);
+  const [priority, setPriority] = useState<TaskPriority>("none");
+  const [due, setDue] = useState("");
+  const [estimate, setEstimate] = useState("");
+  const estimateValue = parseEstimate(estimate);
+  const [repeat, setRepeat] = useState<Repeat>("none");
+  const [notes, setNotes] = useState("");
+  const [categoryIds, setCategoryIds] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const add = async () => {
+    if (!title.trim() || estimateValue === undefined) return;
+    setBusy(true);
+    const created = await state.create({
+      title,
+      priority,
+      notes,
+      due_date: due || null,
+      estimate_minutes: estimateValue,
+      repeat: due ? repeat : "none",
+    });
+    if (created && categoryIds.length) await cats.setTask(created.id, categoryIds);
+    setBusy(false);
+    if (created) onDone();
+  };
+
+  return (
+    <Panel
+      title="new task"
+      actions={
+        <Button onClick={onDone} className={small} aria-label="Cancel new task">
+          Cancel
+        </Button>
+      }
+    >
+      {/* A div, not a form: CategoryPicker has its own form inside. */}
+      <div className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="label">title</span>
+          <input value={title} maxLength={200} autoFocus onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="label">priority</span>
+            <select value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)} className={inputClass}>
+              {Object.entries(PRIORITY_LABELS).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="label">due date</span>
+            <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={`${inputClass} min-w-0`} />
+          </label>
+        </div>
+        <label className="flex flex-col gap-1">
+          <span className="label">estimate (minutes)</span>
+          <input
+            value={estimate}
+            inputMode="numeric"
+            placeholder="e.g. 30"
+            onChange={(e) => setEstimate(e.target.value)}
+            aria-invalid={estimateValue === undefined}
+            className={inputClass}
+          />
+          {estimateValue === undefined && <span className="text-xs text-bad">Whole minutes from 1 to 1440, or empty.</span>}
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">repeat</span>
+          <select value={due ? repeat : "none"} disabled={!due} onChange={(e) => setRepeat(e.target.value as Repeat)} className={inputClass}>
+            {(Object.keys(REPEAT_LABELS) as Repeat[]).map((r) => (
+              <option key={r} value={r}>
+                {REPEAT_LABELS[r]}
+              </option>
+            ))}
+          </select>
+          {!due && <span className="text-xs text-muted">Set a due date to make it repeat.</span>}
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">notes</span>
+          <textarea
+            value={notes}
+            maxLength={10000}
+            rows={4}
+            onChange={(e) => setNotes(e.target.value)}
+            className={`${inputClass} resize-y py-2 leading-relaxed`}
+          />
+        </label>
+        <CategoryPicker state={cats} selected={categoryIds} disabled={!cats.categories} onChange={setCategoryIds} />
+        <div className="flex justify-end border-t border-line pt-3">
+          <Button variant="primary" aria-label="Add task" onClick={() => void add()} disabled={busy || !title.trim() || estimateValue === undefined}>
+            Add
+          </Button>
+        </div>
+      </div>
+    </Panel>
   );
 }
 
