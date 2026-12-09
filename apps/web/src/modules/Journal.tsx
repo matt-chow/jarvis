@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ModuleProps } from "../App";
 import { ConflictBanner } from "../components/ConflictBanner";
 import { LinkedSection } from "../components/LinkedSection";
+import { Icon } from "../components/icons";
 import { Button, Panel, inputClass } from "../components/ui";
 import { SAVE_STATUS_TEXT, useAutosaveDoc } from "../hooks/useAutosaveDoc";
 import { useCachedList, type CachedList } from "../hooks/useCachedList";
@@ -76,12 +77,12 @@ export function Journal({ online }: ModuleProps) {
         }
       >
         <div className="mb-2 flex items-center justify-between">
-          <button type="button" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className="px-2 font-mono text-muted hover:text-ink">
-            ‹
+          <button type="button" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className="press edge grid size-8 place-items-center rounded-full bg-panel hover:bg-sunken">
+            <Icon name="chevronLeft" size={16} />
           </button>
           <span className="label">{monthLabel(month)}</span>
-          <button type="button" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))} className="px-2 font-mono text-muted hover:text-ink">
-            ›
+          <button type="button" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))} className="press edge grid size-8 place-items-center rounded-full bg-panel hover:bg-sunken">
+            <Icon name="chevronRight" size={16} />
           </button>
         </div>
         {list.loading && !list.items ? (
@@ -208,10 +209,10 @@ function DayEditor(props: {
             {editor.doc === undefined ? "" : exists || editor.status !== "saved" ? SAVE_STATUS_TEXT[editor.status] : "new"}
           </span>
           <Button className={small} aria-label="Previous day" onClick={() => props.onGo(shiftDate(date, -1))}>
-            ‹
+            <Icon name="chevronLeft" size={16} />
           </Button>
           <Button className={small} aria-label="Next day" onClick={() => props.onGo(shiftDate(date, 1))} disabled={date >= props.today}>
-            ›
+            <Icon name="chevronRight" size={16} />
           </Button>
         </span>
       }
@@ -240,8 +241,8 @@ function DayEditor(props: {
                 aria-label={m.label}
                 title={m.label}
                 onClick={() => editor.edit({ mood: editor.fields.mood === m.value ? null : m.value })}
-                className={`grid size-8 place-items-center rounded-sm border font-mono text-sm ${
-                  editor.fields.mood === m.value ? "border-ink bg-accent text-accent-ink" : "border-line text-muted hover:border-ink"
+                className={`grid size-8 place-items-center rounded-full border-2 border-edge font-display text-sm font-bold ${
+                  editor.fields.mood === m.value ? "bg-accent text-accent-ink" : "bg-panel text-muted hover:text-ink"
                 } disabled:opacity-50`}
               >
                 {m.value}

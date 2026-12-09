@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "../components/icons";
 import { Button, Panel } from "../components/ui";
 import { reportIfUnauthorized } from "../hooks/useSession";
 import { chapterDocument, parseBook, unzip, type Book } from "../lib/epub";
@@ -112,13 +113,13 @@ export function EpubReader(props: {
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <Button className={small} aria-label="Previous chapter" disabled={index === 0} onClick={() => go(-1)}>
-              ‹ previous
+              <Icon name="chevronLeft" size={15} /> Previous
             </Button>
             <span role="status" className="font-mono text-[11px] text-muted">
               Chapter {index + 1} of {book.chapters.length}
             </span>
             <Button className={small} aria-label="Next chapter" disabled={index >= book.chapters.length - 1} onClick={() => go(1)}>
-              next ›
+              Next <Icon name="chevronRight" size={15} />
             </Button>
           </div>
           <iframe
