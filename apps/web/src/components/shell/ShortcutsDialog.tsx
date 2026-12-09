@@ -47,7 +47,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
         <h2 id="shortcuts-title" className="flex-1 text-[17px] font-medium">
           Keyboard shortcuts
         </h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink">
+        <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-sm text-muted hover:bg-sunken hover:text-ink">
           <Icon name="close" />
         </button>
       </div>

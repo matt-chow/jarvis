@@ -29,6 +29,7 @@
   --color-sunken: var(--sunken);
   --color-line: var(--line);
   --color-ink: var(--ink);
+  --color-edge: var(--edge);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);

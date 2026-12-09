@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MODULE, MODULES, moduleFromHash } from "./modules";
+import { DEFAULT_MODULE, MODULES, canonicalHash, moduleFromHash } from "./modules";
 
 describe("module registry", () => {
   it("has unique ids", () => {
@@ -14,6 +14,15 @@ describe("module registry", () => {
     expect(moduleFromHash("#/jarvis")).toBe(DEFAULT_MODULE); // retired (D-056)
     expect(moduleFromHash("")).toBe(DEFAULT_MODULE);
     expect(moduleFromHash("#/unknown")).toBe(DEFAULT_MODULE);
+  });
+});
+
+describe("moved links (D-059)", () => {
+  it("sends the old Together dashboard to the Together page and leaves the rest", () => {
+    expect(canonicalHash("#/home?view=together")).toBe("#/together");
+    expect(canonicalHash("#/home")).toBe("#/home");
+    expect(canonicalHash("#/together?thread=t1")).toBe("#/together?thread=t1");
+    expect(canonicalHash("#/tasks?view=together")).toBe("#/tasks?view=together");
   });
 });
 

@@ -18,7 +18,7 @@ import { useSync } from "./hooks/useSync";
 import { useUnread } from "./hooks/useUnread";
 import { useServiceWorker, type SwState } from "./hooks/useServiceWorker";
 import { inviteFromHash, isJoinRoute } from "./lib/household";
-import { MODULES, SIDEBAR_GROUPS, TABS, moduleFromHash, sidebarModules, type ModuleId } from "./lib/modules";
+import { MODULES, SIDEBAR_GROUPS, TABS, canonicalHash, moduleFromHash, sidebarModules, type ModuleId } from "./lib/modules";
 import { isTyping, matchShortcut } from "./lib/shortcuts";
 import { Home } from "./modules/Home";
 
@@ -76,18 +76,25 @@ function UnreadBadge({ label }: { label?: boolean }) {
   const total = useUnread()?.total ?? 0;
   if (total === 0) return null;
   return label ? (
-    <span aria-label={`${total} unread`} className="rounded-full bg-accent px-1.5 font-mono text-xs text-canvas">
+    <span aria-label={`${total} unread`} className="rounded-sm border border-ink bg-pink px-1.5 font-mono text-xs font-bold text-[#111111]">
       {total}
     </span>
   ) : (
-    <span aria-label={`${total} unread`} className="absolute top-2 right-[calc(50%-18px)] size-2 rounded-full bg-accent" />
+    <span aria-label={`${total} unread`} className="absolute top-1.5 right-[calc(50%-20px)] size-2.5 rounded-full border border-ink bg-pink" />
   );
 }
 
+/** The current hash, with moved links rewritten in place (no extra history entry). */
+function canonical(): string {
+  const fixed = canonicalHash(location.hash);
+  if (fixed !== location.hash) history.replaceState(null, "", fixed);
+  return fixed;
+}
+
 function useHashModule(): [ModuleId, (id: ModuleId) => void] {
-  const [id, setId] = useState(() => moduleFromHash(location.hash));
+  const [id, setId] = useState(() => moduleFromHash(canonical()));
   useEffect(() => {
-    const onHash = () => setId(moduleFromHash(location.hash));
+    const onHash = () => setId(moduleFromHash(canonical()));
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -213,22 +220,24 @@ export function App() {
       <button
         type="button"
         onClick={() => main.current?.focus()}
-        className="sr-only z-50 rounded-full bg-ink px-4 py-2 text-sm text-canvas focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 rounded-sm bg-ink px-4 py-2 text-sm text-canvas focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         Skip to content
       </button>
       <div className="flex h-full">
         {/* Sidebar (tablet and desktop). */}
-        <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-panel md:flex">
-          <a href="#/home" className="flex items-center gap-3 px-6 pt-6 pb-5">
-            <span aria-hidden className="bg-tidal size-6 rounded-[7px]" />
-            <span className="text-[15px] font-medium">Directory</span>
+        {/* The notebook index: a pink binding down the spine, ruled entries, the current page highlighted. */}
+        <aside className="relative hidden w-60 shrink-0 flex-col border-r-2 border-edge bg-panel pl-2.5 md:flex">
+          <span aria-hidden className="absolute inset-y-0 left-0 w-2.5 border-r-2 border-edge bg-pink" />
+          <a href="#/home" className="flex items-center gap-2.5 border-b-2 border-edge px-5 pt-6 pb-4">
+            <span aria-hidden className="edge size-5 rounded-sm bg-accent" />
+            <span className="text-[17px] font-extrabold tracking-[-0.03em]">Directory</span>
           </a>
-          <nav aria-label="Modules" className="flex flex-1 flex-col overflow-y-auto px-3 pb-4">
+          <nav aria-label="Modules" className="flex flex-1 flex-col overflow-y-auto pb-4">
             {SIDEBAR_GROUPS.map(({ group, label }) => (
-              <div key={group} className={label ? "mt-5" : undefined}>
-                {label && <p className="px-3 pb-1.5 text-xs text-muted">{label}</p>}
-                <ul className="flex flex-col gap-px">
+              <div key={group} className={label ? "mt-4" : undefined}>
+                {label && <p className="label px-5 pb-1">{label}</p>}
+                <ul className="flex flex-col border-t border-line">
                   {sidebarModules(group).map((m) => {
                     const isActive = m.id === active;
                     return (
@@ -236,11 +245,11 @@ export function App() {
                         <a
                           href={`#/${m.id}`}
                           aria-current={isActive ? "page" : undefined}
-                          className={`flex min-h-9 items-center gap-3 rounded-sm px-3 text-[15px] transition-colors ${
-                            isActive ? "bg-sunken text-ink" : "text-muted hover:bg-sunken/60 hover:text-ink"
+                          className={`flex min-h-9 items-center gap-3 border-b border-line px-5 text-[15px] transition-colors ${
+                            isActive ? "bg-accent font-bold text-accent-ink" : "text-ink/80 hover:bg-sunken hover:text-ink"
                           }`}
                         >
-                          <Icon name={m.icon} className={isActive ? "text-link" : ""} />
+                          <Icon name={m.icon} />
                           <span className="flex-1">{m.label}</span>
                           {m.id === "together" && <UnreadBadge label />}
                           {m.stage === "planned" && <StageTag stage={m.stage} />}
@@ -256,7 +265,7 @@ export function App() {
             type="button"
             onClick={() => setHelp(true)}
             aria-keyshortcuts="Shift+?"
-            className="mx-3 flex min-h-9 items-center gap-3 rounded-sm px-3 text-sm text-muted transition-colors hover:bg-sunken/60 hover:text-ink"
+            className="flex min-h-9 items-center gap-3 border-t border-line px-5 text-sm text-muted transition-colors hover:bg-sunken hover:text-ink"
           >
             <Icon name="keyboard" />
             <span className="flex-1 text-left">Shortcuts</span>
@@ -266,14 +275,14 @@ export function App() {
           <a
             href="#/settings"
             aria-current={active === "settings" ? "page" : undefined}
-            className={`m-3 flex items-center gap-3 rounded-md px-3 py-3 transition-colors hover:bg-sunken ${active === "settings" ? "bg-sunken" : "bg-sunken/60"}`}
+            className={`flex items-center gap-3 border-t-2 border-edge px-5 py-3 transition-colors hover:bg-sunken ${active === "settings" ? "bg-accent text-accent-ink" : ""}`}
           >
-            <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-periwinkle text-sm font-medium text-[#1c1e2e]">
+            <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-sm border-2 border-ink bg-mint text-sm font-extrabold text-[#111111]">
               {user.displayName.trim().charAt(0).toUpperCase() || "·"}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm">{user.displayName}</span>
-              <span className="block text-xs text-muted" title={status.verified ? undefined : "Server unreachable: using the session saved on this device"}>
+              <span className={`block text-xs ${active === "settings" ? "" : "text-muted"}`} title={status.verified ? undefined : "Server unreachable: using the session saved on this device"}>
                 Settings · {status.verified ? `v${health.report?.version ?? "0.0.1"}` : "offline, unverified"}
               </span>
             </span>
@@ -281,13 +290,13 @@ export function App() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="pt-safe sticky top-0 z-20 bg-canvas/90 backdrop-blur">
+          <header className="pt-safe sticky top-0 z-20 bg-canvas">
             <div className="flex items-center gap-2 px-4 pt-3 pb-2 md:px-8 md:pt-5">
-              <h1 className={active === "home" ? "sr-only" : "min-w-0 flex-1 truncate text-[22px] font-medium tracking-tight"}>{current.label}</h1>
+              <h1 className={active === "home" ? "sr-only" : "min-w-0 flex-1 truncate text-[26px] leading-tight font-extrabold tracking-[-0.035em]"}>{current.label}</h1>
               {active === "home" && <span className="flex-1" />}
               <StatusIndicator online={online} health={health} sw={sw} sync={sync} />
               {active !== "ask" && <QuickTask online={online} />}
-              <button type="button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts and help" className="grid size-9 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink md:hidden">
+              <button type="button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts and help" className="grid size-9 place-items-center rounded-sm text-muted hover:bg-sunken hover:text-ink md:hidden">
                 <Icon name="help" />
               </button>
             </div>
@@ -327,8 +336,9 @@ export function App() {
           </div>
 
           {/* Tab bar (phone). Ask is the raised middle button. */}
-          <nav aria-label="Tabs" className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-line bg-panel/95 backdrop-blur md:hidden">
-            <ul className="mx-auto flex max-w-md items-end">
+          <nav aria-label="Tabs" className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t-2 border-edge bg-panel md:hidden">
+            <span aria-hidden className="block h-1.5 border-b-2 border-edge bg-pink" />
+            <ul className="mx-auto flex max-w-md items-center">
               {TABS.map((id) => {
                 const m = MODULES.find((x) => x.id === id)!;
                 const isActive = id === active || (id === "modules" && !TABS.includes(active));
@@ -339,7 +349,7 @@ export function App() {
                         href="#/ask"
                         aria-label="Ask Directory"
                         aria-current={isActive ? "page" : undefined}
-                        className="press bg-tidal -mt-6 mb-2 grid size-14 place-items-center rounded-full ring-4 ring-canvas"
+                        className="press hard my-1.5 grid size-12 place-items-center rounded-sm border-2 border-ink bg-ink text-canvas"
                       >
                         <Icon name="ask" size={26} />
                       </a>
@@ -351,10 +361,12 @@ export function App() {
                     <a
                       href={`#/${id}`}
                       aria-current={isActive ? "page" : undefined}
-                      className={`relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "text-ink" : "text-muted"}`}
+                      className={`relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "font-bold text-ink" : "text-muted"}`}
                     >
                       {id === "modules" && <UnreadBadge />}
-                      <Icon name={m.icon} size={22} className={isActive ? "text-link" : ""} />
+                      <span className={`grid h-7 w-11 place-items-center rounded-sm ${isActive ? "bg-accent text-accent-ink" : ""}`}>
+                        <Icon name={m.icon} size={22} />
+                      </span>
                       {m.label}
                     </a>
                   </li>

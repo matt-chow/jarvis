@@ -38,7 +38,7 @@ export function QuickTask({ online }: { online: boolean }) {
         onClick={() => setOpen(true)}
         aria-label="Quick add task"
         aria-keyshortcuts="Alt+N"
-        className="press inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-panel px-3 text-[13px] transition-colors hover:border-ink"
+        className="press edge inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-panel px-3 text-[13px] font-bold transition-colors hover:bg-sunken"
       >
         <Icon name="plus" size={16} /> Task
       </button>

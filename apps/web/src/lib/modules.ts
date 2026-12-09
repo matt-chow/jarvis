@@ -66,6 +66,11 @@ export function moduleFromHash(hash: string): ModuleId {
   return MODULES.find((m) => m.id === id)?.id ?? DEFAULT_MODULE;
 }
 
+/** Old links that moved (D-059): Home's Together dashboard is now the Together page. */
+export function canonicalHash(hash: string): string {
+  return moduleFromHash(hash) === "home" && hashParam(hash, "view") === "together" ? "#/together" : hash;
+}
+
 /** Read a query parameter from a hash route like `#/tasks?project=abc`. */
 export function hashParam(hash: string, name: string): string | undefined {
   const q = hash.split("?")[1];

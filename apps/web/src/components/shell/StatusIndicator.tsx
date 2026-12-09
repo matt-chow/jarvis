@@ -92,7 +92,7 @@ export function StatusIndicator({ online, health, sw, sync }: { online: boolean;
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
         title="Sync and offline status"
-        className="inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-[13px] text-muted transition-colors hover:bg-sunken hover:text-ink"
+        className="inline-flex min-h-9 items-center gap-2 rounded-sm px-3 text-[13px] text-muted transition-colors hover:bg-sunken hover:text-ink"
       >
         <span aria-hidden className={`size-2 rounded-full ${dot[s.tone]} ${s.tone === "accent" ? "animate-pulse motion-reduce:animate-none" : ""}`} />
         <span role="status" aria-live="polite">
@@ -104,7 +104,7 @@ export function StatusIndicator({ online, health, sw, sync }: { online: boolean;
           id={id}
           role="dialog"
           aria-label="Sync and offline status"
-          className="pop absolute top-full right-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] origin-top-right rounded-md border border-line bg-panel p-4 shadow-lift"
+          className="pop absolute top-full right-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] origin-top-right rounded-sm border-2 border-edge bg-panel p-4 shadow-lift"
         >
           <dl className="flex flex-col gap-3 text-sm">
             {rows.map(([k, tone, v]) => (
