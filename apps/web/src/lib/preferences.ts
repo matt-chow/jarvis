@@ -77,6 +77,16 @@ export function applyPreferencesPatch(p: Preferences, patch: PreferencesPatch): 
   return next;
 }
 
+/** Drag and drop (D-059): put `id` where `target` is; the widgets between shift by one. */
+export function placeWidget<W extends string>(widgets: W[], id: W, target: W): W[] {
+  const i = widgets.indexOf(id);
+  const j = widgets.indexOf(target);
+  if (i < 0 || j < 0 || i === j) return widgets;
+  const next = widgets.filter((w) => w !== id);
+  next.splice(j, 0, id);
+  return next;
+}
+
 /** Move a widget up (-1) or down (+1) in the layout. */
 export function moveWidget<W extends string>(widgets: W[], id: W, by: -1 | 1): W[] {
   const i = widgets.indexOf(id);

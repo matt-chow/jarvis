@@ -68,6 +68,8 @@
 :root {
   --canvas: #fffcef; /* ivory paper */
   --panel: #fffef9; /* a fresh sheet */
+  --rule: rgb(64 118 196 / 16%); /* ruled lines on the pad (light only) */
+  --margin: rgb(222 60 82 / 38%); /* the red margin line (light only) */
   --sunken: #f5efd6; /* pressed paper: inputs, wells, hover */
   --line: rgb(17 17 17 / 18%); /* the ruling */
   --ink: #111111;
@@ -90,6 +92,8 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --canvas: #17160f;
+    --rule: transparent;
+    --margin: transparent;
     --panel: #211f17;
     --sunken: #100f0a;
     --line: rgb(246 240 220 / 18%);
@@ -112,6 +116,8 @@
 
 :root[data-theme="night"] {
   --canvas: #17160f;
+  --rule: transparent;
+  --margin: transparent;
   --panel: #211f17;
   --sunken: #100f0a;
   --line: rgb(246 240 220 / 18%);
@@ -372,4 +378,30 @@ dialog[open] {
   .press.hard:active:not(:disabled) {
     transform: none;
   }
+}
+
+/* The page as a ruled notebook pad (D-059): faint blue rules every 32px and a
+   red margin line on wider screens. Panels are fresh sheets laid on top.
+   Night sets both colours to transparent. The rules scroll with the page. */
+@utility paper {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+  background-attachment: local;
+  @media (width >= 48rem) {
+    background-image:
+      linear-gradient(to right, transparent 0 19px, var(--margin) 19px 21px, transparent 21px),
+      repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+  }
+}
+
+/* Edit layout drag (D-059): the lifted widget and the place it will take. */
+[data-dragging] {
+  position: relative;
+  z-index: 30;
+  opacity: 0.92;
+  box-shadow: var(--hard);
+}
+[data-drop] {
+  outline: 3px dashed var(--ink);
+  outline-offset: 4px;
+  background-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }

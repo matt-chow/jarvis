@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
-import { moveWidget, type Layout } from "../lib/preferences";
+import { useRef, type PointerEvent, type ReactNode } from "react";
+import { moveWidget, placeWidget, type Layout } from "../lib/preferences";
 import { Icon } from "./icons";
 import { Button, Panel } from "./ui";
 
-// Edit layout (D-023, D-050, D-059): order, size, and visibility with buttons
-// rather than dragging. Shared by Home (Mine) and Together.
+// Edit layout (D-023, D-050, D-059): drag a widget by its title bar onto
+// another to take its place (mouse or touch), or use the buttons, which also
+// work from the keyboard. Shared by Home (Mine) and Together.
 
 const small = "min-h-8 px-2.5 text-xs";
 
@@ -16,10 +17,14 @@ export function Controls<W extends string>({ id, meta, layout, save, children }:
   const label = meta.find((w) => w.id === id)!.label;
   const i = layout.widgets.indexOf(id);
   const isWide = layout.wide.includes(id);
+  const drag = useDrag((target) => save((l) => ({ ...l, widgets: placeWidget(l.widgets, id, target as W) })));
   return (
-    <div className="flex flex-col gap-1.5">
+    <div data-widget={id} className="flex flex-col gap-1.5">
       <div className="flex items-center gap-1.5">
-        <span className="label mr-auto">{label}</span>
+        <span {...drag} title={`Drag to move ${label}`} className="flex min-h-8 flex-1 cursor-grab touch-none items-center gap-1.5 select-none active:cursor-grabbing">
+          <Icon name="grip" size={16} aria-hidden />
+          <span className="label">{label}</span>
+        </span>
         <Button className={small} aria-label={`Move ${label} up`} disabled={i === 0} onClick={() => save((l) => ({ ...l, widgets: moveWidget(l.widgets, id, -1) }))}>
           <Icon name="arrowUp" size={14} />
         </Button>
@@ -71,4 +76,51 @@ export function EditLayoutButton({ editing, disabled, onToggle }: { editing: boo
       {editing ? "Done" : "Edit layout"}
     </Button>
   );
+}
+
+/** Pointer drag for one widget: it follows the pointer, the widget under it is
+ *  marked as the drop target, and releasing calls `drop` with that widget's id. */
+function useDrag(drop: (target: string) => void) {
+  const state = useRef<{ x: number; y: number; scroll: number; el: HTMLElement; main: HTMLElement | null; over?: HTMLElement }>(undefined);
+  const end = (commit: boolean) => {
+    const d = state.current;
+    if (!d) return;
+    state.current = undefined;
+    d.el.style.transform = "";
+    d.el.removeAttribute("data-dragging");
+    d.over?.removeAttribute("data-drop");
+    const target = d.over?.dataset.widget;
+    if (commit && target) drop(target);
+  };
+  return {
+    onPointerDown(e: PointerEvent<HTMLElement>) {
+      const el = e.currentTarget.closest<HTMLElement>("[data-widget]");
+      if (e.button !== 0 || !el) return;
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const main = el.closest("main");
+      state.current = { x: e.clientX, y: e.clientY, scroll: main?.scrollTop ?? 0, el, main };
+      el.setAttribute("data-dragging", "");
+    },
+    onPointerMove(e: PointerEvent<HTMLElement>) {
+      const d = state.current;
+      if (!d) return;
+      // Near the top or bottom edge, scroll the page so far widgets can be reached.
+      if (d.main && e.clientY < 96) d.main.scrollTop -= 14;
+      else if (d.main && e.clientY > window.innerHeight - 96) d.main.scrollTop += 14;
+      const dy = e.clientY - d.y + (d.main?.scrollTop ?? 0) - d.scroll;
+      d.el.style.transform = `translate(${e.clientX - d.x}px, ${dy}px)`;
+      const over = document
+        .elementsFromPoint(e.clientX, e.clientY)
+        .map((n) => n.closest<HTMLElement>("[data-widget]"))
+        .find((n): n is HTMLElement => !!n && n !== d.el);
+      if (over !== d.over) {
+        d.over?.removeAttribute("data-drop");
+        over?.setAttribute("data-drop", "");
+        d.over = over;
+      }
+    },
+    onPointerUp: () => end(true),
+    onPointerCancel: () => end(false),
+  };
 }

@@ -36,6 +36,8 @@ and mint.
   only, not eyebrows above headings.
 - **Radii:** 2–3px everywhere. Round shapes are kept for status dots,
   colour swatches, progress tracks and the record player.
+- **Page:** in Light the `paper` utility rules the page like a notebook pad
+  (blue rules every 32px, a red margin line from md up); Night is plain.
 - **Depth:** flat by default. `raised` (4px hard offset) on the one panel a
   screen leads with; `hard` (2px) on primary actions. No blur, glass or
   gradients.
@@ -62,8 +64,9 @@ music keeps playing).
 - `Empty`: dashed outline, bold title, one next action.
 - `Icon` (`components/icons.tsx`): drawn 24px line icons. No emoji or text
   glyphs as icons.
-- `LayoutEditor`: Edit layout controls (move, full width, hide, add, reset)
-  shared by Home and Together.
+- `LayoutEditor`: Edit layout controls shared by Home and Together: drag a
+  widget by its title bar onto another (mouse or touch), or use the move,
+  full width, hide, add and reset buttons.
 - Shell: the sidebar is a notebook index (pink spine, ruled rows, current
   page highlighted); the phone tab bar has a pink strip, square tabs and a
   solid ink Ask button; the header is solid paper.

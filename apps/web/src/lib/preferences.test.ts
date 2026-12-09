@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyPreferencesPatch, DEFAULT_TOGETHER, DEFAULT_WIDGETS, moveWidget, togetherLayoutOf, widgetsOf } from "./preferences";
+import { applyPreferencesPatch, DEFAULT_TOGETHER, DEFAULT_WIDGETS, moveWidget, placeWidget, togetherLayoutOf, widgetsOf } from "./preferences";
 
 describe("dashboard preferences", () => {
   it("defaults, patches, and resets", () => {
@@ -22,6 +22,13 @@ describe("dashboard preferences", () => {
     expect(moveWidget(["capture", "today", "notes"], "today", -1)).toEqual(["today", "capture", "notes"]);
     expect(moveWidget(["capture", "today"], "capture", -1)).toEqual(["capture", "today"]);
     expect(moveWidget(["capture", "today"], "today", 1)).toEqual(["capture", "today"]);
+  });
+
+  it("drops a dragged widget in the target's place", () => {
+    expect(placeWidget(["today", "reminders", "capture", "notes"], "notes", "reminders")).toEqual(["today", "notes", "reminders", "capture"]);
+    expect(placeWidget(["today", "reminders", "capture", "notes"], "today", "capture")).toEqual(["reminders", "capture", "today", "notes"]);
+    expect(placeWidget(["today", "notes"], "today", "today")).toEqual(["today", "notes"]);
+    expect(placeWidget(["today", "notes"], "today", "capture")).toEqual(["today", "notes"]);
   });
 });
 

@@ -218,6 +218,17 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-08 — Notebook redesign: ruled pad and drag to arrange (D-059)
+
+- Light theme: the page is a ruled notebook pad (blue rules, red margin
+  line from md up); Night is unchanged.
+- Edit layout (Home and Together): drag a widget by its title bar onto
+  another to take its place, with a mouse or touch; buttons stay for the
+  keyboard. `placeWidget` has a unit test; browser e2e drags Capture onto
+  Today and checks the saved order.
+- Gate: verify ✅ (core 256, web 240, handoff 50), smoke ✅, browser e2e
+  41/41 ✅.
+
 ### 2026-12-08 — Notebook redesign, slices 4–5: modules and docs (D-059)
 
 - Modules: pill buttons, chips, filters and view switches are square

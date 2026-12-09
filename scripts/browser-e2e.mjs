@@ -847,6 +847,23 @@ try {
     await shot("dashboard");
     await page.click("Edit layout");
     await page.click("Reset to default");
+    await waitFor("layout reset", async () => !(await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).dashboard);
+    // Drag (D-059): Capture's title bar dropped on Today takes Today's place.
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
+    try {
+      const at = (sel) => page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      await waitFor("drag handles", () => page.evaluate(`!!document.querySelector('[data-widget="capture"] [title^="Drag"]') && !!document.querySelector('[data-widget="today"]')`));
+      const from = await at('[data-widget="capture"] [title^="Drag"]');
+      const to = await at('[data-widget="today"]');
+      const mouse = (type, { x, y }) => page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+      await mouse("mousePressed", from);
+      for (let i = 1; i <= 8; i++) await mouse("mouseMoved", { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 });
+      await mouse("mouseReleased", to);
+      await waitFor("drag saved", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).dashboard?.widgets.slice(0, 3).join() === "capture,today,reminders");
+    } finally {
+      await page.send("Emulation.clearDeviceMetricsOverride", {});
+    }
+    await page.click("Reset to default");
     await page.click("Done");
     await page.waitForText("RECENT NOTES");
   });

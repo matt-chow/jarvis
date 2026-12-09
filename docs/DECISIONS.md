@@ -1600,3 +1600,10 @@ Status: accepted (owner goal, 2026-12-08).
   jump links to chat, shared costs and Listen Together.
   `#/home?view=together` redirects to `#/together`; `#/together?thread=…`
   still opens at the chat.
+- **Ruled pad and drag (added the same day).** In Light the page is a
+  ruled notebook pad: faint blue rules every 32px and a red margin line
+  from md up, with panels as fresh sheets on top; Night stays plain.
+  Edit layout now supports dragging (this reverses D-023's buttons-only
+  choice): drag a widget by its title bar onto another to take its place,
+  with a mouse or touch (pointer events, the page scrolls near the
+  edges). The move, size and hide buttons stay for the keyboard.

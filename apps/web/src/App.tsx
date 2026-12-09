@@ -323,7 +323,7 @@ export function App() {
           </header>
 
           <div className="flex min-h-0 flex-1">
-            <main ref={main} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto px-4 pt-3 pb-40 focus:outline-none md:px-8 md:pb-24">
+            <main ref={main} tabIndex={-1} className="paper min-w-0 flex-1 overflow-y-auto px-4 pt-3 pb-40 focus:outline-none md:px-8 md:pb-24">
               <div className="mx-auto max-w-6xl">
                 {/* A crash stays inside the module; switching modules starts fresh. */}
                 <ErrorBoundary key={active} module={active}>
