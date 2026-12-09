@@ -248,6 +248,9 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
   nothing saves until Add at its bottom. Staging (2026-12-09): version
   f072d265 deployed (no migration); health ok. Enter in the title or
   estimate adds (version 2e7ec95a).
+- Tasks: side panels stack, last clicked on top; categories manager puts
+  the new-category form first and drops icons from the UI. Staging
+  (2026-12-09): version 0019ff37 (no migration); health ok.
 
 ### 2026-12-09 — Brutal notebook: app icon (D-060)
 
