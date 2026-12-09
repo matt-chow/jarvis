@@ -237,6 +237,10 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
   creating a category.
 - Dropdowns: every `<select>` drops the native arrow for an ink chevron, and
   its options use the panel and ink colours (one rule in `index.css`).
+- Staging (2026-12-09): migration 0036 applied (schema v36), version
+  5758352a deployed; health ok, `/api/v1/categories` refuses anonymous
+  callers (401). Restore point before the migration: bookmark
+  `0000003f-00000010-0000513c-74b0a6b4cd31a68452a1b7d2080de6af`.
 
 ### 2026-12-09 — Brutal notebook: app icon (D-060)
 
