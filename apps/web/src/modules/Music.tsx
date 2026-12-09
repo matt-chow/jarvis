@@ -42,7 +42,7 @@ export function Music({ online }: ModuleProps) {
         }
       >
         {offline && lib && (
-          <p className="mb-3 rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">
+          <p className="mb-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
             Offline: tracks saved on this device can play. Playlists and uploads need a connection.
           </p>
         )}

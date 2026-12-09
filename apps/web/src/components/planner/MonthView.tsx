@@ -20,7 +20,7 @@ export function MonthView(props: {
 }) {
   const grid = monthGrid(props.month);
   return (
-    <div aria-label="Month" className="grid grid-cols-7 gap-px overflow-hidden rounded-md border border-line bg-line">
+    <div aria-label="Month" className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border-2 border-edge bg-line">
       {WEEKDAYS.map((d) => (
         <div key={d} aria-hidden className="bg-panel py-1 text-center font-mono text-[10px] text-muted uppercase">
           {d}

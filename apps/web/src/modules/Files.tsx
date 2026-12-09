@@ -218,7 +218,7 @@ export function Files({ online }: ModuleProps) {
         )}
 
         {offline && (
-          <p className="mb-3 rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">
+          <p className="mb-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
             Offline: {listing ? "this is the last copy of this folder seen on this device. " : ""}Files saved on this device (books and
             tracks) can be downloaded; uploads and changes need a connection.
           </p>

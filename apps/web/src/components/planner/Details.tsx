@@ -36,7 +36,7 @@ function Overlaps({ spot, items, ignore }: { spot?: Spot; items: CalItem[]; igno
 
 function ScopePicker({ value, onChange, first }: { value: "all" | SplitScope; onChange: (v: "all" | SplitScope) => void; first: boolean }) {
   return (
-    <fieldset className="flex flex-col gap-1 rounded-sm border border-line p-2.5">
+    <fieldset className="flex flex-col gap-1 rounded-lg border-2 border-edge p-2.5">
       <legend className="label px-1">repeating event: change</legend>
       {(
         [
@@ -218,7 +218,7 @@ export function EntryForm(props: {
               role="radio"
               aria-checked={kind === k}
               onClick={() => setKind(k)}
-              className={`min-h-8 rounded-sm border px-3 text-xs ${kind === k ? "border-ink bg-ink text-canvas" : "border-line hover:bg-sunken"}`}
+              className={`min-h-8 font-display font-bold rounded-full border-2 px-3 text-xs ${kind === k ? "border-edge bg-ink text-canvas" : "border-edge bg-panel hover:bg-sunken"}`}
             >
               {label}
             </button>
@@ -554,7 +554,7 @@ export function ScheduleTask(props: {
       ) : (
         <ul aria-label="Suggested times" className="flex flex-col gap-1.5">
           {slots.map((s) => (
-            <li key={`${s.date}${s.start}`} className="flex items-center gap-2 rounded-sm border border-line p-2">
+            <li key={`${s.date}${s.start}`} className="flex items-center gap-2 rounded-lg border-2 border-edge p-2">
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">
                   {shortDate(s.date)} · {clockLabel(s.start)}–{clockLabel(s.end)}
@@ -638,7 +638,7 @@ export function ItemDetails(props: {
       )}
 
       {task && (
-        <div className="rounded-sm border border-line p-2.5 text-sm">
+        <div className="rounded-lg border-2 border-edge p-2.5 text-sm">
           <p className="font-medium">{item.kind === "deadline" ? "Task" : `Task: ${task.title}`}</p>
           <p className="text-xs text-muted">
             {[task.due_date ? `Due ${dueInfo(task.due_date, props.today)?.label}` : "", task.priority !== "none" ? `${PRIORITY_LABELS[task.priority]} priority` : "", isOpen(task) ? "" : "Done"]
@@ -656,7 +656,7 @@ export function ItemDetails(props: {
                 Plan time
               </Button>
             )}
-            <a href={`#/tasks?task=${task.id}`} className="inline-flex min-h-8 items-center rounded-sm border border-line px-3 text-xs hover:bg-sunken">
+            <a href={`#/tasks?task=${task.id}`} className="inline-flex min-h-8 items-center rounded-full border-2 border-edge bg-panel font-display font-bold px-3 text-xs hover:bg-sunken">
               Open in Tasks
             </a>
           </div>
@@ -850,7 +850,7 @@ export function PlannerSettings(props: { hours: Hours; visible: [number, number]
               type="button"
               aria-pressed={h.work_days.includes(i)}
               onClick={() => setH({ ...h, work_days: h.work_days.includes(i) ? h.work_days.filter((x) => x !== i) : [...h.work_days, i].sort((a, b) => a - b) })}
-              className={`min-h-8 min-w-10 rounded-sm border px-2 text-xs ${h.work_days.includes(i) ? "border-ink bg-ink text-canvas" : "border-line"}`}
+              className={`min-h-8 font-display font-bold min-w-10 rounded-full border-2 px-2 text-xs ${h.work_days.includes(i) ? "border-edge bg-ink text-canvas" : "border-edge bg-panel"}`}
             >
               {d}
             </button>

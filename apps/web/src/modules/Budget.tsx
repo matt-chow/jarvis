@@ -93,7 +93,7 @@ export function Budget({ online }: ModuleProps) {
   return (
     <div className="flex flex-col gap-5">
       {offline && (
-        <p className="rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">
+        <p className="rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
           Offline: changes are saved on this device and sync when you reconnect.
         </p>
       )}
@@ -112,7 +112,7 @@ export function Budget({ online }: ModuleProps) {
               type="button"
               aria-selected={view === v.id}
               onClick={() => setView(v.id)}
-              className={`press min-h-9 shrink-0 rounded-sm border px-3 text-[13px] ${view === v.id ? "border-ink bg-ink text-canvas" : "border-line bg-panel text-muted hover:text-ink"}`}
+              className={`press min-h-9 font-display font-bold shrink-0 rounded-full border-2 px-3 text-[13px] ${view === v.id ? "border-edge bg-ink text-canvas" : "border-edge bg-panel bg-panel text-muted hover:text-ink"}`}
             >
               {v.label}
             </button>
@@ -182,7 +182,7 @@ function RangePicker({ value, onChange }: { value: RangePreset; onChange: (r: Ra
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "ok" | "bad" }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-md border border-line px-3 py-2.5">
+    <div className="flex min-w-0 flex-col gap-1 rounded-lg border-2 border-edge px-3 py-2.5">
       <span className="text-xs text-muted">{label}</span>
       <span className={`truncate font-mono text-lg ${tone === "bad" ? "text-bad" : tone === "ok" ? "text-ok" : ""}`}>{value}</span>
     </div>
@@ -569,7 +569,7 @@ function TransactionForm(props: {
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label={recurring ? "Recurring item" : "Transaction"}>
       <div role="radiogroup" aria-label="Type" className="flex gap-1">
         {(["expense", "income", "transfer"] as Flow[]).map((k) => (
-          <label key={k} className={`press flex min-h-9 cursor-pointer items-center rounded-sm border px-3 text-[13px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink ${kind === k ? "border-ink bg-ink text-canvas" : "border-line text-muted"}`}>
+          <label key={k} className={`press flex min-h-9 font-display font-bold cursor-pointer items-center rounded-full border-2 px-3 text-[13px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink ${kind === k ? "border-edge bg-ink text-canvas" : "border-edge bg-panel text-muted"}`}>
             <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => (setKind(k), setCategory(""))} className="sr-only" />
             {FLOW_LABEL[k]}
           </label>
@@ -1174,7 +1174,7 @@ function Files({ data, state, today }: { data: BudgetData; state: BudgetState; t
                 Import rows that look like duplicates too (same date, amount, payee, and account)
               </label>
             )}
-            <div className="max-h-96 overflow-auto rounded-sm border border-line">
+            <div className="max-h-96 overflow-auto rounded-lg border-2 border-edge">
               <table className="w-full text-sm">
                 <caption className="sr-only">Preview of {fileName}</caption>
                 <thead className="sticky top-0 bg-panel">

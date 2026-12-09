@@ -201,7 +201,7 @@ export function TimeGrid(props: TimeGridProps) {
   const outside = (list: CalItem[]) => list.filter((i) => isTimed(i) && (i.end <= range[0] || i.start >= range[1])).length;
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-md border border-line">
+    <div className="flex flex-col overflow-hidden rounded-lg border-2 border-edge">
       {/* Day headers */}
       <div className="grid border-b border-line bg-panel" style={{ gridTemplateColumns: cols }}>
         <div />

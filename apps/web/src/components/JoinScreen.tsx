@@ -83,7 +83,7 @@ export function JoinScreen({ invite, signedInAs, onJoined, onLeave }: Props) {
                   onChange={(e) => setName(e.target.value)}
                   maxLength={64}
                   autoComplete="name"
-                  className="min-h-10 rounded-sm border border-line bg-sunken/40 px-3 text-sm focus:border-ink"
+                  className="min-h-10 rounded-md border-2 border-edge bg-panel px-3 text-sm focus:outline-none focus:shadow-[3px_3px_0_0_var(--edge)]"
                 />
               </label>
               <RememberMe checked={remember} onChange={setRemember} />

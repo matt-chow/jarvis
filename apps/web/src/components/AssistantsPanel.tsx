@@ -43,7 +43,7 @@ export function AssistantsPanel({ online }: { online: boolean }) {
         connects their own. Changes to shared things still wait for your partner, and an assistant can never approve.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <code className="min-w-0 flex-1 rounded-sm border border-line bg-sunken/40 px-3 py-2 font-code text-xs break-all select-all">{url}</code>
+        <code className="min-w-0 flex-1 rounded-lg border-2 border-edge bg-sunken/40 px-3 py-2 font-code text-xs break-all select-all">{url}</code>
         <Button className={small} onClick={() => void navigator.clipboard?.writeText(url)}>
           Copy
         </Button>

@@ -170,7 +170,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 /** Play/pause, previous, next; shared by the bar, the turntable screen, and the Home widget. */
 export function Transport({ player, size = "sm" }: { player: PlayerApi; size?: "sm" | "lg" }) {
   const btn = size === "lg" ? "size-11" : "size-9";
-  const base = `press grid ${btn} place-items-center rounded-full border border-line text-ink hover:bg-sunken disabled:opacity-40`;
+  const base = `press grid ${btn} place-items-center rounded-full border-2 border-edge text-ink hover:bg-sunken disabled:opacity-40`;
   return (
     <div className="flex items-center gap-1.5">
       <button type="button" className={base} aria-label="Previous track" onClick={player.prev}>
@@ -218,7 +218,7 @@ export function SeekBar({ player, compact = false }: { player: PlayerApi; compac
 function PlayerBar({ player }: { player: PlayerApi }) {
   const title = player.current ? trackTitle(player.current.name) : "";
   return (
-    <div role="region" aria-label="Player" className="fixed inset-x-0 bottom-[3.9rem] z-20 border-t border-line bg-panel/95 px-4 py-2 backdrop-blur md:bottom-0">
+    <div role="region" aria-label="Player" className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 border-t-2 border-edge bg-panel px-4 py-2 lg:bottom-0">
       <div className="mx-auto flex max-w-5xl items-center gap-3">
         <Transport player={player} />
         <div className="flex min-w-0 flex-1 flex-col">

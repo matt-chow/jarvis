@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { ModuleProps } from "../App";
 import { LinkedSection } from "../components/LinkedSection";
-import { Button, Panel, inputClass } from "../components/ui";
+import { Button, Panel, PriorityTag, inputClass } from "../components/ui";
 import { useHashParam } from "../hooks/useHashParam";
 import { useProjects, type ProjectsState } from "../hooks/useProjects";
 import { useReminders } from "../hooks/useReminders";
 import { useTasks } from "../hooks/useTasks";
 import { percent, projectProgress, type Progress, type Project } from "../lib/projects";
-import { dueLabel, isOverdue, PRIORITY_MARK, projectReminders, type Reminder } from "../lib/reminders";
+import { dueLabel, isOverdue, projectReminders, type Reminder } from "../lib/reminders";
 import { localDate, type Task } from "../lib/tasks";
 
 // Restyled in the D-050 pass (no separate Paper design): shared tokens and components, sentence case.
@@ -79,7 +79,7 @@ export function Projects({ online }: ModuleProps) {
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <Panel title={`projects${state.projects ? ` · ${active.length} active` : ""}`}>
         {offline && state.projects && (
-          <p className="mb-3 rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">
+          <p className="mb-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
             Offline: changes are saved on this device and sync when you reconnect.
           </p>
         )}
@@ -157,7 +157,7 @@ function ProjectReminders(props: { projectId: string; tasks: Task[]; reminders?:
                 <span className="min-w-0 flex-1 truncate">
                   {r.flagged && <span className="mr-1.5 inline-block size-2 rounded-full bg-warn align-middle" aria-label="Flagged" />}
                   {r.title}
-                  {PRIORITY_MARK[r.priority] && <span className="ml-1 font-mono text-[11px] text-warn">{PRIORITY_MARK[r.priority]}</span>}
+                  {r.priority !== "none" && <span className="ml-1.5 align-middle"><PriorityTag priority={r.priority} /></span>}
                 </span>
                 <span className={`shrink-0 font-mono text-[11px] ${isOverdue(r, now, today) ? "text-bad" : "text-muted"}`}>
                   {dueLabel(r, today) ?? "no date"}

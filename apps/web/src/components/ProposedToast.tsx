@@ -17,7 +17,7 @@ export function ProposedToast() {
   }, [shown]);
   if (!shown) return null;
   return (
-    <div role="status" className="fixed inset-x-3 bottom-24 z-50 mx-auto flex max-w-md items-center gap-3 rounded-md border border-ink bg-panel px-4 py-3 text-sm shadow-lg md:bottom-6">
+    <div role="status" className="fixed inset-x-3 bottom-24 z-50 mx-auto flex max-w-md items-center gap-3 rounded-lg border-[2.5px] border-edge bg-panel px-4 py-3 text-sm shadow-[var(--hard)] lg:bottom-6">
       <span className="flex-1">Shared item: your change was sent to your partner to approve.</span>
       <a href="#/together" className="text-link underline" onClick={() => setShown(0)}>
         View

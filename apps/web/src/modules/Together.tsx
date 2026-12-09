@@ -348,7 +348,7 @@ function ProposalRow({ p, currency, shared, from, busy, run }: { p: Proposal; cu
   const canCounter = fields.length > 0 && (p.action === "create" || p.action === "update");
 
   return (
-    <li className="rounded-md border border-line p-3">
+    <li className="rounded-lg border-2 border-edge p-3">
       <p className="text-sm">{describeProposal(p, shared)}</p>
       <p className="mt-1 text-xs text-muted">
         From {from}
@@ -677,7 +677,7 @@ function FindTime({ myZone, partnerName, busy, run }: { myZone: string | null; p
                 {slots.map((s) => {
                   const event = eventFromSlot(s, myZone ?? "UTC", minutes, title.trim());
                   return (
-                    <li key={s.start} className="flex flex-wrap items-center gap-2 rounded-md border border-line px-3 py-2 text-sm">
+                    <li key={s.start} className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-edge px-3 py-2 text-sm">
                       <span className="flex flex-1 flex-col">
                         {slotLabel(s).map((l) => (
                           <span key={l} className="font-mono text-xs">

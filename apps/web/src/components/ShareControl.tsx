@@ -33,7 +33,7 @@ export function ShareControl({ kind, id }: { kind: "task" | "event"; id: string 
       </a>
     </span>
   ) : (
-    <a href={`#/together?share=${kind}:${encodeURIComponent(id)}`} className="inline-flex items-center gap-1.5 rounded-sm border border-line px-2.5 py-1 text-xs text-muted hover:text-ink">
+    <a href={`#/together?share=${kind}:${encodeURIComponent(id)}`} className="inline-flex items-center gap-1.5 rounded-lg border-2 border-edge px-2.5 py-1 text-xs text-muted hover:text-ink">
       Private · share…
     </a>
   );

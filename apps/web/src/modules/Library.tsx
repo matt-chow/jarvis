@@ -61,7 +61,7 @@ export function Library({ online }: ModuleProps) {
           where you are in each one, and save books to this device to read offline.
         </p>
         {offline && items && (
-          <p className="mb-3 rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">
+          <p className="mb-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
             Offline: books saved on this device can be read; progress is saved here and syncs when you reconnect.
           </p>
         )}
@@ -187,7 +187,7 @@ function DocumentRow(props: {
         </div>
       )}
       {props.editing && (
-        <div className="mt-3 flex flex-col gap-2 rounded-sm border border-line bg-sunken/40 p-3">
+        <div className="mt-3 flex flex-col gap-2 rounded-lg border-2 border-edge bg-sunken/40 p-3">
           <form onSubmit={save} className="flex flex-wrap items-center gap-2 text-sm">
             <span>Page</span>
             <input value={page} onChange={(e) => setPage(e.target.value.replace(/\D/g, ""))} inputMode="numeric" aria-label="Current page" className={`${inputClass} w-20`} />

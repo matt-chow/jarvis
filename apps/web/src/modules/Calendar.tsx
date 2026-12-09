@@ -325,17 +325,17 @@ export function Calendar({ online }: ModuleProps) {
           <Button className="min-h-9 px-3" onClick={() => setAnchor(today)} disabled={isCurrent && anchor === today}>
             Today
           </Button>
-          <button type="button" aria-label={`Previous ${view}`} onClick={() => go(-1)} className="grid size-9 place-items-center rounded-sm font-mono text-muted hover:bg-sunken hover:text-ink">
-            ‹
+          <button type="button" aria-label={`Previous ${view}`} onClick={() => go(-1)} className="press edge grid size-9 place-items-center rounded-full bg-panel hover:bg-sunken">
+            <Icon name="chevronLeft" size={18} />
           </button>
-          <button type="button" aria-label={`Next ${view}`} onClick={() => go(1)} className="grid size-9 place-items-center rounded-sm font-mono text-muted hover:bg-sunken hover:text-ink">
-            ›
+          <button type="button" aria-label={`Next ${view}`} onClick={() => go(1)} className="press edge grid size-9 place-items-center rounded-full bg-panel hover:bg-sunken">
+            <Icon name="chevronRight" size={18} />
           </button>
-          <h2 aria-live="polite" className="ml-1 text-[15px] font-semibold">
+          <h2 aria-live="polite" className="display ml-2 text-[22px]">
             {title}
           </h2>
         </div>
-        <div role="radiogroup" aria-label="Calendar view" className="ml-auto flex rounded-sm border border-line p-0.5">
+        <div role="radiogroup" aria-label="Calendar view" className="ml-auto flex rounded-full border-2 border-edge bg-panel p-0.5">
           {(["month", "week", "day"] as View[]).map((v) => (
             <button
               key={v}
@@ -343,7 +343,7 @@ export function Calendar({ online }: ModuleProps) {
               role="radio"
               aria-checked={view === v}
               onClick={() => setView(v)}
-              className={`min-h-8 rounded-sm px-3 text-xs font-medium capitalize ${view === v ? "bg-ink text-canvas" : "text-muted hover:text-ink"}`}
+              className={`min-h-8 rounded-full px-3.5 font-display text-xs font-bold capitalize ${view === v ? "bg-ink text-canvas" : "text-muted hover:text-ink"}`}
             >
               {v}
             </button>
@@ -369,7 +369,7 @@ export function Calendar({ online }: ModuleProps) {
             Filters{JSON.stringify(filters) !== JSON.stringify(ALL_FILTERS) ? " ●" : ""}
           </Button>
           <Button className="min-h-9 px-3" aria-label="Planner settings" onClick={() => setPanel({ kind: "settings" })}>
-            ⚙
+            <Icon name="settings" size={16} />
           </Button>
         </div>
       </div>
@@ -382,7 +382,7 @@ export function Calendar({ online }: ModuleProps) {
               type="button"
               aria-pressed={filters[k]}
               onClick={() => setFilters({ ...filters, [k]: !filters[k] })}
-              className={`min-h-8 rounded-sm border px-3 text-xs ${filters[k] ? "border-ink bg-ink text-canvas" : "border-line text-muted line-through"}`}
+              className={`min-h-8 font-display font-bold rounded-full border-2 px-3 text-xs ${filters[k] ? "border-edge bg-ink text-canvas" : "border-edge bg-panel text-muted line-through"}`}
             >
               {label}
             </button>
@@ -391,7 +391,7 @@ export function Calendar({ online }: ModuleProps) {
             value={filters.project}
             onChange={(e) => setFilters({ ...filters, project: e.target.value })}
             aria-label="Show project"
-            className="min-h-8 rounded-sm border border-line bg-panel px-3 text-xs"
+            className="min-h-8 rounded-full border-2 border-edge bg-panel px-3 font-display text-xs font-bold"
           >
             <option value="">All projects</option>
             {(planner.projects.projects ?? []).map((p) => (
@@ -404,14 +404,14 @@ export function Calendar({ online }: ModuleProps) {
             <span className="inline-block h-3 w-4 rounded-sm border-l-[3px] border-ink bg-accent/15" /> commitment
             <span className="inline-block h-3 w-4 rounded-sm border border-dashed border-ink" /> flexible event
             <span className="inline-block h-3 w-4 rounded-sm border border-dashed border-violet bg-violet/10" /> work session
-            <span className="inline-block h-3 w-4 rounded-sm border border-line" /> ◆ deadline
+            <span className="inline-block h-3 w-4 rounded-[3px] border-2 border-edge" /> ◆ deadline
             <span className="inline-block h-3 w-4 rounded-sm border border-dotted border-warn bg-warn/10" /> 🔔 reminder
           </span>
         </div>
       )}
 
       {offline && (events.events || blocks.blocks) && (
-        <p className="rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">Offline: changes are saved on this device and sync when you reconnect.</p>
+        <p className="rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">Offline: changes are saved on this device and sync when you reconnect.</p>
       )}
       {error && !offline && (
         <p role="alert" className="text-sm text-bad">
@@ -428,7 +428,7 @@ export function Calendar({ online }: ModuleProps) {
             ["free (working hours)", durationLabel(summary.freeMinutes)],
             ["due", String(summary.due)],
           ].map(([k, v]) => (
-            <div key={k} className="shrink-0 rounded-sm border border-line bg-panel px-3 py-1.5">
+            <div key={k} className="shrink-0 rounded-lg border-2 border-edge bg-panel px-3 py-1.5">
               <dt className="label text-[10px] whitespace-nowrap">{k}</dt>
               <dd className="text-sm font-medium">{v}</dd>
             </div>
@@ -533,7 +533,7 @@ export function Calendar({ online }: ModuleProps) {
         {content && (
           <aside
             aria-label={content.title}
-            className={`fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 max-h-[70dvh] overflow-y-auto rounded-t-lg border border-line bg-panel shadow-2xl md:bottom-0 lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-lg lg:shadow-none ${split ? "lg:col-span-full xl:col-span-1" : ""}`}
+            className={`fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 max-h-[70dvh] overflow-y-auto rounded-t-xl border-[2.5px] border-edge bg-panel shadow-[var(--hard)] lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-lg lg:shadow-none ${split ? "lg:col-span-full xl:col-span-1" : ""}`}
           >
             <header className="sticky top-0 z-10 flex min-h-11 items-center gap-2 border-b border-line bg-panel px-4">
               <h2 className="label flex-1">{content.title}</h2>
@@ -556,13 +556,13 @@ export function Calendar({ online }: ModuleProps) {
       {notice && (
         <div
           role="status"
-          className={`fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-lg items-center gap-3 rounded-md border bg-panel px-4 py-3 text-sm shadow-xl md:bottom-6 ${
-            notice.tone === "bad" ? "border-bad text-bad" : notice.tone === "warn" ? "border-warn" : "border-line"
+          className={`fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-lg items-center gap-3 rounded-lg border-[2.5px] bg-panel px-4 py-3 text-sm shadow-[var(--hard)] lg:bottom-6 ${
+            notice.tone === "bad" ? "border-bad text-bad" : notice.tone === "warn" ? "border-warn" : "border-edge"
           }`}
         >
           <span className="flex-1">{notice.text}</span>
           {notice.undo && (
-            <button type="button" onClick={() => void planner.undo()} className="min-h-8 rounded-sm border border-line px-3 text-xs font-medium hover:bg-sunken">
+            <button type="button" onClick={() => void planner.undo()} className="min-h-8 rounded-full border-2 border-edge bg-panel font-display font-bold px-3 text-xs font-medium hover:bg-sunken">
               Undo
             </button>
           )}

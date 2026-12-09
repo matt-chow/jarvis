@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from
 import type { ModuleProps } from "../App";
 import { CategoryChips, CategoryManager, CategoryPicker } from "../components/Categories";
 import { SnoozeMenu } from "../components/SnoozeMenu";
-import { Button, Panel, inputClass } from "../components/ui";
+import { Button, Panel, PriorityTag, inputClass } from "../components/ui";
 import { useCategories, type CategoriesState } from "../hooks/useCategories";
 import { useHashParam } from "../hooks/useHashParam";
 import { useProjects } from "../hooks/useProjects";
@@ -19,7 +19,6 @@ import {
   MAX_LIST_NAME,
   MAX_TITLE,
   PRIORITY_LABELS,
-  PRIORITY_MARK,
   SMART_VIEWS,
   SORTS,
   WEEKDAY_SHORT,
@@ -213,8 +212,8 @@ export function Reminders({ online }: ModuleProps) {
                 role="tab"
                 aria-selected={view === v.id}
                 onClick={() => setView(v.id)}
-                className={`rounded-sm px-2 py-1 font-mono text-[10px] tracking-wide uppercase ${
-                  view === v.id ? "bg-accent text-accent-ink" : "text-muted hover:text-ink"
+                className={`press min-h-8 rounded-full border-2 px-3 font-display text-[11px] font-extrabold tracking-[0.06em] uppercase ${
+                  view === v.id ? "border-edge bg-ink text-canvas" : "border-transparent text-muted hover:border-edge hover:text-ink"
                 }`}
               >
                 {v.label}
@@ -225,7 +224,7 @@ export function Reminders({ online }: ModuleProps) {
         }
       >
         {offline && state.reminders && (
-          <p className="mb-3 rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">
+          <p className="mb-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
             Offline: changes are saved on this device and sync when you reconnect. Notifications need the server, so none arrive while
             this device is offline.
           </p>
@@ -463,11 +462,7 @@ function ReminderRow(props: {
           {isSnoozed(r, props.now) && <span className="text-link">snoozed until {timeOf(r.snoozed_until!)}</span>}
           {props.listName && <span>☰ {props.listName}</span>}
           <CategoryChips categories={props.categories} />
-          {r.priority !== "none" && (
-            <span className="text-warn" title={`${PRIORITY_LABELS[r.priority]} priority`}>
-              {PRIORITY_MARK[r.priority]}
-            </span>
-          )}
+          <PriorityTag priority={r.priority} />
           {r.checklist.length > 0 && (
             <span>
               {done}/{r.checklist.length}
@@ -643,7 +638,7 @@ function ReminderDetail(props: {
     >
       <div className="flex flex-col gap-3" onKeyDown={onKey}>
         {deleted && (
-          <p className="rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">
+          <p className="rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
             Deleted {new Date(r.deleted_at!).toLocaleDateString()}. Restore it to edit, or delete it for good below.
           </p>
         )}

@@ -102,3 +102,15 @@ export function Empty({ title, children, action }: { title: string; children?: R
 /** Shared text input / select / textarea styling. */
 export const inputClass =
   "min-h-10 rounded-md border-2 border-edge bg-panel px-3 text-[15px] text-ink placeholder:text-muted hover:bg-sunken/40 focus:outline-none focus:shadow-[3px_3px_0_0_var(--edge)] disabled:opacity-60";
+
+const PRIORITY_FILL = { low: "bg-panel", medium: "bg-accent text-accent-ink", high: "bg-pink text-[#111111]" } as const;
+
+/** Priority as a small labelled sticker (replaces the !, !!, !!! marks). */
+export function PriorityTag({ priority }: { priority: "none" | "low" | "medium" | "high" }) {
+  if (priority === "none") return null;
+  return (
+    <span title={`${priority} priority`} className={`inline-flex items-center rounded-full border-[1.5px] border-edge px-1.5 font-display text-[10px] leading-4 font-extrabold tracking-[0.04em] uppercase ${PRIORITY_FILL[priority]}`}>
+      {priority === "medium" ? "Med" : priority}
+    </span>
+  );
+}

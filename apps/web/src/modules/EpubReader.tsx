@@ -125,7 +125,7 @@ export function EpubReader(props: {
             title={`${book.title}, chapter ${index + 1}`}
             sandbox=""
             srcDoc={doc}
-            className="h-[70vh] w-full rounded-sm border border-line bg-panel"
+            className="h-[70vh] w-full rounded-lg border-2 border-edge bg-panel"
           />
         </div>
       )}

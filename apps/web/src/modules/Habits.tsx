@@ -45,7 +45,7 @@ export function Habits({ online }: ModuleProps) {
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <Panel title={`habits${state.habits ? ` · ${doneToday}/${active.length} today` : ""}`}>
         {offline && state.habits && (
-          <p className="mb-3 rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">
+          <p className="mb-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
             Offline: changes are saved on this device and sync when you reconnect.
           </p>
         )}
@@ -269,7 +269,7 @@ function HabitEditor({ habit, state, onDone }: { habit: HabitView; state: Habits
   };
 
   return (
-    <form onSubmit={(e) => void save(e)} className="mt-3 flex flex-col gap-2 rounded-sm border border-line bg-sunken/40 p-3">
+    <form onSubmit={(e) => void save(e)} className="mt-3 flex flex-col gap-2 rounded-lg border-2 border-edge bg-sunken/40 p-3">
       <label className="flex flex-col gap-1">
         <span className="label">Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} className={inputClass} />

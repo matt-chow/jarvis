@@ -95,7 +95,7 @@ export function Search({ online }: ModuleProps) {
           className={`${inputClass} w-full`}
         />
         {hits && local && (
-          <p className="mt-3 rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">
+          <p className="mt-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
             Offline: showing matches from what this device has saved. Results may be incomplete.
           </p>
         )}

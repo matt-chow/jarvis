@@ -5,7 +5,7 @@ import { CategoryChips, CategoryManager, CategoryPicker } from "../components/Ca
 import { LinkedSection } from "../components/LinkedSection";
 import { useCategories, type CategoriesState } from "../hooks/useCategories";
 import { NO_CATEGORY, groupByCategory, matchesCategory, taskCategories, type Category } from "../lib/categories";
-import { Button, Panel, inputClass } from "../components/ui";
+import { Button, Panel, PriorityTag, inputClass } from "../components/ui";
 import { ShareControl } from "../components/ShareControl";
 import { describeError } from "../hooks/useCachedList";
 import { useHashParam } from "../hooks/useHashParam";
@@ -45,7 +45,6 @@ const FILTERS: { id: TaskFilter; label: string }[] = [
 ];
 
 const DUE_TONE = { overdue: "text-bad", today: "text-link", soon: "text-ink", later: "text-muted" } as const;
-const PRIORITY_MARK: Record<TaskPriority, string> = { none: "", low: "!", medium: "!!", high: "!!!" };
 const small = "min-h-7 px-2 text-[10px]";
 /** Project filter: "" = all, "none" = unassigned, otherwise a project id. */
 const NO_PROJECT = "none";
@@ -133,8 +132,8 @@ export function Tasks({ online }: ModuleProps) {
                 role="tab"
                 aria-selected={filter === f.id}
                 onClick={() => setFilter(f.id)}
-                className={`rounded-sm px-2 py-1 font-mono text-[10px] tracking-wide uppercase ${
-                  filter === f.id ? "bg-accent text-accent-ink" : "text-muted hover:text-ink"
+                className={`press min-h-8 rounded-full border-2 px-3 font-display text-[11px] font-extrabold tracking-[0.06em] uppercase ${
+                  filter === f.id ? "border-edge bg-ink text-canvas" : "border-transparent text-muted hover:border-edge hover:text-ink"
                 }`}
               >
                 {f.label}
@@ -144,7 +143,7 @@ export function Tasks({ online }: ModuleProps) {
         }
       >
         {offline && state.tasks && (
-          <p className="mb-3 rounded-sm border border-line bg-sunken/60 px-3 py-2 text-sm text-muted">
+          <p className="mb-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
             Offline: changes are saved on this device and sync when you reconnect.
           </p>
         )}
@@ -442,8 +441,8 @@ function Check({ task, disabled, onToggle }: { task: Task; disabled: boolean; on
       aria-label={`${done ? "Reopen" : "Complete"} “${task.title}”`}
       disabled={disabled}
       onClick={onToggle}
-      className={`grid size-5 shrink-0 place-items-center rounded-[5px] border font-mono text-[11px] leading-none transition ${
-        done ? "border-ok bg-ok text-canvas" : "border-line hover:border-ink"
+      className={`grid size-5 shrink-0 place-items-center rounded-[5px] border-2 text-[11px] leading-none transition ${
+        done ? "border-edge bg-mint text-[#111111]" : "border-edge bg-panel hover:bg-accent"
       } disabled:opacity-50`}
     >
       {done && <Icon name="check" size={13} />}
@@ -476,11 +475,7 @@ function TaskRow(props: {
           <CategoryChips categories={props.categories} />
           {task.status === "in_progress" && <span className="text-link">in progress</span>}
           {due && <span className={DUE_TONE[due.tone]}>{due.label}</span>}
-          {task.priority !== "none" && (
-            <span className="text-warn" title={`${PRIORITY_LABELS[task.priority]} priority`}>
-              {PRIORITY_MARK[task.priority]}
-            </span>
-          )}
+          <PriorityTag priority={task.priority} />
           {subtasks.length > 0 && (
             <span>
               {subDone}/{subtasks.length} subtasks
@@ -638,7 +633,7 @@ function TaskDetail(props: {
         </label>
 
         {/* Time planning (D-047): sessions live on the calendar. */}
-        <div className="flex flex-col gap-1 rounded-sm border border-line px-3 py-2">
+        <div className="flex flex-col gap-1 rounded-lg border-2 border-edge px-3 py-2">
           <span className="label">scheduled time</span>
           <span className={`text-sm ${atRisk(task, props.allocation) ? "text-warn" : ""}`}>
             {props.allocation ? allocationLabel(props.allocation) : "No sessions yet"}

@@ -141,7 +141,7 @@ export function LinkedSection({ entity, disabled }: { entity: EntityRef; disable
         </ul>
       )}
       {picking && (
-        <div className="rounded-sm border border-line bg-sunken/40 p-2">
+        <div className="rounded-lg border-2 border-edge bg-sunken/40 p-2">
           <div className="flex gap-2">
             <input
               autoFocus

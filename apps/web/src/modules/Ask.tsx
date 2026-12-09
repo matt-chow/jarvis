@@ -37,7 +37,7 @@ export function Ask({ online }: Pick<ModuleProps, "online">) {
               href={askUrl(a.id, question)}
               target="_blank"
               rel="noopener noreferrer"
-              className="press inline-flex min-h-10 items-center rounded-sm border border-line bg-panel px-4 text-sm font-medium hover:border-ink"
+              className="press inline-flex min-h-10 items-center rounded-lg border-2 border-edge bg-panel px-4 text-sm font-medium hover:border-ink"
             >
               {a.label}
             </a>

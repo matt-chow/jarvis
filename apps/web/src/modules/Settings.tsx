@@ -47,7 +47,7 @@ function LaunchPanel() {
             writeTheme(next);
           }}
           aria-label="Theme"
-          className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-ink"
+          className="min-h-9 rounded-md border-2 border-edge bg-panel px-2 text-sm focus:outline-none focus:shadow-[3px_3px_0_0_var(--edge)]"
         >
           <option value="system">Match the system</option>
           <option value="light">Light</option>
@@ -60,7 +60,7 @@ function LaunchPanel() {
           value={device.density}
           onChange={(e) => setDevice({ density: e.target.value as Density })}
           aria-label="Density"
-          className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-ink"
+          className="min-h-9 rounded-md border-2 border-edge bg-panel px-2 text-sm focus:outline-none focus:shadow-[3px_3px_0_0_var(--edge)]"
         >
           <option value="comfortable">Comfortable</option>
           <option value="compact">Compact</option>
@@ -82,7 +82,7 @@ function LaunchPanel() {
             writeLaunchChoice(next);
           }}
           aria-label="Home Screen app opens on"
-          className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-ink"
+          className="min-h-9 rounded-md border-2 border-edge bg-panel px-2 text-sm focus:outline-none focus:shadow-[3px_3px_0_0_var(--edge)]"
         >
           <option value="ask">Ask</option>
           <option value="home">Home</option>
@@ -244,7 +244,7 @@ export function Settings({ online, session }: ModuleProps) {
             placeholder="Token name (e.g. iPhone)"
             aria-label="Token name"
             maxLength={64}
-            className="min-h-9 min-w-[12rem] flex-1 rounded-sm border border-line bg-sunken/40 px-3 text-sm focus:border-ink"
+            className="min-h-9 min-w-[12rem] flex-1 rounded-md border-2 border-edge bg-panel px-3 text-sm focus:outline-none focus:shadow-[3px_3px_0_0_var(--edge)]"
           />
           <Button type="submit" disabled={busy || !online}>
             Create

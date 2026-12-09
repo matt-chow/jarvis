@@ -26,7 +26,7 @@ export function SnoozeMenu(props: { reminder: Reminder; disabled: boolean; onSno
           role="menu"
           aria-label="Snooze for"
           onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-          className="absolute right-0 z-10 mt-1 flex w-52 flex-col gap-1 rounded-sm border border-line bg-panel p-2 shadow-lg"
+          className="absolute right-0 z-10 mt-1 flex w-52 flex-col gap-1 rounded-lg border-2 border-edge bg-panel p-2 shadow-lg"
         >
           {SNOOZE_PRESETS.map((p) => (
             <Button key={p.id} role="menuitem" className={`${small} justify-start`} onClick={() => pick(snoozeUntil(p.id, r.timezone))}>

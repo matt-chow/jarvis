@@ -124,7 +124,6 @@ export const MAX_LINKS = 5;
 export const MAX_LIST_NAME = 60;
 
 export const PRIORITY_LABELS: Record<Priority, string> = { none: "None", low: "Low", medium: "Medium", high: "High" };
-export const PRIORITY_MARK: Record<Priority, string> = { none: "", low: "!", medium: "!!", high: "!!!" };
 const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2, none: 3 };
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
