@@ -181,7 +181,7 @@ function LocalFiles() {
   return (
     <Panel title="from this device">
       <p className="mb-3 text-sm text-muted">Play audio files without uploading them. They stay for this session only: reloading or closing the page forgets them. To keep a track, upload it to your library.</p>
-      <input type="file" accept="audio/*" multiple aria-label="Play files from this device" onChange={(e) => pick(e.target.files)} className="max-w-full text-sm text-ink file:mr-3 file:rounded-full file:border file:border-line file:bg-panel file:px-3 file:py-1.5 file:text-[13px] file:text-ink" />
+      <input type="file" accept="audio/*" multiple aria-label="Play files from this device" onChange={(e) => pick(e.target.files)} className="max-w-full text-sm text-ink file:mr-3 file:rounded-sm file:border file:border-line file:bg-panel file:px-3 file:py-1.5 file:text-[13px] file:text-ink" />
     </Panel>
   );
 }
@@ -210,7 +210,7 @@ function Upload({ disabled, onUploaded }: { disabled: boolean; onUploaded: () =>
     <div className="flex flex-wrap items-center gap-2">
       <label className={`inline-flex ${disabled ? "opacity-50" : "cursor-pointer"}`}>
         <span className="sr-only">Upload audio</span>
-        <input ref={input} type="file" accept="audio/*" multiple disabled={disabled} aria-label="Upload audio" onChange={(e) => void upload(e.target.files)} className="max-w-full text-xs text-ink file:mr-3 file:rounded-full file:border file:border-line file:bg-panel file:px-3 file:py-1.5 file:text-[13px] file:text-ink" />
+        <input ref={input} type="file" accept="audio/*" multiple disabled={disabled} aria-label="Upload audio" onChange={(e) => void upload(e.target.files)} className="max-w-full text-xs text-ink file:mr-3 file:rounded-sm file:border file:border-line file:bg-panel file:px-3 file:py-1.5 file:text-[13px] file:text-ink" />
       </label>
       {status && (
         <span role="status" className="text-xs text-muted">
@@ -343,13 +343,13 @@ function PlaylistDetail({ playlist, tracks, music, offline }: { playlist: Playli
               <span className="w-5 font-mono text-[11px] text-muted">{i + 1}</span>
               <span className="min-w-0 flex-1 truncate">{trackTitle(t.name)}</span>
               <Button className={small} aria-label={`Move “${trackTitle(t.name)}” up`} disabled={offline || i === 0} onClick={() => setOrder(moveTrack(playlist.tracks, i, -1))}>
-                ↑
+                <Icon name="arrowUp" size={14} />
               </Button>
               <Button className={small} aria-label={`Move “${trackTitle(t.name)}” down`} disabled={offline || i === list.length - 1} onClick={() => setOrder(moveTrack(playlist.tracks, i, 1))}>
-                ↓
+                <Icon name="arrowDown" size={14} />
               </Button>
               <Button className={small} aria-label={`Remove “${trackTitle(t.name)}” from the playlist`} disabled={offline} onClick={() => setOrder(playlist.tracks.filter((_, j) => j !== i))}>
-                ✕
+                <Icon name="close" size={14} />
               </Button>
             </li>
           ))}

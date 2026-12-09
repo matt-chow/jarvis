@@ -218,7 +218,7 @@ export function EntryForm(props: {
               role="radio"
               aria-checked={kind === k}
               onClick={() => setKind(k)}
-              className={`min-h-8 rounded-full border px-3 text-xs ${kind === k ? "border-ink bg-ink text-canvas" : "border-line hover:bg-sunken"}`}
+              className={`min-h-8 rounded-sm border px-3 text-xs ${kind === k ? "border-ink bg-ink text-canvas" : "border-line hover:bg-sunken"}`}
             >
               {label}
             </button>
@@ -656,7 +656,7 @@ export function ItemDetails(props: {
                 Plan time
               </Button>
             )}
-            <a href={`#/tasks?task=${task.id}`} className="inline-flex min-h-8 items-center rounded-full border border-line px-3 text-xs hover:bg-sunken">
+            <a href={`#/tasks?task=${task.id}`} className="inline-flex min-h-8 items-center rounded-sm border border-line px-3 text-xs hover:bg-sunken">
               Open in Tasks
             </a>
           </div>
@@ -850,7 +850,7 @@ export function PlannerSettings(props: { hours: Hours; visible: [number, number]
               type="button"
               aria-pressed={h.work_days.includes(i)}
               onClick={() => setH({ ...h, work_days: h.work_days.includes(i) ? h.work_days.filter((x) => x !== i) : [...h.work_days, i].sort((a, b) => a - b) })}
-              className={`min-h-8 min-w-10 rounded-full border px-2 text-xs ${h.work_days.includes(i) ? "border-ink bg-ink text-canvas" : "border-line"}`}
+              className={`min-h-8 min-w-10 rounded-sm border px-2 text-xs ${h.work_days.includes(i) ? "border-ink bg-ink text-canvas" : "border-line"}`}
             >
               {d}
             </button>

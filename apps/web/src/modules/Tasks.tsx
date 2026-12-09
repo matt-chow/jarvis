@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { ModuleProps } from "../App";
 import { CategoryChips, CategoryManager, CategoryPicker } from "../components/Categories";
@@ -445,7 +446,7 @@ function Check({ task, disabled, onToggle }: { task: Task; disabled: boolean; on
         done ? "border-ok bg-ok text-canvas" : "border-line hover:border-ink"
       } disabled:opacity-50`}
     >
-      {done ? "✓" : ""}
+      {done && <Icon name="check" size={13} />}
     </button>
   );
 }
@@ -717,7 +718,7 @@ function TaskDetail(props: {
                       aria-label={`Delete subtask “${s.title}”`}
                       className="font-mono text-xs text-muted hover:text-bad disabled:opacity-50"
                     >
-                      ×
+                      <Icon name="close" size={14} />
                     </button>
                   </li>
                 ))}

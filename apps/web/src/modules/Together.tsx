@@ -465,7 +465,7 @@ function SharedRow({ s, currency, owner, busy, run, unread }: { s: SharedItem; c
       </span>
       <span className="text-xs text-muted">{owner}</span>
       <a className="text-sm text-link underline" href={`#/together?thread=${threadOf(s.kind, s.item_id)}`} aria-label={`Comments on ${title}${unread ? `, ${unread} unread` : ""}`}>
-        Comments{unread > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 font-mono text-xs text-canvas">{unread}</span>}
+        Comments{unread > 0 && <span className="ml-1 rounded-sm bg-accent px-1.5 font-mono text-xs text-accent-ink">{unread}</span>}
       </a>
       <Button
         variant="ghost"

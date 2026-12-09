@@ -1,3 +1,4 @@
+import { Icon } from "./icons";
 import { useCallback, useEffect, useState } from "react";
 import { runOrQueue } from "../hooks/offline";
 import { useCachedList } from "../hooks/useCachedList";
@@ -133,7 +134,7 @@ export function LinkedSection({ entity, disabled }: { entity: EntityRef; disable
                 aria-label={`Unlink “${l.title}”`}
                 className="font-mono text-xs text-muted hover:text-bad disabled:opacity-50"
               >
-                ×
+                <Icon name="close" size={14} />
               </button>
             </li>
           ))}

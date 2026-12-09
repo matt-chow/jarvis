@@ -43,7 +43,7 @@ export function MonthView(props: {
               aria-current={d === props.today ? "date" : undefined}
               aria-label={`${longDay(d)}${list.length ? `, ${list.length} item${list.length === 1 ? "" : "s"}` : ""}`}
               onClick={() => props.onSelectDate(d)}
-              className={`grid size-7 place-items-center self-start rounded-full font-mono text-[11px] hover:bg-sunken ${d === props.today ? "bg-accent font-bold text-accent-ink hover:bg-accent" : "text-muted"}`}
+              className={`grid size-7 place-items-center self-start rounded-sm font-mono text-[11px] hover:bg-sunken ${d === props.today ? "bg-accent font-bold text-accent-ink hover:bg-accent" : "text-muted"}`}
             >
               {Number(d.slice(8))}
             </button>

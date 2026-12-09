@@ -112,7 +112,7 @@ export function Budget({ online }: ModuleProps) {
               type="button"
               aria-selected={view === v.id}
               onClick={() => setView(v.id)}
-              className={`press min-h-9 shrink-0 rounded-full border px-3 text-[13px] ${view === v.id ? "border-ink bg-ink text-canvas" : "border-line bg-panel text-muted hover:text-ink"}`}
+              className={`press min-h-9 shrink-0 rounded-sm border px-3 text-[13px] ${view === v.id ? "border-ink bg-ink text-canvas" : "border-line bg-panel text-muted hover:text-ink"}`}
             >
               {v.label}
             </button>
@@ -569,7 +569,7 @@ function TransactionForm(props: {
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label={recurring ? "Recurring item" : "Transaction"}>
       <div role="radiogroup" aria-label="Type" className="flex gap-1">
         {(["expense", "income", "transfer"] as Flow[]).map((k) => (
-          <label key={k} className={`press flex min-h-9 cursor-pointer items-center rounded-full border px-3 text-[13px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink ${kind === k ? "border-ink bg-ink text-canvas" : "border-line text-muted"}`}>
+          <label key={k} className={`press flex min-h-9 cursor-pointer items-center rounded-sm border px-3 text-[13px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink ${kind === k ? "border-ink bg-ink text-canvas" : "border-line text-muted"}`}>
             <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => (setKind(k), setCategory(""))} className="sr-only" />
             {FLOW_LABEL[k]}
           </label>
@@ -1127,7 +1127,7 @@ function Files({ data, state, today }: { data: BudgetData; state: BudgetState; t
             <input
               type="file"
               accept=".csv,text/csv"
-              className="text-sm text-ink file:mr-3 file:rounded-full file:border file:border-line file:bg-panel file:px-3 file:py-1.5 file:text-[13px] file:text-ink"
+              className="text-sm text-ink file:mr-3 file:rounded-sm file:border file:border-line file:bg-panel file:px-3 file:py-1.5 file:text-[13px] file:text-ink"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 setResult(undefined);

@@ -68,7 +68,7 @@ export function CategoryPicker(props: {
                 aria-pressed={on}
                 disabled={disabled || (!on && full)}
                 onClick={() => toggle(c.id)}
-                className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] disabled:opacity-50 ${
+                className={`inline-flex min-h-7 items-center gap-1.5 rounded-sm border px-2.5 text-[12px] disabled:opacity-50 ${
                   on ? "border-ink bg-sunken text-ink" : "border-line text-muted hover:text-ink"
                 }`}
               >

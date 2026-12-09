@@ -155,7 +155,7 @@ function ProjectReminders(props: { projectId: string; tasks: Task[]; reminders?:
             <li key={r.id}>
               <a href={`#/reminders?reminder=${r.id}`} className="flex items-baseline gap-2 py-1.5 text-sm hover:text-link">
                 <span className="min-w-0 flex-1 truncate">
-                  {r.flagged ? "⚑ " : ""}
+                  {r.flagged && <span className="mr-1.5 inline-block size-2 rounded-full bg-warn align-middle" aria-label="Flagged" />}
                   {r.title}
                   {PRIORITY_MARK[r.priority] && <span className="ml-1 font-mono text-[11px] text-warn">{PRIORITY_MARK[r.priority]}</span>}
                 </span>

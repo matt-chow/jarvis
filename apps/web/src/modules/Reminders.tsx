@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { ModuleProps } from "../App";
 import { CategoryChips, CategoryManager, CategoryPicker } from "../components/Categories";
@@ -417,11 +418,11 @@ function Check(props: { reminder: Reminder; disabled: boolean; onToggle: () => v
       aria-label={`${done ? "Reopen" : "Complete"} “${props.reminder.title}”`}
       disabled={props.disabled}
       onClick={props.onToggle}
-      className={`grid size-5 shrink-0 place-items-center rounded-full border font-mono text-[11px] leading-none transition ${
+      className={`grid size-5 shrink-0 place-items-center rounded-sm border font-mono text-[11px] leading-none transition ${
         done ? "border-ok bg-ok text-canvas" : "border-line hover:border-ink"
       } disabled:opacity-50`}
     >
-      {done ? "✓" : ""}
+      {done && <Icon name="check" size={13} />}
     </button>
   );
 }
@@ -452,9 +453,7 @@ function ReminderRow(props: {
       <button type="button" onClick={props.onSelect} aria-expanded={props.selected} className="min-w-0 flex-1 text-left">
         <span className={`block truncate text-sm ${isOpen(r) ? "" : "text-muted line-through"}`}>
           {r.flagged && (
-            <span className="mr-1 text-warn" title="Flagged">
-              ⚑
-            </span>
+            <span className="mr-1.5 inline-block size-2 rounded-full bg-warn align-middle" title="Flagged" aria-label="Flagged" />
           )}
           {r.title}
         </span>
@@ -474,7 +473,7 @@ function ReminderRow(props: {
               {done}/{r.checklist.length}
             </span>
           )}
-          {r.task_id && <span title="Linked to a task">✓ task</span>}
+          {r.task_id && <span title="Linked to a task">linked task</span>}
           {r.notes && <span title="Has notes">¶</span>}
         </span>
       </button>
@@ -745,7 +744,7 @@ function ReminderDetail(props: {
                       aria-label={`Remove alert “${alertLabel(a)}”`}
                       className="font-mono text-xs text-muted hover:text-bad disabled:opacity-50"
                     >
-                      ×
+                      <Icon name="close" size={14} />
                     </button>
                   </li>
                 ))}
@@ -822,7 +821,7 @@ function ReminderDetail(props: {
                       aria-pressed={on}
                       disabled={ro}
                       onClick={() => setRule({ weekdays: on ? rule.weekdays.filter((x) => x !== i) : [...rule.weekdays, i].sort() })}
-                      className={`min-h-7 rounded-full border px-2.5 text-[12px] ${on ? "border-ink bg-sunken text-ink" : "border-line text-muted hover:text-ink"}`}
+                      className={`min-h-7 rounded-sm border px-2.5 text-[12px] ${on ? "border-ink bg-sunken text-ink" : "border-line text-muted hover:text-ink"}`}
                     >
                       {d}
                     </button>
@@ -921,7 +920,7 @@ function ReminderDetail(props: {
                     aria-label={`Remove “${c.text}”`}
                     className="font-mono text-xs text-muted hover:text-bad disabled:opacity-50"
                   >
-                    ×
+                    <Icon name="close" size={14} />
                   </button>
                 </li>
               ))}
@@ -968,7 +967,7 @@ function ReminderDetail(props: {
                   aria-label={`Remove link ${l}`}
                   className="font-mono text-xs text-muted hover:text-bad disabled:opacity-50"
                 >
-                  ×
+                  <Icon name="close" size={14} />
                 </button>
               </li>
             ))}

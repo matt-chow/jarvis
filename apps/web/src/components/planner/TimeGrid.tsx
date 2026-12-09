@@ -1,3 +1,4 @@
+import { Icon } from "../icons";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Spot } from "../../hooks/usePlanner";
 import { allocationLabel, isTimed, layoutDay, type Allocation, type CalItem } from "../../lib/planner";
@@ -214,7 +215,7 @@ export function TimeGrid(props: TimeGridProps) {
             className={`flex min-h-11 flex-col items-center justify-center border-l border-line py-1 ${d === now.date ? "text-link" : "text-muted"} hover:bg-sunken`}
           >
             <span className="font-mono text-[10px] tracking-wider uppercase">{shortDay(d)}</span>
-            <span className={`text-sm font-medium ${d === now.date ? "grid size-7 place-items-center rounded-full bg-accent text-accent-ink" : "text-ink"}`}>
+            <span className={`text-sm font-medium ${d === now.date ? "grid size-7 place-items-center rounded-sm bg-accent text-accent-ink" : "text-ink"}`}>
               {Number(d.slice(8))}
             </span>
             {outside(byDay[i]) > 0 && <span className="font-mono text-[9px] text-muted">+{outside(byDay[i])} outside hours</span>}
@@ -447,9 +448,9 @@ function GridItem(props: {
             e.stopPropagation();
             props.onToggleDone();
           }}
-          className={`absolute top-0.5 left-1 z-[2] grid size-4 place-items-center rounded-full border text-[9px] ${item.done ? "border-ok bg-ok text-white" : "border-current"}`}
+          className={`absolute top-0.5 left-1 z-[2] grid size-4 place-items-center rounded-sm border text-[9px] ${item.done ? "border-ok bg-ok text-white" : "border-current"}`}
         >
-          {item.done ? "✓" : ""}
+          {item.done && <Icon name="check" size={10} />}
         </button>
       )}
     </div>

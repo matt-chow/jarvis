@@ -90,11 +90,11 @@ export function Unscheduled(props: {
                     type="button"
                     onClick={() => props.onPlace(t)}
                     aria-pressed={props.placingId === t.id}
-                    className="min-h-8 rounded-full border border-line px-3 text-xs hover:bg-sunken"
+                    className="min-h-8 rounded-sm border border-line px-3 text-xs hover:bg-sunken"
                   >
                     {props.placingId === t.id ? "Cancel placing" : "Place on calendar"}
                   </button>
-                  <button type="button" onClick={() => props.onPlan(t)} className="min-h-8 rounded-full border border-line px-3 text-xs hover:bg-sunken">
+                  <button type="button" onClick={() => props.onPlan(t)} className="min-h-8 rounded-sm border border-line px-3 text-xs hover:bg-sunken">
                     Suggest times
                   </button>
                 </span>

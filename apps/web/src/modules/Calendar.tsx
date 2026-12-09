@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ModuleProps } from "../App";
 import { DayAgenda, EntryForm, ItemDetails, PlannerSettings, ScheduleTask, type EntryKind } from "../components/planner/Details";
@@ -324,17 +325,17 @@ export function Calendar({ online }: ModuleProps) {
           <Button className="min-h-9 px-3" onClick={() => setAnchor(today)} disabled={isCurrent && anchor === today}>
             Today
           </Button>
-          <button type="button" aria-label={`Previous ${view}`} onClick={() => go(-1)} className="grid size-9 place-items-center rounded-full font-mono text-muted hover:bg-sunken hover:text-ink">
+          <button type="button" aria-label={`Previous ${view}`} onClick={() => go(-1)} className="grid size-9 place-items-center rounded-sm font-mono text-muted hover:bg-sunken hover:text-ink">
             ‹
           </button>
-          <button type="button" aria-label={`Next ${view}`} onClick={() => go(1)} className="grid size-9 place-items-center rounded-full font-mono text-muted hover:bg-sunken hover:text-ink">
+          <button type="button" aria-label={`Next ${view}`} onClick={() => go(1)} className="grid size-9 place-items-center rounded-sm font-mono text-muted hover:bg-sunken hover:text-ink">
             ›
           </button>
           <h2 aria-live="polite" className="ml-1 text-[15px] font-semibold">
             {title}
           </h2>
         </div>
-        <div role="radiogroup" aria-label="Calendar view" className="ml-auto flex rounded-full border border-line p-0.5">
+        <div role="radiogroup" aria-label="Calendar view" className="ml-auto flex rounded-sm border border-line p-0.5">
           {(["month", "week", "day"] as View[]).map((v) => (
             <button
               key={v}
@@ -342,7 +343,7 @@ export function Calendar({ online }: ModuleProps) {
               role="radio"
               aria-checked={view === v}
               onClick={() => setView(v)}
-              className={`min-h-8 rounded-full px-3 text-xs font-medium capitalize ${view === v ? "bg-ink text-canvas" : "text-muted hover:text-ink"}`}
+              className={`min-h-8 rounded-sm px-3 text-xs font-medium capitalize ${view === v ? "bg-ink text-canvas" : "text-muted hover:text-ink"}`}
             >
               {v}
             </button>
@@ -381,7 +382,7 @@ export function Calendar({ online }: ModuleProps) {
               type="button"
               aria-pressed={filters[k]}
               onClick={() => setFilters({ ...filters, [k]: !filters[k] })}
-              className={`min-h-8 rounded-full border px-3 text-xs ${filters[k] ? "border-ink bg-ink text-canvas" : "border-line text-muted line-through"}`}
+              className={`min-h-8 rounded-sm border px-3 text-xs ${filters[k] ? "border-ink bg-ink text-canvas" : "border-line text-muted line-through"}`}
             >
               {label}
             </button>
@@ -390,7 +391,7 @@ export function Calendar({ online }: ModuleProps) {
             value={filters.project}
             onChange={(e) => setFilters({ ...filters, project: e.target.value })}
             aria-label="Show project"
-            className="min-h-8 rounded-full border border-line bg-panel px-3 text-xs"
+            className="min-h-8 rounded-sm border border-line bg-panel px-3 text-xs"
           >
             <option value="">All projects</option>
             {(planner.projects.projects ?? []).map((p) => (
@@ -537,13 +538,13 @@ export function Calendar({ online }: ModuleProps) {
             <header className="sticky top-0 z-10 flex min-h-11 items-center gap-2 border-b border-line bg-panel px-4">
               <h2 className="label flex-1">{content.title}</h2>
               {panel?.kind !== "inbox" && (
-                <button type="button" onClick={close} aria-label="Close panel" className="grid size-9 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink">
-                  ✕
+                <button type="button" onClick={close} aria-label="Close panel" className="grid size-9 place-items-center rounded-sm text-muted hover:bg-sunken hover:text-ink">
+                  <Icon name="close" size={16} />
                 </button>
               )}
               {panel?.kind === "inbox" && panelOverlays() && (
-                <button type="button" onClick={() => setPanel(undefined)} aria-label="Close panel" className="grid size-9 place-items-center rounded-full text-muted hover:bg-sunken">
-                  ✕
+                <button type="button" onClick={() => setPanel(undefined)} aria-label="Close panel" className="grid size-9 place-items-center rounded-sm text-muted hover:bg-sunken">
+                  <Icon name="close" size={16} />
                 </button>
               )}
             </header>
@@ -561,12 +562,12 @@ export function Calendar({ online }: ModuleProps) {
         >
           <span className="flex-1">{notice.text}</span>
           {notice.undo && (
-            <button type="button" onClick={() => void planner.undo()} className="min-h-8 rounded-full border border-line px-3 text-xs font-medium hover:bg-sunken">
+            <button type="button" onClick={() => void planner.undo()} className="min-h-8 rounded-sm border border-line px-3 text-xs font-medium hover:bg-sunken">
               Undo
             </button>
           )}
           <button type="button" onClick={dismiss} aria-label="Dismiss" className="text-muted hover:text-ink">
-            ✕
+            <Icon name="close" size={14} />
           </button>
         </div>
       )}

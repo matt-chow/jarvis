@@ -18,7 +18,7 @@ export function SplitTasks(props: {
   onComplete: (t: Task) => void;
 }) {
   const groups = useMemo(() => taskAgenda(props.tasks, props.today), [props.tasks, props.today]);
-  const btn = "min-h-8 rounded-full border border-line px-2.5 text-xs hover:bg-sunken";
+  const btn = "min-h-8 rounded-sm border border-line px-2.5 text-xs hover:bg-sunken";
 
   return (
     <section aria-label="Tasks beside the calendar" className="card">
@@ -57,7 +57,7 @@ export function SplitTasks(props: {
                           type="button"
                           aria-label={`Complete “${t.title}”`}
                           onClick={() => props.onComplete(t)}
-                          className="mt-0.5 size-[16px] shrink-0 rounded-full border-[1.5px] border-muted transition hover:border-ink hover:bg-accent/10"
+                          className="mt-0.5 size-[16px] shrink-0 rounded-sm border-[1.5px] border-muted transition hover:border-ink hover:bg-accent/10"
                         />
                         <a href={`#/tasks?task=${t.id}`} className="min-w-0 flex-1 text-sm hover:underline">
                           {t.title}
