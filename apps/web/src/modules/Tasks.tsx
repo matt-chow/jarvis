@@ -99,8 +99,23 @@ export function Tasks({ online }: ModuleProps) {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="flex min-w-0 flex-col gap-5">
+      <Panel title="new task">
+        {offline && state.tasks && (
+          <p className="mb-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
+            Offline: changes are saved on this device and sync when you reconnect.
+          </p>
+        )}
+        <QuickAdd disabled={readOnly} onAdd={(title) => state.create({ title })} />
+        {state.error && !offline && (
+          <p role="alert" className="mt-3 text-sm text-bad">
+            {state.error}
+          </p>
+        )}
+      </Panel>
+
       <Panel
-        title={`tasks${state.tasks ? ` · ${(state.tasks ?? []).filter((t) => !t.parent_id && isOpen(t)).length} open` : ""}`}
+        title="filter"
         actions={
           <div role="tablist" aria-label="Filter" className="flex gap-1">
             {FILTERS.map((f) => (
@@ -119,12 +134,7 @@ export function Tasks({ online }: ModuleProps) {
           </div>
         }
       >
-        {offline && state.tasks && (
-          <p className="mb-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">
-            Offline: changes are saved on this device and sync when you reconnect.
-          </p>
-        )}
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-w-[14rem] flex-1 items-center gap-2">
             <span className="label shrink-0">category</span>
             <select
@@ -145,13 +155,9 @@ export function Tasks({ online }: ModuleProps) {
             Categories
           </Button>
         </div>
-        <QuickAdd disabled={readOnly} onAdd={(title) => state.create({ title })} />
-        {state.error && !offline && (
-          <p role="alert" className="mt-3 text-sm text-bad">
-            {state.error}
-          </p>
-        )}
+      </Panel>
 
+      <Panel title={`tasks${state.tasks ? ` · ${(state.tasks ?? []).filter((t) => !t.parent_id && isOpen(t)).length} open` : ""}`}>
         {state.loading && !state.tasks ? (
           <p className="mt-4 text-sm text-muted">Loading tasks…</p>
         ) : !state.tasks ? (
@@ -195,6 +201,7 @@ export function Tasks({ online }: ModuleProps) {
           <p className="mt-3 text-xs text-muted">Showing the {RECENT_CLOSED_SHOWN} most recently completed tasks. Older ones are in your data export.</p>
         )}
       </Panel>
+      </div>
 
       {!selectedNode && managing && (
         <Panel
