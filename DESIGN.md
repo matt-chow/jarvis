@@ -1,32 +1,46 @@
 # Design system
 
-Directory's look: **a printed planner on a dark desk.** Calm ink-on-paper
-surfaces, a mono "data" voice for numbers and dates, and colour kept for the
-things that matter (today's items, a selected panel, a chart, JARVIS).
-Dark (Night) first, with a complete Light theme. Decisions: D-046 (tokens),
-D-050 (this redesign).
+Directory's look: **a working notebook.** Ivory paper, near-black ink,
+2px outlines, square corners and ruled rows. Yellow is the highlighter, a
+pink binding edge marks the index, and mint marks what is shared or done.
+Light and a matching Night; a device that never chose follows the system.
+Decision: D-059 (replaces the D-046/D-050 look). This file and the shipped
+components are the design source; there is no Paper gate.
 
-## Tokens (fixed — do not change values)
+## Tokens
 
 Defined in `apps/web/src/index.css` and used through Tailwind names.
 
 | Token | Light | Night | Use |
 |---|---|---|---|
-| `canvas` | #f5f3ee | #12131f | page |
-| `panel` | #fbfaf7 | #1b1d2d | cards, sidebar |
-| `sunken` | #ecebe5 | #0d0e17 | wells, inputs, tracks |
-| `ink` | #1c1e2e | #eeeff6 | text |
-| `muted` | #5f6275 | #9a9db3 | secondary text (≥ 4.5:1) |
-| `accent` | #3b3fa8 | #8e93f0 | links, primary buttons, focus, current |
-| `ok` / `warn` / `bad` | #2c7445 / #8a5600 / #b23a32 | #7bd88f / #f2c14e / #ef6f6c | status only |
-| `violet`, `periwinkle` | | | charts and the tidal gradient |
+| `canvas` | #fffcef | #17160f | page |
+| `panel` | #fffef9 | #211f17 | cards, sidebar, tab bar |
+| `sunken` | #f5efd6 | #100f0a | inputs, wells, hover |
+| `ink` | #111111 | #f6f0dc | text |
+| `muted` | #57534a | #b5ad94 | secondary text (≥ 4.5:1) |
+| `edge` | #111111 | #d9d0b2 | 2px outlines |
+| `line` | ink 18% | ink 18% | rulings between rows |
+| `accent` | #ffe14d | #ffd84a | highlighter fill: primary action, current page, selected tab, today, next |
+| `accent-ink` | #111111 | #17160f | text on the highlighter |
+| `link` | #6b5800 | #ffd84a | link and data text (yellow is never text on paper) |
+| `pink` | #ff6fa8 | #ff7eb3 | binding edge, unread |
+| `mint` | #8de4b8 | #7fdcae | shared, done, avatar |
+| `ok` / `warn` / `bad` | #1d6b42 / #8a5600 / #b42d24 | #7fdcae / #ffc35a / #ff8a80 | status only |
 
-- **Type:** Geist (UI) and Geist Mono (data only: times, dates, amounts,
-  counts, keys). Sentence case everywhere; no uppercase eyebrow labels.
-- **Radii:** 8 (controls), 14 (cards), 22 (hero, dialogs).
-- **`bg-tidal`** is reserved for JARVIS surfaces and the Home hero.
-- **Texture:** a fixed feTurbulence grain behind everything
-  (`--grain-opacity` 0.035 light / 0.05 night). Never over text blocks.
+`violet` and `periwinkle` are kept as chart-series names and point at pink
+and mint.
+
+- **Type:** Geist (UI) and Geist Mono (data: times, dates, amounts, counts,
+  keys). Headings are extrabold with tight tracking; sentence case. The
+  `label` utility (11px bold uppercase) is for group labels in the index
+  only, not eyebrows above headings.
+- **Radii:** 2–3px everywhere. Round shapes are kept for status dots,
+  colour swatches, progress tracks and the record player.
+- **Depth:** flat by default. `raised` (4px hard offset) on the one panel a
+  screen leads with; `hard` (2px) on primary actions. No blur, glass or
+  gradients.
+- **Utilities:** `card` (2px edge), `edge` (2px border), `hl` (highlighter
+  behind text), `raised`, `hard`.
 - **Density:** `html[data-density]` comfortable | compact sets
   `--pad-card`, `--gap-grid`, `--row` (Settings › This device).
 
@@ -34,28 +48,40 @@ Defined in `apps/web/src/index.css` and used through Tailwind names.
 
 `--ease-out` cubic-bezier(0.23,1,0.32,1), `--ease-drawer`
 cubic-bezier(0.32,0.72,0,1). Transform and opacity only, under 300 ms.
-`.press` scales to 0.97 on press. Popovers (`.pop`), drawers (`.drawer`)
-and dialogs enter with `@starting-style`. Keyboard-opened surfaces don't
-animate. `prefers-reduced-motion` removes movement (the turntable stops
-spinning; music keeps playing).
+`.press` scales to 0.97 on press, and a pressed `hard` button drops its
+shadow. Popovers, drawers and dialogs enter with `@starting-style`;
+`prefers-reduced-motion` removes movement (the turntable stops spinning;
+music keeps playing).
 
 ## Components
 
-- `Panel` — card. Title "Name · data" renders the name in sans and the
-  data part in mono muted.
-- `Button` — `primary` (accent fill), default (outline), `ghost`, `danger`.
-- `StatusChip` — dot + sentence + mono value.
-- `Empty` — honest empty state with one next action.
-- `Icon` (`components/icons.tsx`) — authored 24-px, 1.6-stroke line icons.
-  No emoji or text glyphs as icons.
-- Shell: grouped sidebar with icons, page header (title, sync status,
-  quick task, JARVIS panel toggle), JARVIS slide-out panel (≥ 1024 px),
-  phone tab bar (Home, Tasks, JARVIS, Calendar, Modules), shortcuts dialog
-  (`?`), sync/offline `StatusIndicator` with detail on demand.
+- `Panel`: outlined card with a ruled header; `raised` for the lead panel.
+- `Button`: `primary` (highlighter fill, ink outline, hard shadow), default
+  (outline), `ghost`, `danger`.
+- `StatusChip`: dot, label and a mono value.
+- `Empty`: dashed outline, bold title, one next action.
+- `Icon` (`components/icons.tsx`): drawn 24px line icons. No emoji or text
+  glyphs as icons.
+- `LayoutEditor`: Edit layout controls (move, full width, hide, add, reset)
+  shared by Home and Together.
+- Shell: the sidebar is a notebook index (pink spine, ruled rows, current
+  page highlighted); the phone tab bar has a pink strip, square tabs and a
+  solid ink Ask button; the header is solid paper.
+
+## Screens
+
+- **Home:** a date header with the weekday highlighted and one at-a-glance
+  line, then Today. The first widget leads the desktop bento (two columns
+  by two rows, raised) with Suggested next beside it; on a phone the next
+  commitment and what is due are above the fold. Widgets are the owner's
+  saved layout behind Edit layout.
+- **Together:** one page. Next together leads, then approvals and free
+  time; chat, shared costs and Listen Together are one click away.
+- Lists are ruled rows (`divide-y divide-line`), not cards.
 
 ## Rules
 
-- Colour concentrates in data and selected panels; chrome stays neutral.
+- Yellow marks one thing per region: what is current, next, or primary.
 - Every chart has a table equivalent.
 - Interface sounds are off by default and separate from music.
 - No inert controls; no sample data presented as real.

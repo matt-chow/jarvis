@@ -218,6 +218,16 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-08 — Notebook redesign, slices 4–5: modules and docs (D-059)
+
+- Modules: pill buttons, chips, filters and view switches are square
+  (Calendar, Budget, Reminders, planner, categories, share links); round
+  shapes stay only for status dots, swatches, progress tracks and the
+  record player. Text glyphs used as icons (✓ ✕ × ⚑ ↑ ↓) are drawn icons
+  or a warn dot with an accessible name.
+- Docs: DESIGN.md rewritten for the notebook system; AGENTS.md no longer
+  requires an approved Paper design (D-059); PRODUCT.md points at D-059.
+
 ### 2026-12-08 — Notebook redesign, slices 2–3: shell, Home and Together (D-059)
 
 - Shell: the sidebar is a notebook index with a pink binding spine, ruled

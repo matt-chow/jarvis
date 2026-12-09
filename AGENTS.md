@@ -22,8 +22,9 @@ Instructions for AI coding agents (and humans) working in this repository.
 - Work in vertical slices (see docs/ROADMAP.md milestones). Commit each
   verified slice on `main` (owner-approved policy); never push or deploy
   without approval. Update PROGRESS.md after every slice.
-- Screens without an approved Paper design are provisional (DECISIONS D-013):
-  reuse existing components and don't invent a new aesthetic.
+- The design source is DESIGN.md and the shipped components (DECISIONS D-059;
+  no Paper approval needed). Reuse the tokens and components and don't invent
+  a new aesthetic.
 
 ## Definition of Done
 

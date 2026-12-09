@@ -14,11 +14,12 @@ assistant that turns plain sentences into previewed, undoable changes.
   record scoped to the signed-in owner, works offline with a sync outbox,
   no third-party embeds or paid APIs, no bank connections.
 - **Mode:** Operate. Scanability, consistency, keyboard speed, and calm
-  outrank expression. Personality lives in details: the printed-planner
-  grid, paper grain, the turntable, quiet streak acknowledgements.
+  outrank expression. Personality lives in details: the notebook's
+  highlighter and ruled rows, the pink binding, the turntable, quiet streak
+  acknowledgements.
 - **Voice:** plain, short, sentence case. Say what happened and what to do
   next. No exclamation marks, no jokes in errors, no fake data presented
   as real.
 
 Design system: [DESIGN.md](DESIGN.md). Decisions: docs/DECISIONS.md
-(D-046 tokens, D-050 the personal-home redesign).
+(D-059 the notebook redesign; D-046 and D-050 are the earlier look).
