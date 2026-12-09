@@ -76,7 +76,7 @@ export function Projects({ online }: ModuleProps) {
   );
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <Panel title={`projects${state.projects ? ` · ${active.length} active` : ""}`}>
         {offline && state.projects && (
           <p className="mb-3 rounded-lg border-2 border-dashed border-edge bg-band px-3.5 py-2.5 text-sm">

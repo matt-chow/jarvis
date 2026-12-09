@@ -32,7 +32,7 @@ export function Music({ online }: ModuleProps) {
   return (
     <div className="flex flex-col gap-5">
     <NowPlaying />
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <Panel
         title={`library${lib ? ` · ${lib.tracks.length}` : ""}`}
         actions={
@@ -181,7 +181,7 @@ function LocalFiles() {
   return (
     <Panel title="from this device">
       <p className="mb-3 text-sm text-muted">Play audio files without uploading them. They stay for this session only: reloading or closing the page forgets them. To keep a track, upload it to your library.</p>
-      <input type="file" accept="audio/*" multiple aria-label="Play files from this device" onChange={(e) => pick(e.target.files)} className="max-w-full text-sm text-ink file:mr-3 file:rounded-sm file:border file:border-line file:bg-panel file:px-3 file:py-1.5 file:text-[13px] file:text-ink" />
+      <input type="file" accept="audio/*" multiple aria-label="Play files from this device" onChange={(e) => pick(e.target.files)} className="max-w-full text-sm text-ink file:mr-3 file:min-h-9 file:rounded-full file:border-2 file:border-edge file:bg-panel file:px-4 file:font-display file:text-[13px] file:font-bold file:text-ink file:cursor-pointer" />
     </Panel>
   );
 }
@@ -210,7 +210,7 @@ function Upload({ disabled, onUploaded }: { disabled: boolean; onUploaded: () =>
     <div className="flex flex-wrap items-center gap-2">
       <label className={`inline-flex ${disabled ? "opacity-50" : "cursor-pointer"}`}>
         <span className="sr-only">Upload audio</span>
-        <input ref={input} type="file" accept="audio/*" multiple disabled={disabled} aria-label="Upload audio" onChange={(e) => void upload(e.target.files)} className="max-w-full text-xs text-ink file:mr-3 file:rounded-sm file:border file:border-line file:bg-panel file:px-3 file:py-1.5 file:text-[13px] file:text-ink" />
+        <input ref={input} type="file" accept="audio/*" multiple disabled={disabled} aria-label="Upload audio" onChange={(e) => void upload(e.target.files)} className="max-w-full text-xs text-ink file:mr-3 file:min-h-9 file:rounded-full file:border-2 file:border-edge file:bg-panel file:px-4 file:font-display file:text-[13px] file:font-bold file:text-ink file:cursor-pointer" />
       </label>
       {status && (
         <span role="status" className="text-xs text-muted">

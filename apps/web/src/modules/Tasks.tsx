@@ -121,7 +121,7 @@ export function Tasks({ online }: ModuleProps) {
   }, [selected, state.tasks]);
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <Panel
         title={`tasks${state.tasks ? ` · ${(state.tasks ?? []).filter((t) => !t.parent_id && isOpen(t)).length} open` : ""}`}
         actions={
@@ -441,7 +441,7 @@ function Check({ task, disabled, onToggle }: { task: Task; disabled: boolean; on
       aria-label={`${done ? "Reopen" : "Complete"} “${task.title}”`}
       disabled={disabled}
       onClick={onToggle}
-      className={`grid size-5 shrink-0 place-items-center rounded-[5px] border-2 text-[11px] leading-none transition ${
+      className={`relative grid size-5 shrink-0 place-items-center rounded-[5px] border-2 text-[11px] after:absolute after:-inset-3 after:content-[''] leading-none transition ${
         done ? "border-edge bg-mint text-[#111111]" : "border-edge bg-panel hover:bg-accent"
       } disabled:opacity-50`}
     >

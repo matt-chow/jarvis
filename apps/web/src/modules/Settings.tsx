@@ -251,7 +251,7 @@ export function Settings({ online, session }: ModuleProps) {
           </Button>
         </form>
         {newSecret && (
-          <div role="status" className="mt-3 rounded-sm border border-ink bg-sunken/60 p-3">
+          <div role="status" className="mt-3 rounded-lg border-2 border-edge bg-sunken/60 p-3">
             <p className="text-sm">
               Copy the token for <span className="font-medium">{newSecret.name}</span> now. It won't be shown again.
             </p>

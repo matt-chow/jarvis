@@ -31,13 +31,13 @@ export function Ask({ online }: Pick<ModuleProps, "online">) {
           />
         </label>
         <div className="mt-3 flex flex-wrap gap-2">
-          {APPS.map((a) => (
+          {APPS.map((a, i) => (
             <a
               key={a.id}
               href={askUrl(a.id, question)}
               target="_blank"
               rel="noopener noreferrer"
-              className="press inline-flex min-h-10 items-center rounded-lg border-2 border-edge bg-panel px-4 text-sm font-medium hover:border-ink"
+              className={`press edge inline-flex min-h-10 items-center rounded-full px-5 font-display text-[14px] font-bold ${i === 0 ? "hard bg-accent text-accent-ink" : "bg-panel hover:bg-sunken"}`}
             >
               {a.label}
             </a>

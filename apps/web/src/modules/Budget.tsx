@@ -222,7 +222,7 @@ function Overview({ data, state, today, onOpen }: { data: BudgetData; state: Bud
   const catMax = Math.max(1, ...cats.map((c) => c.amount));
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex flex-col gap-5">
         <Panel title="summary" actions={<RangePicker value={preset} onChange={setPreset} />}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -564,7 +564,7 @@ function TransactionForm(props: {
     setBusy(false);
   };
 
-  const field = "flex flex-col gap-1 text-xs text-muted";
+  const field = "flex flex-col gap-1.5 font-display text-[11px] font-extrabold tracking-[0.08em] uppercase [&>*]:font-sans [&>*]:font-normal [&>*]:tracking-normal [&>*]:normal-case";
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label={recurring ? "Recurring item" : "Transaction"}>
       <div role="radiogroup" aria-label="Type" className="flex gap-1">
@@ -735,7 +735,7 @@ function AccountForm({ data, initial, onSave, onCancel, onDelete }: { data: Budg
     setProblem(undefined);
     await onSave({ name: name.trim(), kind, opening_balance: minor, archived });
   };
-  const field = "flex flex-col gap-1 text-xs text-muted";
+  const field = "flex flex-col gap-1.5 font-display text-[11px] font-extrabold tracking-[0.08em] uppercase [&>*]:font-sans [&>*]:font-normal [&>*]:tracking-normal [&>*]:normal-case";
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label="Account">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -848,7 +848,7 @@ function GoalForm({ data, initial, onSave, onCancel, onDelete }: { data: BudgetD
     setProblem(undefined);
     await onSave({ name: name.trim(), target: t, saved: s, target_date: by || null });
   };
-  const field = "flex flex-col gap-1 text-xs text-muted";
+  const field = "flex flex-col gap-1.5 font-display text-[11px] font-extrabold tracking-[0.08em] uppercase [&>*]:font-sans [&>*]:font-normal [&>*]:tracking-normal [&>*]:normal-case";
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label="Goal">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -951,7 +951,7 @@ function Categories({ data, state, today }: { data: BudgetData; state: BudgetSta
     );
   };
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
       {group("expense")}
       {group("income")}
     </div>
@@ -971,7 +971,7 @@ function CategoryForm({ data, kind, initial, onSave, onCancel, onDelete }: { dat
     setProblem(undefined);
     await onSave({ name: name.trim(), kind, color, monthly_budget: kind === "expense" ? minor : null });
   };
-  const field = "flex flex-col gap-1 text-xs text-muted";
+  const field = "flex flex-col gap-1.5 font-display text-[11px] font-extrabold tracking-[0.08em] uppercase [&>*]:font-sans [&>*]:font-normal [&>*]:tracking-normal [&>*]:normal-case";
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label="Category">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -1116,7 +1116,7 @@ function Files({ data, state, today }: { data: BudgetData; state: BudgetState; t
   };
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <Panel title="import a CSV file">
         <p className="mb-3 max-w-prose text-sm text-muted">
           Use a CSV export from your bank or a spreadsheet. The first row needs column names, including <span className="font-mono">date</span> (YYYY-MM-DD) and <span className="font-mono">amount</span>, or <span className="font-mono">debit</span> and <span className="font-mono">credit</span>. Negative amounts count as spending. You'll see every row before anything is saved.
@@ -1127,7 +1127,7 @@ function Files({ data, state, today }: { data: BudgetData; state: BudgetState; t
             <input
               type="file"
               accept=".csv,text/csv"
-              className="text-sm text-ink file:mr-3 file:rounded-sm file:border file:border-line file:bg-panel file:px-3 file:py-1.5 file:text-[13px] file:text-ink"
+              className="text-sm text-ink file:mr-3 file:min-h-9 file:rounded-full file:border-2 file:border-edge file:bg-panel file:px-4 file:font-display file:text-[13px] file:font-bold file:text-ink file:cursor-pointer"
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 setResult(undefined);

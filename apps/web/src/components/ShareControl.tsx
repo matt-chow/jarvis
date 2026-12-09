@@ -25,7 +25,7 @@ export function ShareControl({ kind, id }: { kind: "task" | "event"; id: string 
   if (shared === undefined) return null;
   return shared ? (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <a href="#/together" className="inline-flex items-center gap-1.5 rounded-sm border border-ink px-2.5 py-1 text-xs text-link">
+      <a href="#/together" className="inline-flex items-center gap-1.5 rounded-lg border-2 border-edge px-2.5 py-1 text-xs text-link">
         Shared · changes need your partner
       </a>
       <a href={`#/together?thread=${kind}:${encodeURIComponent(id)}`} className="text-xs text-link underline">

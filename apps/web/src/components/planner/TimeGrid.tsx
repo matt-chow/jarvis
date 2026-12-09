@@ -295,7 +295,7 @@ export function TimeGrid(props: TimeGridProps) {
                 {sel?.day === day && (
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-1 rounded-sm border border-ink bg-accent/15"
+                    className="pointer-events-none absolute inset-x-1 rounded-md border-2 border-edge bg-accent/40"
                     style={{ top: (Math.min(sel.a, sel.b) - range[0]) * ppm, height: Math.max(4, Math.abs(sel.b - sel.a) * ppm) }}
                   />
                 )}
@@ -333,7 +333,7 @@ export function TimeGrid(props: TimeGridProps) {
                 {drag && drag.moved && drag.preview.date === d && (
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-1 z-20 rounded-sm border-2 border-ink bg-accent/20 px-1.5 py-0.5 text-[11px] font-medium text-ink shadow-lg"
+                    className="pointer-events-none absolute inset-x-1 z-20 rounded-md border-2 border-edge bg-accent px-1.5 py-0.5 text-[11px] font-bold text-accent-ink shadow-[var(--hard-sm)]"
                     style={{ top: (drag.preview.start - range[0]) * ppm, height: Math.max(18, (drag.preview.end - drag.preview.start) * ppm - 2) }}
                   >
                     {clockLabel(drag.preview.start)}–{clockLabel(drag.preview.end)} · {drag.item.title}

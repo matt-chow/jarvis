@@ -85,7 +85,7 @@ function SyncConflicts({ state, names }: { state: RemindersState; names: (id: st
     }
   };
   return (
-    <section aria-label="Sync conflicts" className="mb-3 rounded-sm border border-warn bg-sunken/60 px-3 py-2 text-sm">
+    <section aria-label="Sync conflicts" className="mb-3 rounded-lg border-2 border-warn bg-sunken/60 px-3 py-2 text-sm">
       <p className="label mb-2 text-warn">sync conflicts · {state.conflicts.length}</p>
       <ul className="flex flex-col gap-3">
         {state.conflicts.map((c) => {
@@ -201,7 +201,7 @@ export function Reminders({ online }: ModuleProps) {
         }[view];
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <Panel
         title={`reminders${state.reminders ? ` · ${counts.all} open` : ""}`}
         actions={
@@ -816,7 +816,7 @@ function ReminderDetail(props: {
                       aria-pressed={on}
                       disabled={ro}
                       onClick={() => setRule({ weekdays: on ? rule.weekdays.filter((x) => x !== i) : [...rule.weekdays, i].sort() })}
-                      className={`min-h-7 rounded-sm border px-2.5 text-[12px] ${on ? "border-ink bg-sunken text-ink" : "border-line text-muted hover:text-ink"}`}
+                      className={`min-h-7 rounded-full border-2 font-display font-bold px-2.5 text-[12px] ${on ? "border-edge bg-sunken text-ink" : "border-edge text-muted hover:text-ink"}`}
                     >
                       {d}
                     </button>

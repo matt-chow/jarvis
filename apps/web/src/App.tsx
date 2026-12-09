@@ -253,7 +253,7 @@ export function App() {
             >
               {user.displayName.trim().charAt(0).toUpperCase() || "·"}
             </a>
-            <button type="button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts and help" className="grid size-9 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink lg:hidden">
+            <button type="button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts and help" className="press edge grid size-9 place-items-center rounded-full bg-panel hover:bg-sunken lg:hidden">
               <Icon name="help" />
             </button>
           </div>

@@ -212,6 +212,24 @@
     width: 12px;
     height: 12px;
   }
+  /* Touch screens scroll with the finger: keep the system overlay, don't paint a thumb over the page. */
+  @media (pointer: coarse) {
+    * {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+  }
+
+  /* Native checks, radios, and ranges take the ink, at a size you can hit. */
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--ink);
+  }
+  input[type="range"] {
+    accent-color: var(--ink);
+  }
   ::-webkit-scrollbar-thumb {
     background: var(--ink);
     border: 4px solid transparent;
@@ -251,6 +269,7 @@
   text-decoration-thickness: 0.08em;
   text-underline-offset: 0.12em;
   text-decoration-color: var(--ink);
+  text-decoration-skip-ink: none;
 }
 
 

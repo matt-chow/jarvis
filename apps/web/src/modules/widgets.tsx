@@ -75,14 +75,16 @@ export function TodayWidget({ online, className }: { online: boolean; className?
                 type="button"
                 aria-label={`Complete “${t.title}”`}
                 onClick={() => void tasks.update(t.id, { status: "done" })}
-                className="grid size-[18px] shrink-0 place-items-center rounded-[5px] border-2 border-ink/60 transition hover:border-ink hover:bg-accent"
+                className="relative grid size-[18px] shrink-0 place-items-center rounded-[5px] border-2 border-edge transition after:absolute after:-inset-3 after:content-[''] hover:bg-accent"
               />
-              <a href={`#/tasks?task=${t.id}`} className="min-w-0 truncate hover:underline">
-                {t.title}
-              </a>
-              <span className={`ml-auto shrink-0 font-mono text-[11px] ${t.due_date! < today ? "text-bad" : "text-muted"}`}>
-                {t.due_date! < today ? `overdue · ${formatDate(Date.parse(`${t.due_date}T00:00:00`))}` : "due today"}
-              </span>
+              <div className="flex min-w-0 flex-1 flex-col py-1 sm:flex-row sm:items-center sm:gap-3">
+                <a href={`#/tasks?task=${t.id}`} className="min-w-0 hover:underline">
+                  {t.title}
+                </a>
+                <span className={`shrink-0 font-mono text-[11px] sm:ml-auto ${t.due_date! < today ? "text-bad" : "text-muted"}`}>
+                  {t.due_date! < today ? `overdue · ${formatDate(Date.parse(`${t.due_date}T00:00:00`))}` : "due today"}
+                </span>
+              </div>
             </li>
           ))}
         </ul>

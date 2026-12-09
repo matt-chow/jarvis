@@ -138,7 +138,7 @@ export function MessageThread({
           const mine = m.author_id === me;
           return (
             <li key={m.id} className={`flex max-w-[85%] flex-col gap-0.5 ${mine ? "self-end items-end" : "self-start"}`}>
-              <p className={`whitespace-pre-wrap break-words rounded-md border px-3 py-2 text-[15px] ${mine ? "border-ink" : "border-line bg-sunken"}`}>{m.body}</p>
+              <p className={`whitespace-pre-wrap break-words rounded-lg border-2 px-3 py-2 text-[15px] ${mine ? "border-edge" : "border-edge bg-sunken"}`}>{m.body}</p>
               <span className="font-mono text-xs text-muted">
                 {mine ? "You" : partnerName} · {time(m.created_at)}
                 {m === lastMine && seenAt !== null && seenAt >= m.created_at ? " · Seen" : ""}
@@ -148,7 +148,7 @@ export function MessageThread({
         })}
         {pending.map((p) => (
           <li key={p.client_id} className="flex max-w-[85%] flex-col items-end gap-0.5 self-end">
-            <p className="whitespace-pre-wrap break-words rounded-md border border-dashed border-line px-3 py-2 text-[15px] text-muted">{p.body}</p>
+            <p className="whitespace-pre-wrap break-words rounded-lg border-2 border-dashed border-edge px-3 py-2 text-[15px] text-muted">{p.body}</p>
             <span className="font-mono text-xs text-muted">Waiting to send</span>
           </li>
         ))}

@@ -224,7 +224,7 @@ export function Files({ online }: ModuleProps) {
           </p>
         )}
 
-        {!offline && <div className={`rounded-sm border border-dashed px-3 py-2 text-center text-xs ${dragging ? "border-ink text-link" : "border-line text-muted"}`}>
+        {!offline && <div className={`rounded-lg border-2 border-dashed px-3 py-2 text-center text-xs ${dragging ? "border-edge text-link" : "border-edge text-muted"}`}>
           {busy ? status : "Drop files here to upload to this folder"}
         </div>}
         {!busy && status && (

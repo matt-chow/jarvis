@@ -71,7 +71,7 @@ export function Journal({ online }: ModuleProps) {
       <Panel
         title="journal"
         actions={
-          <Button className={small} onClick={() => go(today)} disabled={date === today}>
+          <Button className={`${small} disabled:cursor-default disabled:bg-ink disabled:text-canvas disabled:opacity-100`} onClick={() => go(today)} disabled={date === today}>
             Today
           </Button>
         }

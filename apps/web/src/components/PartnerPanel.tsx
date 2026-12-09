@@ -133,7 +133,7 @@ export function PartnerPanel({ online }: { online: boolean }) {
             </Button>
           )}
           {link && (
-            <div role="status" className="mt-3 rounded-sm border border-ink bg-sunken/60 p-3">
+            <div role="status" className="mt-3 rounded-lg border-2 border-edge bg-sunken/60 p-3">
               <p className="text-sm">Send this link to your partner. It works once, for 7 days, and won't be shown again.</p>
               <code className="mt-2 block font-code text-xs break-all select-all">{link}</code>
               <div className="mt-2 flex gap-2">
@@ -152,7 +152,7 @@ export function PartnerPanel({ online }: { online: boolean }) {
       {state.kind === "partnered" && (
         <div className="mt-3">
           {confirmRemove ? (
-            <div role="alertdialog" aria-label="Remove partner" className="rounded-sm border border-bad p-3">
+            <div role="alertdialog" aria-label="Remove partner" className="rounded-lg border-2 border-bad p-3">
               <p className="text-sm">
                 Remove {state.partner.display_name}? Their passkeys, sign-ins, and device tokens stop working. Their own items stay in the
                 database, private to them.

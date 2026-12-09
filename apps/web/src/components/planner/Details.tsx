@@ -28,7 +28,7 @@ function Overlaps({ spot, items, ignore }: { spot?: Spot; items: CalItem[]; igno
   const found = conflicts({ ...spot, ignore }, items);
   if (!found.length) return null;
   return (
-    <p role="status" className="rounded-sm border border-warn/40 bg-warn/10 px-2.5 py-1.5 text-xs text-warn">
+    <p role="status" className="rounded-lg border-2 border-warn bg-panel px-2.5 py-1.5 text-xs text-warn">
       {conflictText(found)} You can still save it.
     </p>
   );
@@ -632,7 +632,7 @@ export function ItemDetails(props: {
       </div>
 
       {found.length > 0 && (
-        <p role="status" className="rounded-sm border border-warn/40 bg-warn/10 px-2.5 py-1.5 text-xs text-warn">
+        <p role="status" className="rounded-lg border-2 border-warn bg-panel px-2.5 py-1.5 text-xs text-warn">
           {conflictText(found)}
         </p>
       )}

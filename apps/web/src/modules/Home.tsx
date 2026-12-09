@@ -48,7 +48,9 @@ export function Home(props: ModuleProps) {
   const mine = layoutOf(prefs);
   /** Apply `f` to the latest layout (not this render's), so quick edits all count. */
   const saveMine = (f: (current: Required<Layout>) => Layout) => void update((p) => ({ dashboard: f(layoutOf(p)) }));
-  const [lead, ...others] = mine.widgets;
+  // The cover holds the first two widgets; the rest sit on the band.
+  const cover = mine.widgets.slice(0, 2);
+  const others = mine.widgets.slice(2);
 
   return (
     <div>
@@ -79,16 +81,14 @@ export function Home(props: ModuleProps) {
           )}
         </div>
         {!editing && (
-          <div className="row-start-2 min-w-0 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:pt-2">
-            {lead ? (
-              <Book>
-                <Widget id={lead} props={props} />
-              </Book>
-            ) : (
-              <Book>
+          <div className="row-start-2 flex min-w-0 flex-col lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:pt-2">
+            <Book>
+              {cover.length > 0 ? (
+                cover.map((id) => <Widget key={id} id={id} props={props} />)
+              ) : (
                 <p className="rounded-lg border-[2.5px] border-edge bg-panel p-5 text-[15px]">Your dashboard is empty. Use Edit layout to add widgets.</p>
-              </Book>
-            )}
+              )}
+            </Book>
           </div>
         )}
       </div>
@@ -121,12 +121,16 @@ export function Home(props: ModuleProps) {
   );
 }
 
-/** The cover: yellow, a pink binding down the left, on its block shadow. Holds the lead sticker. */
+/** The cover: yellow, a pink binding down the left, page edges down the right, on its block shadow. Holds the lead stickers. */
 function Book({ children }: { children: ReactNode }) {
   return (
-    <div className="relative rounded-2xl border-[2.5px] border-edge bg-accent py-5 pr-4 pl-9 shadow-[var(--hard)] md:py-7 md:pr-7 md:pl-14">
-      <span aria-hidden className="absolute inset-y-0 left-0 w-5 rounded-l-[13px] border-r-[2.5px] border-edge bg-pink md:w-8" />
-      <div className="land [&>section]:shadow-[var(--hard-sm)]">{children}</div>
+    <div className="relative flex-1 pr-2.5">
+      <span aria-hidden className="absolute inset-y-4 right-0 w-4 rounded-r-lg border-[2.5px] border-edge bg-panel" />
+      <span aria-hidden className="absolute inset-y-2 right-[5px] w-4 rounded-r-lg border-[2.5px] border-edge bg-panel" />
+      <div className="relative h-full rounded-2xl border-[2.5px] border-edge bg-accent py-5 pr-4 pl-9 shadow-[var(--hard)] md:py-7 md:pr-7 md:pl-14">
+        <span aria-hidden className="absolute inset-y-0 left-0 w-5 rounded-l-[13px] border-r-[2.5px] border-edge bg-pink md:w-8" />
+        <div className="land flex flex-col gap-5 [&>section]:shadow-[var(--hard-sm)]">{children}</div>
+      </div>
     </div>
   );
 }

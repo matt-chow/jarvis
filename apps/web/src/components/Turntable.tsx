@@ -14,9 +14,10 @@ export function Turntable({ playing, progress, label, size = 280 }: { playing: b
 
   return (
     <svg viewBox="0 0 300 260" width={size} height={(size * 260) / 300} className="max-w-full" aria-hidden focusable="false">
-      {/* plinth */}
-      <rect x="4" y="4" width="292" height="252" rx="14" fill="var(--color-sunken)" stroke="var(--color-line)" />
-      <rect x="14" y="14" width="272" height="232" rx="9" fill="none" stroke="var(--color-line)" strokeDasharray="1 5" />
+      {/* plinth on its block shadow */}
+      <rect x="10" y="10" width="286" height="246" rx="14" fill="var(--color-edge)" />
+      <rect x="3" y="3" width="286" height="246" rx="14" fill="var(--color-band)" stroke="var(--color-edge)" strokeWidth="3" />
+      <rect x="13" y="13" width="266" height="226" rx="9" fill="none" stroke="var(--color-line)" strokeDasharray="1 5" />
       {/* platter and record */}
       <circle cx="122" cy="130" r="108" fill="var(--color-line)" />
       <g className="turntable-record" data-playing={playing || undefined} style={{ transformOrigin: "122px 130px" }}>

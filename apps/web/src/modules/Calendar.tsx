@@ -322,7 +322,7 @@ export function Calendar({ online }: ModuleProps) {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
-          <Button className="min-h-9 px-3" onClick={() => setAnchor(today)} disabled={isCurrent && anchor === today}>
+          <Button className="min-h-9 px-3 disabled:cursor-default disabled:bg-ink disabled:text-canvas disabled:opacity-100" onClick={() => setAnchor(today)} disabled={isCurrent && anchor === today}>
             Today
           </Button>
           <button type="button" aria-label={`Previous ${view}`} onClick={() => go(-1)} className="press edge grid size-9 place-items-center rounded-full bg-panel hover:bg-sunken">
@@ -401,11 +401,11 @@ export function Calendar({ online }: ModuleProps) {
             ))}
           </select>
           <span className="flex items-center gap-2 pl-1 text-[11px] text-muted">
-            <span className="inline-block h-3 w-4 rounded-sm border-l-[3px] border-ink bg-accent/15" /> commitment
-            <span className="inline-block h-3 w-4 rounded-sm border border-dashed border-ink" /> flexible event
-            <span className="inline-block h-3 w-4 rounded-sm border border-dashed border-pink bg-pink/10" /> work session
+            <span className="inline-block h-3 w-4 rounded-[3px] border-2 border-edge bg-accent" /> commitment
+            <span className="inline-block h-3 w-4 rounded-[3px] border-2 border-dashed border-edge" /> flexible event
+            <span className="inline-block h-3 w-4 rounded-[3px] border-2 border-edge bg-pink" /> work session
             <span className="inline-block h-3 w-4 rounded-[3px] border-2 border-edge" /> ◆ deadline
-            <span className="inline-block h-3 w-4 rounded-sm border border-dotted border-warn bg-warn/10" /> 🔔 reminder
+            <span className="inline-block h-3 w-4 rounded-[3px] border-2 border-dotted border-warn" /> 🔔 reminder
           </span>
         </div>
       )}

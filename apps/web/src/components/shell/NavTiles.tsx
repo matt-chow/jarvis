@@ -19,10 +19,19 @@ export const HEADER_TILES: readonly { id: ModuleId; from?: "xl" }[] = [
 
 const SHOW = { xl: "hidden xl:flex" } as const;
 
-/** The tile face: a square with the icon; `on` is the pressed, current page. */
-export function TileFace({ icon, on, size = "md", tone = "accent", children }: { icon: IconName; on: boolean; size?: "md" | "sm"; tone?: "accent" | "ink"; children?: ReactNode }) {
+const PRESSED = "bg-pink text-[#111111] translate-x-[3px] translate-y-[3px] shadow-none";
+
+/** The tile face: a square with the icon; `on` is the pressed, current page ("below-xl": pressed only until the page's own tile appears at xl). */
+export function TileFace({ icon, on, size = "md", tone = "accent", children }: { icon: IconName; on: boolean | "below-xl"; size?: "md" | "sm"; tone?: "accent" | "ink"; children?: ReactNode }) {
   const box = size === "md" ? "size-10" : "size-9";
-  const fill = on ? "bg-pink text-[#111111] translate-x-[3px] translate-y-[3px] shadow-none" : tone === "ink" ? "bg-ink text-canvas shadow-[3px_3px_0_0_var(--edge)]" : "bg-accent text-accent-ink shadow-[3px_3px_0_0_var(--edge)]";
+  const fill =
+    on === true
+      ? PRESSED
+      : on === "below-xl"
+        ? `${PRESSED} xl:bg-ink xl:text-canvas xl:translate-x-0 xl:translate-y-0 xl:shadow-[3px_3px_0_0_var(--edge)]`
+        : tone === "ink"
+          ? "bg-ink text-canvas shadow-[3px_3px_0_0_var(--edge)]"
+          : "bg-accent text-accent-ink shadow-[3px_3px_0_0_var(--edge)]";
   return (
     <span className={`relative grid ${box} shrink-0 place-items-center rounded-md border-[2.5px] border-edge transition-[transform,box-shadow] duration-150 ease-[var(--ease-out)] group-hover:-translate-x-px group-hover:-translate-y-px group-active:translate-x-[3px] group-active:translate-y-[3px] group-active:shadow-none ${fill}`}>
       <Icon name={icon} size={size === "md" ? 20 : 19} strokeWidth={2} />
@@ -64,7 +73,8 @@ export function IndexTile({ active, onHelp }: { active: ModuleId; onHelp: () => 
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const id = useId();
-  const inHeader = HEADER_TILES.some((t) => t.id === active && !t.from);
+  const tile = HEADER_TILES.find((t) => t.id === active);
+  const pressed = open || !tile ? true : tile.from === "xl" ? "below-xl" : false;
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
@@ -90,7 +100,7 @@ export function IndexTile({ active, onHelp }: { active: ModuleId; onHelp: () => 
   return (
     <div ref={box} className="relative">
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="group flex w-[5rem] flex-col items-center gap-1.5 rounded-md py-1">
-        <TileFace icon="modules" on={open || !inHeader} tone="ink" />
+        <TileFace icon="modules" on={pressed} tone="ink" />
         <span className="font-display text-[10px] font-extrabold tracking-[0.08em] text-ink/80 uppercase">Index</span>
       </button>
       {open && (

@@ -120,7 +120,7 @@ function DayPicker({ value, onChange, disabled }: { value: number[]; onChange: (
           title={WEEKDAY_NAMES[d]}
           disabled={disabled}
           onClick={() => toggle(d)}
-          className={`grid size-7 place-items-center rounded-sm border font-mono text-[11px] ${
+          className={`grid size-7 place-items-center rounded-lg border-2 font-mono text-[11px] ${
             value.includes(d) ? "border-ink bg-accent text-accent-ink" : "border-line text-muted hover:border-ink"
           } disabled:opacity-50`}
         >
@@ -193,7 +193,7 @@ function HabitRow({ habit, days, today, state }: { habit: HabitView; days: strin
                   if (!done) playUiSound("done");
                   void state.check(habit.id, d, !done);
                 }}
-                className={`grid size-8 place-items-center rounded-sm border font-mono text-[11px] ${
+                className={`grid size-8 place-items-center rounded-lg border-2 font-mono text-[11px] ${
                   done
                     ? "border-ink bg-accent text-accent-ink"
                     : scheduled

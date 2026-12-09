@@ -94,7 +94,7 @@ export function StatusIndicator({ online, health, sw, sync }: { online: boolean;
         title="Sync and offline status"
         className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-[13px] text-muted transition-colors hover:bg-sunken hover:text-ink sm:px-3"
       >
-        <span aria-hidden className={`size-2 rounded-full ${dot[s.tone]} ${s.tone === "accent" ? "animate-pulse motion-reduce:animate-none" : ""}`} />
+        <span aria-hidden className={`${s.tone === "ok" ? "size-2 rounded-full" : "size-2.5 rotate-45 rounded-[2px] border-[1.5px] border-edge"} ${dot[s.tone]} ${s.tone === "accent" ? "animate-pulse motion-reduce:animate-none" : ""}`} />
         <span role="status" aria-live="polite" className="sr-only sm:not-sr-only">
           {s.text}
         </span>
