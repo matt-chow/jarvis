@@ -218,6 +218,18 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-09 — Brutal notebook: app icon (D-060)
+
+- Favicon, PWA and apple-touch icons now use the Wordmark logo tile: a pink
+  tile on an ink border, with an ink ring and dot. This replaces the dark
+  terminal chevron. `scripts/generate-icons.mjs` draws the same tile. The
+  full-bleed PNGs leave out the border, because iOS and maskable icons crop
+  the corners.
+- The service worker cache version now hashes the precached `public/` files,
+  so a change to the icons alone still invalidates the old shell cache.
+- Verified: `npm run verify` and `npm run test:browser` are green. `npm run
+  smoke` could not start, because another project's workerd held port 8799.
+
 ### 2026-12-08 — Brutal notebook, milestones 4–8: modules, dialogs, finish review (D-060)
 
 - Every module on the system: 2px ink stickers instead of thin boxes,

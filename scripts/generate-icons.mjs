@@ -5,8 +5,8 @@ import { deflateSync } from "node:zlib";
 import { writeFileSync, mkdirSync } from "node:fs";
 
 const OUT = new URL("../apps/web/public/icons/", import.meta.url);
-const BG = [0x10, 0x12, 0x17];
-const FG = [0xf2, 0xa5, 0x41];
+const PINK = [0xff, 0x6f, 0xa3];
+const INK = [0x11, 0x11, 0x11];
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -27,17 +27,19 @@ function chunk(type, data) {
   return Buffer.concat([len, body, crc]);
 }
 
-/** Distance from point p to segment ab, all in 64-unit icon space. */
-function segDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+/** Inside the rounded rect [x0,x1]x[y0,y1] with corner radius r, in 64-unit icon space. */
+function inRect(x, y, x0, y0, x1, y1, r) {
+  if (x < x0 || x > x1 || y < y0 || y > y1) return false;
+  const cx = Math.min(Math.max(x, x0 + r), x1 - r), cy = Math.min(Math.max(y, y0 + r), y1 - r);
+  return Math.hypot(x - cx, y - cy) <= r;
 }
 
-function inGlyph(x, y) {
-  const chevron = Math.min(segDist(x, y, 17, 20, 31, 32), segDist(x, y, 31, 32, 17, 44)) <= 3;
-  const underscore = x >= 34 && x <= 48 && y >= 40 && y <= 45;
-  return chevron || underscore;
+/** Ink parts of the logo tile (Wordmark in ui.tsx): ring, dot, and the outer border when `rounded`. */
+function isInk(x, y, rounded) {
+  const ring = inRect(x, y, 17.75, 17.75, 46.25, 46.25, 6.25) && !inRect(x, y, 22.25, 22.25, 41.75, 41.75, 1.75);
+  const dot = inRect(x, y, 27, 27, 37, 37, 2);
+  const border = rounded && !inRect(x, y, 5, 5, 59, 59, 8.5);
+  return ring || dot || border;
 }
 
 /** `rounded`: transparent corners (favicon style); otherwise full bleed (iOS/maskable). */
@@ -52,16 +54,16 @@ function render(size, rounded) {
         for (let sx = 0; sx < SS; sx++) {
           const x = ((px + (sx + 0.5) / SS) / size) * 64;
           const y = ((py + (sy + 0.5) / SS) / size) * 64;
-          const r = 14, cx = Math.min(Math.max(x, r), 64 - r), cy = Math.min(Math.max(y, r), 64 - r);
+          const r = 13.5, cx = Math.min(Math.max(x, r), 64 - r), cy = Math.min(Math.max(y, r), 64 - r);
           if (rounded && Math.hypot(x - cx, y - cy) > r) continue;
           inside++;
-          if (inGlyph(x, y)) fg++;
+          if (isInk(x, y, rounded)) fg++;
         }
       }
       const n = SS * SS;
       const t = inside ? fg / inside : 0;
       const o = py * (size * 4 + 1) + 1 + px * 4;
-      for (let i = 0; i < 3; i++) raw[o + i] = Math.round(BG[i] + (FG[i] - BG[i]) * t);
+      for (let i = 0; i < 3; i++) raw[o + i] = Math.round(PINK[i] + (INK[i] - PINK[i]) * t);
       raw[o + 3] = Math.round((inside / n) * 255);
     }
   }

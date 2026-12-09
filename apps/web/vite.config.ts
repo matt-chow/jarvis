@@ -38,6 +38,8 @@ function serviceWorker(): Plugin {
       }
       const index = bundle["index.html"];
       if (index?.type === "asset") hash.update(index.source);
+      // Public files are precached too, so an icon-only change must still bump the cache.
+      for (const path of PUBLIC_SHELL) hash.update(path).update(readFileSync(new URL(`./public${path}`, import.meta.url)));
       // "/" (not "/index.html"): Workers Static Assets redirects /index.html → /.
       const precache = ["/", ...PUBLIC_SHELL, ...files];
       const helpers = readFileSync(pushHelpers, "utf8").replace(/^export /gm, "");
