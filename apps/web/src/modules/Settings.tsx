@@ -255,7 +255,7 @@ export function Settings({ online, session }: ModuleProps) {
             <p className="text-sm">
               Copy the token for <span className="font-medium">{newSecret.name}</span> now. It won't be shown again.
             </p>
-            <code className="mt-2 block font-mono text-xs break-all select-all">{newSecret.secret}</code>
+            <code className="mt-2 block font-code text-xs break-all select-all">{newSecret.secret}</code>
             <div className="mt-2 flex gap-2">
               <Button className={small} onClick={() => void navigator.clipboard?.writeText(newSecret.secret)}>
                 Copy

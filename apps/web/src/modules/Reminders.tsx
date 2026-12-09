@@ -418,7 +418,7 @@ function Check(props: { reminder: Reminder; disabled: boolean; onToggle: () => v
       aria-label={`${done ? "Reopen" : "Complete"} “${props.reminder.title}”`}
       disabled={props.disabled}
       onClick={props.onToggle}
-      className={`grid size-5 shrink-0 place-items-center rounded-sm border font-mono text-[11px] leading-none transition ${
+      className={`grid size-5 shrink-0 place-items-center rounded-[5px] border font-mono text-[11px] leading-none transition ${
         done ? "border-ok bg-ok text-canvas" : "border-line hover:border-ink"
       } disabled:opacity-50`}
     >

@@ -448,7 +448,7 @@ function GridItem(props: {
             e.stopPropagation();
             props.onToggleDone();
           }}
-          className={`absolute top-0.5 left-1 z-[2] grid size-4 place-items-center rounded-sm border text-[9px] ${item.done ? "border-ok bg-ok text-white" : "border-current"}`}
+          className={`absolute top-0.5 left-1 z-[2] grid size-4 place-items-center rounded-[5px] border text-[9px] ${item.done ? "border-ok bg-ok text-white" : "border-current"}`}
         >
           {item.done && <Icon name="check" size={10} />}
         </button>

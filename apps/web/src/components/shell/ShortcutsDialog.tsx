@@ -11,7 +11,7 @@ export function Keys({ s }: { s: Shortcut }) {
       {s.keys.map((k, i) => (
         <span key={i} className="flex items-center gap-1">
           {i > 0 && <span className="text-xs text-muted">{s.sequence ? "then" : "+"}</span>}
-          <kbd className="min-w-6 rounded-[5px] border border-line bg-sunken px-1.5 py-0.5 text-center font-mono text-xs">{keyLabel(k)}</kbd>
+          <kbd className="min-w-6 rounded-[5px] border border-line bg-sunken px-1.5 py-0.5 text-center font-code text-xs">{keyLabel(k)}</kbd>
         </span>
       ))}
     </span>

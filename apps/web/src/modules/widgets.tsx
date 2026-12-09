@@ -75,7 +75,7 @@ export function TodayWidget({ online, className }: { online: boolean; className?
                 type="button"
                 aria-label={`Complete “${t.title}”`}
                 onClick={() => void tasks.update(t.id, { status: "done" })}
-                className="grid size-[18px] shrink-0 place-items-center rounded-sm border-2 border-ink/60 transition hover:border-ink hover:bg-accent"
+                className="grid size-[18px] shrink-0 place-items-center rounded-[5px] border-2 border-ink/60 transition hover:border-ink hover:bg-accent"
               />
               <a href={`#/tasks?task=${t.id}`} className="min-w-0 truncate hover:underline">
                 {t.title}
@@ -125,7 +125,7 @@ export function HabitsWidget({ online, className }: { online: boolean; className
                 >
                   <span
                     aria-hidden
-                    className={`grid size-[22px] shrink-0 place-items-center rounded-sm border-2 transition ${done ? "border-ink bg-mint text-[#111111]" : "border-ink/60 bg-panel"}`}
+                    className={`grid size-[22px] shrink-0 place-items-center rounded-[5px] border-2 transition ${done ? "border-ink bg-mint text-[#111111]" : "border-ink/60 bg-panel"}`}
                   >
                     {done && <Icon name="check" size={14} />}
                   </span>
@@ -208,7 +208,7 @@ export function RemindersWidget({ online, className }: { online: boolean; classN
                   type="button"
                   aria-label={`Complete “${r.title}”`}
                   onClick={() => void state.complete(r)}
-                  className="grid size-[18px] shrink-0 place-items-center rounded-sm border-2 border-ink/60 transition hover:border-ink hover:bg-accent"
+                  className="grid size-[18px] shrink-0 place-items-center rounded-[5px] border-2 border-ink/60 transition hover:border-ink hover:bg-accent"
                 />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <a href={`#/reminders?reminder=${r.id}`} className="truncate hover:underline">

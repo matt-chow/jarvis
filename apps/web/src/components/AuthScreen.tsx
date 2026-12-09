@@ -88,7 +88,7 @@ export function AuthScreen({ setupRequired, unavailable, onSignedIn, onRetry }: 
             <form onSubmit={setup} className="flex flex-col gap-3">
               <p className="text-sm text-muted">
                 Create the owner account. You'll sign in with a passkey (Windows Hello, Face ID, Touch ID, or a security
-                key). The setup token is the <code className="font-mono text-ink">DIRECTORY_SETUP_TOKEN</code> secret.
+                key). The setup token is the <code className="font-code text-ink">DIRECTORY_SETUP_TOKEN</code> secret.
               </p>
               <label className="flex flex-col gap-1">
                 <span className="label">your name</span>

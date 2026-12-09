@@ -442,7 +442,7 @@ function Check({ task, disabled, onToggle }: { task: Task; disabled: boolean; on
       aria-label={`${done ? "Reopen" : "Complete"} “${task.title}”`}
       disabled={disabled}
       onClick={onToggle}
-      className={`grid size-5 shrink-0 place-items-center rounded-sm border font-mono text-[11px] leading-none transition ${
+      className={`grid size-5 shrink-0 place-items-center rounded-[5px] border font-mono text-[11px] leading-none transition ${
         done ? "border-ok bg-ok text-canvas" : "border-line hover:border-ink"
       } disabled:opacity-50`}
     >

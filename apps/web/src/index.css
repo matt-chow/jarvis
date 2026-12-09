@@ -1,12 +1,20 @@
 @import "tailwindcss";
 
-/* Notebook (D-059): a minimal neo-brutalist notebook. Ivory paper, near-black
- * ink, a yellow highlighter for "now" and the primary action, a pink binding
- * edge on the index, and mint for what is shared. Tokens are CSS variables so
- * light and night share one set of Tailwind utilities. DESIGN.md has the rules. */
+/* Brutal notebook (D-060): cream paper, heavy ink outlines, rounded stickers
+ * on hard block shadows, a yellow cover, a pink binding, mint pills. Drawn
+ * from the owner's reference image. Tokens are CSS variables so light and
+ * night share one set of Tailwind utilities. DESIGN.md has the rules. */
 
-/* Geist and Geist Mono (OFL, assets/fonts/OFL.txt), latin subset, self-hosted
- * so the service worker caches them and no third-party request is made. */
+/* Archivo, Geist and Geist Mono (OFL, assets/fonts/OFL.txt), latin subset,
+ * self-hosted so the service worker caches them and no third-party request is made. */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts/archivo-latin.woff2") format("woff2");
+}
+
 @font-face {
   font-family: "Geist";
   font-style: normal;
@@ -25,6 +33,7 @@
 
 @theme {
   --color-canvas: var(--canvas);
+  --color-band: var(--band);
   --color-panel: var(--panel);
   --color-sunken: var(--sunken);
   --color-line: var(--line);
@@ -44,21 +53,24 @@
   --color-bad: var(--bad);
 
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-display: "Archivo", "Geist", ui-sans-serif, system-ui, sans-serif;
+  /* Times and counts read as text, not code: mono is Geist with tabular figures (body default). Real code uses font-code. */
+  --font-mono: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-code: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Square, or nearly: a notebook has cut edges. Dots and the record stay round (rounded-full). */
-  --radius-xs: 1px;
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 3px;
-  --radius-xl: 3px;
-  --radius-2xl: 3px;
+  /* Rounded stickers and pills, as in the reference. Dots and the record stay round (rounded-full). */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  /* Depth is a hard offset block, never a soft blur (shadow-md / shadow-lg in code use these). */
+  /* Depth is a hard ink block, never a soft blur (shadow-md / shadow-lg in code use these). */
   --shadow-sm: var(--hard-sm);
   --shadow-md: var(--hard-sm);
   --shadow-lg: var(--hard);
@@ -66,87 +78,84 @@
 }
 
 :root {
-  --canvas: #fffcef; /* ivory paper */
-  --panel: #fffef9; /* a fresh sheet */
-  --rule: rgb(64 118 196 / 16%); /* ruled lines on the pad (light only) */
-  --margin: rgb(222 60 82 / 38%); /* the red margin line (light only) */
-  --sunken: #f5efd6; /* pressed paper: inputs, wells, hover */
-  --line: rgb(17 17 17 / 18%); /* the ruling */
+  --canvas: #fffdf0; /* cream paper */
+  --band: #fff3cf; /* the warm lower band */
+  --panel: #fffef8; /* a sticker */
+  --sunken: #f7f0d4; /* pressed paper: wells, hover */
+  --line: rgb(17 17 17 / 16%); /* hairline inside a sticker */
   --ink: #111111;
-  --muted: #57534a;
-  --accent: #ffe14d; /* highlighter: primary action, today, current, selected */
+  --muted: #55524a;
+  --accent: #ffe500; /* cover yellow: primary action, today, the current page */
   --accent-ink: #111111;
-  --link: #6b5800; /* readable highlighter ink for links on paper */
-  --pink: #ff6fa8; /* binding edge */
-  --mint: #8de4b8; /* shared, done */
+  --link: #7a6500; /* olive: the underlined word, links on paper */
+  --pink: #ff6fa3; /* binding spine, logo */
+  --mint: #7ee0a8; /* pills: tags, shared, done */
   --ok: #1d6b42;
   --warn: #8a5600;
   --bad: #b42d24;
   --edge: #111111;
-  --hard: 4px 4px 0 0 #111111;
-  --hard-sm: 2px 2px 0 0 #111111;
+  --hard: 6px 6px 0 0 #111111;
+  --hard-sm: 4px 4px 0 0 #111111;
   color-scheme: light;
 }
 
-/* Night: the same notebook in ink-black paper. Follows the system unless this device chose. */
+/* Night: the same notebook on ink-black paper. Follows the system unless this device chose. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --canvas: #17160f;
-    --rule: transparent;
-    --margin: transparent;
-    --panel: #211f17;
+    --band: #201e15;
+    --panel: #24221a;
     --sunken: #100f0a;
     --line: rgb(246 240 220 / 18%);
     --ink: #f6f0dc;
     --muted: #b5ad94;
-    --accent: #ffd84a;
+    --accent: #ffe500;
     --accent-ink: #17160f;
-    --link: #ffd84a;
+    --link: #ffe14d;
     --pink: #ff7eb3;
     --mint: #7fdcae;
     --ok: #7fdcae;
     --warn: #ffc35a;
     --bad: #ff8a80;
-    --edge: #d9d0b2;
-    --hard: 4px 4px 0 0 #000000;
-    --hard-sm: 2px 2px 0 0 #000000;
+    --edge: #e6dec2;
+    --hard: 6px 6px 0 0 #e6dec2;
+    --hard-sm: 4px 4px 0 0 #e6dec2;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="night"] {
   --canvas: #17160f;
-  --rule: transparent;
-  --margin: transparent;
-  --panel: #211f17;
+  --band: #201e15;
+  --panel: #24221a;
   --sunken: #100f0a;
   --line: rgb(246 240 220 / 18%);
   --ink: #f6f0dc;
   --muted: #b5ad94;
-  --accent: #ffd84a;
+  --accent: #ffe500;
   --accent-ink: #17160f;
-  --link: #ffd84a;
+  --link: #ffe14d;
   --pink: #ff7eb3;
   --mint: #7fdcae;
   --ok: #7fdcae;
   --warn: #ffc35a;
   --bad: #ff8a80;
-  --edge: #d9d0b2;
-  --hard: 4px 4px 0 0 #000000;
-  --hard-sm: 2px 2px 0 0 #000000;
+  --edge: #e6dec2;
+  --hard: 6px 6px 0 0 #e6dec2;
+  --hard-sm: 4px 4px 0 0 #e6dec2;
   color-scheme: dark;
 }
 
 :root {
   /* Density (Settings › Appearance, per device): card padding and grid gaps. */
   --pad-card: 1.25rem;
-  --gap-grid: 1rem;
+  --gap-grid: 1.5rem;
   --row: 2.75rem;
 }
 
 :root[data-density="compact"] {
   --pad-card: 0.875rem;
-  --gap-grid: 0.625rem;
+  --gap-grid: 1rem;
   --row: 2.25rem;
 }
 
@@ -170,12 +179,13 @@
   h1,
   h2,
   h3 {
+    font-family: var(--font-display);
     text-wrap: balance;
   }
 
   :focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
   }
 
   ::selection {
@@ -198,16 +208,17 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--ink) 35%, transparent) transparent;
+    scrollbar-color: var(--ink) transparent;
   }
 
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 12px;
+    height: 12px;
   }
   ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--ink) 35%, transparent);
-    border: 3px solid transparent;
+    background: var(--ink);
+    border: 4px solid transparent;
+    border-radius: 999px;
     background-clip: padding-box;
   }
 
@@ -218,36 +229,54 @@
   }
 }
 
-/* Small label: field names, column heads, metadata. The book's tracked caps, in the sans. */
+/* Small label: sticker titles, field names, column heads. The reference's tracked caps ("INSIDE THE BOOK"). */
 @utility label {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 800;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink);
 }
 
-/* Formerly the tidal gradient; now the highlighter block (logo mark, Ask). */
+/* Headlines and big numerals: Archivo, heavy and tight. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+/* The underlined word in a headline: olive ink over a thick ink underline ("Design loud."). */
+@utility mark {
+  color: var(--link);
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.12em;
+  text-decoration-color: var(--ink);
+}
+
+/* Formerly the tidal gradient; now the cover yellow (Ask). */
 @utility bg-tidal {
   background-color: var(--accent);
   color: var(--accent-ink);
 }
 
-/* A page in the notebook: ruled outline, flat. Add `raised` for the few key panels. */
+/* A sticker: heavy ink outline, rounded, sitting on its block shadow. `raised` lifts it further. */
 @utility card {
-  border: 2px solid var(--edge);
-  border-radius: var(--radius-md);
+  border: 2.5px solid var(--edge);
+  border-radius: var(--radius-lg);
   background-color: var(--panel);
+  box-shadow: var(--hard-sm);
 }
 
 @utility raised {
   box-shadow: var(--hard);
 }
 
-/* A 2px ink outline (controls). Add `hard` for the offset block on primary actions. */
+/* A heavy ink outline (controls). Add `hard` for the block shadow on actions. */
 @utility edge {
-  border-width: 2px;
+  border-width: 2.5px;
   border-color: var(--edge);
 }
 
@@ -285,7 +314,7 @@
   animation: blink 1.1s steps(1) infinite;
 }
 
-/* Popovers grow from their trigger; dialogs and the side panel ease in.
+/* Popovers drop onto the page from their trigger; dialogs and the side panel ease in.
  * Opacity only under reduced motion. */
 .pop {
   transition:
@@ -293,7 +322,7 @@
     transform 160ms var(--ease-out);
   @starting-style {
     opacity: 0;
-    transform: scale(0.96) translateY(-2px);
+    transform: translate(-4px, -6px);
   }
 }
 
@@ -310,7 +339,7 @@ dialog[open] {
     transform 180ms var(--ease-out);
   @starting-style {
     opacity: 0;
-    transform: translate(-4px, -4px);
+    transform: translate(-6px, -6px);
   }
 }
 
@@ -318,13 +347,18 @@ dialog[open] {
 .press {
   transition:
     transform 120ms var(--ease-out),
-    box-shadow 120ms var(--ease-out);
+    box-shadow 120ms var(--ease-out),
+    background-color 120ms var(--ease-out);
 }
 .press:active:not(:disabled) {
   transform: translate(1px, 1px);
 }
+.press.hard:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 0 var(--edge);
+}
 .press.hard:active:not(:disabled) {
-  transform: translate(2px, 2px);
+  transform: translate(4px, 4px);
   box-shadow: 0 0 0 0 transparent;
 }
 
@@ -337,6 +371,17 @@ dialog[open] {
 }
 .settle {
   animation: settle 220ms var(--ease-out);
+}
+
+/* Stickers land on the page once: a short drop onto their shadow. Home only. */
+@keyframes land {
+  from {
+    transform: translate(-6px, -10px);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.land {
+  animation: land 420ms var(--ease-out) both;
 }
 
 /* Turntable (D-050): the record turns at 33⅓ rpm only while audio plays; the
@@ -361,6 +406,7 @@ dialog[open] {
 @media (prefers-reduced-motion: reduce) {
   .cursor::after,
   .settle,
+  .land,
   .turntable-record {
     animation: none;
   }
@@ -375,21 +421,9 @@ dialog[open] {
     transition: none;
   }
   .press:active:not(:disabled),
+  .press.hard:hover:not(:disabled),
   .press.hard:active:not(:disabled) {
     transform: none;
-  }
-}
-
-/* The page as a ruled notebook pad (D-059): faint blue rules every 32px and a
-   red margin line on wider screens. Panels are fresh sheets laid on top.
-   Night sets both colours to transparent. The rules scroll with the page. */
-@utility paper {
-  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
-  background-attachment: local;
-  @media (width >= 48rem) {
-    background-image:
-      linear-gradient(to right, transparent 0 19px, var(--margin) 19px 21px, transparent 21px),
-      repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
   }
 }
 
@@ -403,5 +437,6 @@ dialog[open] {
 [data-drop] {
   outline: 3px dashed var(--ink);
   outline-offset: 4px;
+  border-radius: var(--radius-lg);
   background-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
