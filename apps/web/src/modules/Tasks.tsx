@@ -10,14 +10,11 @@ import { ShareControl } from "../components/ShareControl";
 import { describeError } from "../hooks/useCachedList";
 import { useHashParam } from "../hooks/useHashParam";
 import { reportIfUnauthorized } from "../hooks/useSession";
-import { useProjects } from "../hooks/useProjects";
 import { useTasks, type TasksState } from "../hooks/useTasks";
 import { useBlocks } from "../hooks/useBlocks";
 import { allocationLabel, allocations, atRisk, type Allocation } from "../lib/planner";
 import { REPEAT_LABELS, type Repeat } from "../lib/calendar";
 import { api } from "../lib/api";
-import { hashParam } from "../lib/modules";
-import type { Project } from "../lib/projects";
 import {
   PRIORITY_LABELS,
   STATUS_LABELS,
@@ -46,30 +43,12 @@ const FILTERS: { id: TaskFilter; label: string }[] = [
 
 const DUE_TONE = { overdue: "text-bad", today: "text-link", soon: "text-ink", later: "text-muted" } as const;
 const small = "min-h-7 px-2 text-[10px]";
-/** Project filter: "" = all, "none" = unassigned, otherwise a project id. */
-const NO_PROJECT = "none";
-
-function useProjectFilter(): [string, (v: string) => void] {
-  const read = () => hashParam(location.hash, "project") ?? "";
-  const [value, setValue] = useState(read);
-  useEffect(() => {
-    const onHash = () => setValue(read());
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
-  // Keep the filter in the URL so it survives reloads and can be linked to.
-  const set = (v: string) => (location.hash = v ? `/tasks?project=${v}` : "/tasks");
-  return [value, set];
-}
-
 export function Tasks({ online }: ModuleProps) {
   const state = useTasks(online);
-  const { projects } = useProjects(online);
   // Work sessions, for estimated vs scheduled time (D-047).
   const { blocks } = useBlocks(online);
   const allocs = useMemo(() => allocations(state.tasks ?? [], blocks ?? []), [state.tasks, blocks]);
   const cats = useCategories(online);
-  const [project, setProject] = useProjectFilter();
   const [filter, setFilter] = useState<TaskFilter>("open");
   const [category, setCategory] = useState("");
   const [grouped, setGrouped] = useState(false);
@@ -86,20 +65,17 @@ export function Tasks({ online }: ModuleProps) {
     () =>
       taskTree(state.tasks ?? [], filter).filter(
         ({ task }) =>
-          (!project || (project === NO_PROJECT ? !task.project_id : task.project_id === project)) &&
           matchesCategory(
             category,
             (categoryIds.get(task.id) ?? []).map((c) => c.id),
           ),
       ),
-    [state.tasks, filter, project, category, categoryIds],
+    [state.tasks, filter, category, categoryIds],
   );
   const groups = useMemo(
     () => (grouped ? groupByCategory(tree, cats.categories, (n) => (categoryIds.get(n.task.id) ?? []).map((c) => c.id)) : [{ category: undefined, items: tree }]),
     [grouped, tree, cats.categories, categoryIds],
   );
-  const projectName = useMemo(() => new Map((projects ?? []).map((p) => [p.id, p.name])), [projects]);
-  const activeProjects = useMemo(() => (projects ?? []).filter((p) => p.status === "active" || p.id === project), [projects, project]);
   const selectedNode = useMemo(() => taskTree(state.tasks ?? [], "all").find((n) => n.task.id === selected), [state.tasks, selected]);
   // Edits work offline: they apply locally and sync later (useTasks / D-017).
   const readOnly = !state.tasks;
@@ -147,23 +123,6 @@ export function Tasks({ online }: ModuleProps) {
             Offline: changes are saved on this device and sync when you reconnect.
           </p>
         )}
-        <label className="mb-3 flex items-center gap-2">
-          <span className="label shrink-0">project</span>
-          <select
-            value={project}
-            onChange={(e) => setProject(e.target.value)}
-            aria-label="Project filter"
-            className={`${inputClass} min-w-0 flex-1`}
-          >
-            <option value="">All projects</option>
-            <option value={NO_PROJECT}>No project</option>
-            {activeProjects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <label className="flex min-w-[14rem] flex-1 items-center gap-2">
             <span className="label shrink-0">category</span>
@@ -189,10 +148,7 @@ export function Tasks({ online }: ModuleProps) {
             Categories
           </Button>
         </div>
-        <QuickAdd
-          disabled={readOnly}
-          onAdd={(title) => state.create({ title, project_id: project && project !== NO_PROJECT ? project : undefined })}
-        />
+        <QuickAdd disabled={readOnly} onAdd={(title) => state.create({ title })} />
         {state.error && !offline && (
           <p role="alert" className="mt-3 text-sm text-bad">
             {state.error}
@@ -229,7 +185,6 @@ export function Tasks({ online }: ModuleProps) {
                     today={today}
                     selected={node.task.id === selected}
                     readOnly={readOnly}
-                    projectName={project ? undefined : projectName.get(node.task.project_id ?? "")}
                     categories={grouped ? [] : categoriesOf(node.task.id)}
                     onSelect={() => setSelected(node.task.id === selected ? undefined : node.task.id)}
                     onToggle={() => void state.update(node.task.id, { status: isOpen(node.task) ? "done" : "todo" })}
@@ -261,7 +216,6 @@ export function Tasks({ online }: ModuleProps) {
           online={online}
           today={today}
           tasks={state.tasks}
-          project={project && project !== NO_PROJECT ? { id: project, name: projectName.get(project) ?? "this project" } : undefined}
           onSelect={(id) => {
             const t = state.tasks?.find((x) => x.id === id);
             setFilter("open");
@@ -274,7 +228,6 @@ export function Tasks({ online }: ModuleProps) {
           key={selectedNode.task.id}
           node={selectedNode}
           state={state}
-          projects={activeProjects}
           allocation={allocs.get(selectedNode.task.id)}
           cats={cats}
           readOnly={readOnly}
@@ -293,11 +246,9 @@ function PlanPanel(props: {
   online: boolean;
   today: string;
   tasks: Task[] | undefined;
-  /** The project filter, when one is chosen: plans stay within it. */
-  project?: { id: string; name: string };
   onSelect: (id: string) => void;
 }) {
-  const { online, today, tasks, project, onSelect } = props;
+  const { online, today, tasks, onSelect } = props;
   const [minutes, setMinutes] = useState("");
   const [plan, setPlan] = useState<PlanProposal>();
   const [busy, setBusy] = useState(false);
@@ -311,7 +262,7 @@ function PlanPanel(props: {
     setBusy(true);
     setError(undefined);
     try {
-      setPlan(await api.planTasks(today, budget, project?.id));
+      setPlan(await api.planTasks(today, budget));
     } catch (err) {
       reportIfUnauthorized(err);
       setError(describeError(err, "plan"));
@@ -320,14 +271,14 @@ function PlanPanel(props: {
     }
   };
 
-  // Keep a shown plan current as tasks or the project filter change.
+  // Keep a shown plan current as tasks change.
   const shown = plan !== undefined;
   useEffect(() => {
     if (shown && online) void run();
-  }, [tasks, project?.id]);
+  }, [tasks]);
 
   return (
-    <Panel title={project ? `plan · ${project.name}` : "plan"}>
+    <Panel title="plan">
       <form onSubmit={run} className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="label">minutes free (optional)</span>
@@ -455,7 +406,6 @@ function TaskRow(props: {
   today: string;
   selected: boolean;
   readOnly: boolean;
-  projectName?: string;
   categories: Category[];
   onSelect: () => void;
   onToggle: () => void;
@@ -471,7 +421,6 @@ function TaskRow(props: {
       <button type="button" onClick={props.onSelect} aria-expanded={props.selected} className="min-w-0 flex-1 text-left">
         <span className={`block truncate text-sm ${isOpen(task) ? "" : "text-muted line-through"}`}>{task.title}</span>
         <span className="flex flex-wrap gap-x-3 font-mono text-[11px] text-muted">
-          {props.projectName && <span>▦ {props.projectName}</span>}
           <CategoryChips categories={props.categories} />
           {task.status === "in_progress" && <span className="text-link">in progress</span>}
           {due && <span className={DUE_TONE[due.tone]}>{due.label}</span>}
@@ -491,7 +440,6 @@ function TaskRow(props: {
 function TaskDetail(props: {
   node: TaskNode;
   state: TasksState;
-  projects: Project[];
   allocation?: Allocation;
   cats: CategoriesState;
   readOnly: boolean;
@@ -578,25 +526,6 @@ function TaskDetail(props: {
             </select>
           </label>
         </div>
-
-        {!task.parent_id && (
-          <label className="flex flex-col gap-1">
-            <span className="label">project</span>
-            <select
-              value={task.project_id ?? ""}
-              disabled={readOnly}
-              onChange={(e) => void state.update(task.id, { project_id: e.target.value || null })}
-              className={inputClass}
-            >
-              <option value="">No project</option>
-              {props.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
 
         <label className="flex flex-col gap-1">
           <span className="label">due date</span>

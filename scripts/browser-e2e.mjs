@@ -1052,21 +1052,12 @@ ${today},Cafe,-4.00
     await page.waitForText("No errors reported.");
   });
 
-  await step("Projects: create, add a task from the project, progress updates", async () => {
+  await step("Projects: create", async () => {
     await page.hash("/projects");
     await page.waitForText("No active projects");
     await page.fill("New project", "Garden");
     await page.click("create");
     await page.waitForText("0/0 done");
-    await page.click("Garden");
-    await page.click("view tasks");
-    await page.waitForText("Add a task");
-    await page.fill("New task", "Plant tomatoes");
-    await page.click("add");
-    await page.waitForText("Plant tomatoes");
-    await page.click("Complete “Plant tomatoes”");
-    await page.hash("/projects");
-    await page.waitForText("1/1 done");
     await shot("projects");
   });
 

@@ -127,7 +127,6 @@ export function Projects({ online }: ModuleProps) {
           readOnly={readOnly}
           offline={offline}
           onClose={() => setSelected(undefined)}
-          onViewTasks={() => (location.hash = `/tasks?project=${current.id}`)}
         />
       )}
     </div>
@@ -209,7 +208,6 @@ function ProjectDetail(props: {
   /** Links need a connection. */
   offline: boolean;
   onClose: () => void;
-  onViewTasks: () => void;
 }) {
   const { project, state, readOnly } = props;
   const [name, setName] = useState(project.name);
@@ -262,7 +260,6 @@ function ProjectDetail(props: {
           <ProgressBar progress={progress} />
           <p className="mt-1 font-mono text-[11px] text-muted">{progress.open} open</p>
         </div>
-        <Button onClick={props.onViewTasks}>View tasks →</Button>
         <ProjectReminders projectId={project.id} tasks={props.tasks} reminders={props.reminders} />
         <LinkedSection entity={{ kind: "project", id: project.id }} />
 
