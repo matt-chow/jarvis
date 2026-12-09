@@ -3,7 +3,7 @@ import { api, ApiError, type SessionUser } from "../lib/api";
 import { householdMessage } from "../lib/household";
 import { creationRequest, describePasskeyError, encodeRegistration, passkeysSupported } from "../lib/webauthn";
 import { deviceLabel, RememberMe } from "./AuthScreen";
-import { Button, Panel } from "./ui";
+import { Button, Panel, Wordmark } from "./ui";
 
 // Joining as a partner through an invite link (D-051 slice 1b). Provisional
 // layout (D-013): it mirrors the sign-in screen with the shared components.
@@ -51,7 +51,7 @@ export function JoinScreen({ invite, signedInAs, onJoined, onLeave }: Props) {
   return (
     <div className="flex min-h-full items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <p className="cursor mb-6 text-center font-mono text-sm font-semibold tracking-[0.25em]">DIRECTORY</p>
+        <p className="mb-6 flex items-center justify-center gap-3"><Wordmark /></p>
         {signedInAs ? (
           <Panel title="join as a partner">
             <p className="text-sm">

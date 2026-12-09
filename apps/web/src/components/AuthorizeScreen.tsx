@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type AssistantScope, type OAuthConsent } from "../lib/api";
-import { Button, Panel } from "./ui";
+import { Button, Panel, Wordmark } from "./ui";
 
 /** `#/authorize?…` (D-055): the passkey-signed-in partner connects Claude or ChatGPT. */
 export const isAuthorizeRoute = (hash: string): boolean => /^#?\/authorize\?/.test(hash);
@@ -61,7 +61,7 @@ export function AuthorizeScreen({ hash, userName, onLeave }: { hash: string; use
   return (
     <div className="flex min-h-full items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <p className="cursor mb-6 text-center font-mono text-sm font-semibold tracking-[0.25em]">DIRECTORY</p>
+        <p className="mb-6 flex items-center justify-center gap-3"><Wordmark /></p>
         <Panel title="connect an assistant">
           {error ? (
             <>

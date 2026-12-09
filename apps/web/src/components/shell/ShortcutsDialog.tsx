@@ -11,7 +11,7 @@ export function Keys({ s }: { s: Shortcut }) {
       {s.keys.map((k, i) => (
         <span key={i} className="flex items-center gap-1">
           {i > 0 && <span className="text-xs text-muted">{s.sequence ? "then" : "+"}</span>}
-          <kbd className="min-w-6 rounded-[5px] border border-line bg-sunken px-1.5 py-0.5 text-center font-code text-xs">{keyLabel(k)}</kbd>
+          <kbd className="min-w-6 rounded-[5px] border-2 border-edge bg-panel px-1.5 py-0.5 text-center font-code text-xs">{keyLabel(k)}</kbd>
         </span>
       ))}
     </span>
@@ -42,12 +42,12 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       aria-labelledby="shortcuts-title"
       className="m-auto max-h-[min(40rem,calc(100dvh-2rem))] w-[min(34rem,calc(100vw-2rem))] card p-0 text-ink shadow-lift backdrop:bg-black/40"
     >
-      <div className="flex items-center gap-3 border-b border-line px-5 py-4">
+      <div className="flex items-center gap-3 border-b-2 border-edge px-5 py-4">
         <Icon name="keyboard" className="text-link" />
         <h2 id="shortcuts-title" className="flex-1 text-[17px] font-medium">
           Keyboard shortcuts
         </h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 place-items-center rounded-sm text-muted hover:bg-sunken hover:text-ink">
+        <button type="button" onClick={onClose} aria-label="Close" className="press edge grid size-9 place-items-center rounded-full bg-panel hover:bg-sunken">
           <Icon name="close" />
         </button>
       </div>

@@ -8,7 +8,7 @@ import {
   encodeRegistration,
   passkeysSupported,
 } from "../lib/webauthn";
-import { Button, Panel } from "./ui";
+import { Button, Panel, Wordmark } from "./ui";
 
 // Restyled in the D-050 pass (no separate Paper design): shared tokens and components, sentence case.
 
@@ -74,7 +74,7 @@ export function AuthScreen({ setupRequired, unavailable, onSignedIn, onRetry }: 
   return (
     <div className="flex min-h-full items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <p className="cursor mb-6 text-center font-mono text-sm font-semibold tracking-[0.25em]">DIRECTORY</p>
+        <p className="mb-6 flex items-center justify-center gap-3"><Wordmark /></p>
         {unavailable ? (
           <Panel title="offline">
             <p className="text-sm">Directory can't reach its server, and this device has no saved session.</p>

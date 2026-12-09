@@ -11,6 +11,7 @@ import { ShortcutsDialog } from "./components/shell/ShortcutsDialog";
 import { ProposedToast } from "./components/ProposedToast";
 import { StatusIndicator } from "./components/shell/StatusIndicator";
 import { HeaderTiles, IndexTile, TileFace } from "./components/shell/NavTiles";
+import { Wordmark } from "./components/ui";
 import { useHealth, type HealthState } from "./hooks/useHealth";
 import { useOnline } from "./hooks/useOnline";
 import { useSession, type SessionApi } from "./hooks/useSession";
@@ -182,7 +183,7 @@ export function App() {
   if (status.kind === "loading") {
     return (
       <div className="flex h-full items-center justify-center">
-        <p className="cursor font-mono text-sm tracking-[0.25em] text-muted">DIRECTORY</p>
+        <p className="flex items-center gap-3 motion-safe:animate-pulse"><Wordmark /></p>
       </div>
     );
   }
@@ -218,7 +219,7 @@ export function App() {
       <button
         type="button"
         onClick={() => main.current?.focus()}
-        className="sr-only z-50 rounded-sm bg-ink px-4 py-2 text-sm text-canvas focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 rounded-full bg-ink px-4 py-2 text-sm text-canvas focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         Skip to content
       </button>
@@ -227,12 +228,7 @@ export function App() {
         <header className="pt-safe relative z-20 shrink-0 border-b-2 border-edge bg-canvas">
           <div className="mx-auto flex max-w-[84rem] items-center gap-3 px-4 py-3 md:gap-5 md:px-8 md:py-4">
             <a href="#/home" className="group mr-auto flex items-center gap-3 rounded-md">
-              <span aria-hidden className="grid size-9 place-items-center rounded-md border-[2.5px] border-edge bg-pink shadow-[3px_3px_0_0_var(--edge)] transition-transform group-hover:-translate-x-px group-hover:-translate-y-px">
-                <span className="grid size-4 place-items-center rounded-[3px] border-2 border-[#111111]">
-                  <span className="size-1.5 rounded-[1px] bg-[#111111]" />
-                </span>
-              </span>
-              <span className="font-display text-[15px] font-black tracking-[-0.01em] uppercase">Directory</span>
+              <Wordmark />
             </a>
             <StatusIndicator online={online} health={health} sw={sw} sync={sync} />
             {active !== "ask" && <QuickTask online={online} />}
