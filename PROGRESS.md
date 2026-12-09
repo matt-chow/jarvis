@@ -235,6 +235,8 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 - Category icons: a grid of 24 suggested icons (`SUGGESTED_ICONS`), a "no
   icon" choice, and a field for any other glyph, both when editing and when
   creating a category.
+- Dropdowns: every `<select>` drops the native arrow for an ink chevron, and
+  its options use the panel and ink colours (one rule in `index.css`).
 
 ### 2026-12-09 — Brutal notebook: app icon (D-060)
 

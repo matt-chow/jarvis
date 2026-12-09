@@ -244,6 +244,30 @@
   }
 }
 
+/* Dropdowns: an ink chevron instead of the native one. Unlayered so the
+   right padding wins over px-* utilities and the text never runs under it. */
+select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink) 50%),
+    linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-position:
+    right 1rem center,
+    right 0.625rem center;
+  background-size: 0.375rem 0.375rem;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+select:disabled {
+  cursor: default;
+}
+select option {
+  background-color: var(--panel);
+  color: var(--ink);
+}
+
 /* Small label: sticker titles, field names, column heads. The reference's tracked caps ("INSIDE THE BOOK"). */
 @utility label {
   font-family: var(--font-display);
