@@ -244,6 +244,9 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 - Tasks: three boxes — new task, filter (Open/Done/All, category, group,
   categories), and the list. Staging (2026-12-09): version 37079917 deployed
   (no migration); health ok, schema v36.
+- Tasks: Create opens a new-task editor in the right column (where Plan is);
+  nothing saves until Add at its bottom. Staging (2026-12-09): version
+  f072d265 deployed (no migration); health ok.
 
 ### 2026-12-09 — Brutal notebook: app icon (D-060)
 
