@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:00:00Z",
+  "title": "Design System: Directory",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Cover Yellow", "canonical": "#ffe500", "night": "#ffe500", "tonalRamp": ["#3d3500", "#665900", "#998500", "#ccb200", "#ffe500", "#ffeb40", "#fff280", "#fff9bf"] },
+      "pink": { "role": "secondary", "displayName": "Binding Pink", "canonical": "#ff6fa3", "night": "#ff7eb3", "tonalRamp": ["#4d0a22", "#7a1a3f", "#b32e60", "#e54b84", "#ff6fa3", "#ff93ba", "#ffb7d1", "#ffdbe8"] },
+      "mint": { "role": "tertiary", "displayName": "Pill Mint", "canonical": "#7ee0a8", "night": "#7fdcae", "tonalRamp": ["#0c3a20", "#175e36", "#24874f", "#4fbf80", "#7ee0a8", "#9fe8be", "#bff0d3", "#dff7e9"] },
+      "canvas": { "role": "neutral", "displayName": "Cream Paper", "canonical": "#fffdf0", "night": "#17160f" },
+      "band": { "role": "neutral", "displayName": "Warm Band", "canonical": "#fff3cf", "night": "#201e15" },
+      "panel": { "role": "neutral", "displayName": "Sticker", "canonical": "#fffef8", "night": "#24221a" },
+      "sunken": { "role": "neutral", "displayName": "Pressed Paper", "canonical": "#f7f0d4", "night": "#100f0a" },
+      "line": { "role": "neutral", "displayName": "Hairline", "canonical": "rgb(17 17 17 / 16%)", "night": "rgb(246 240 220 / 18%)" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#111111", "night": "#f6f0dc" },
+      "edge": { "role": "neutral", "displayName": "Ink Edge", "canonical": "#111111", "night": "#e6dec2" },
+      "muted": { "role": "neutral", "displayName": "Pencil", "canonical": "#55524a", "night": "#b5ad94" },
+      "accent-ink": { "role": "neutral", "displayName": "Text on Yellow", "canonical": "#111111", "night": "#17160f" },
+      "link": { "role": "neutral", "displayName": "Olive", "canonical": "#7a6500", "night": "#ffe14d" },
+      "ok": { "role": "status", "displayName": "OK", "canonical": "#1d6b42", "night": "#7fdcae" },
+      "warn": { "role": "status", "displayName": "Warn", "canonical": "#8a5600", "night": "#ffc35a" },
+      "bad": { "role": "status", "displayName": "Bad", "canonical": "#b42d24", "night": "#ff8a80" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Home date headline (44/64/76px) and count numerals (34/48px); the weekday carries the olive underline mark." },
+      "headline": { "displayName": "Headline", "purpose": "Page title (34/52px), ending in a full stop." },
+      "title": { "displayName": "Title", "purpose": "Empty-state and sentence-like sticker titles." },
+      "body": { "displayName": "Body", "purpose": "Everything you read; tabular figures by default." },
+      "label": { "displayName": "Label", "purpose": "Tracked caps: sticker titles, field names, column heads, Index groups, count captions." },
+      "button": { "displayName": "Button", "purpose": "Pill button labels, sentence case." },
+      "code": { "displayName": "Code", "purpose": "Real code, tokens and keys only (font-code)." }
+    },
+    "shadows": [
+      { "name": "hard-sm", "value": "4px 4px 0 0 var(--edge)", "purpose": "Sticker: every card, primary button, popover menu." },
+      { "name": "hard", "value": "6px 6px 0 0 var(--edge)", "purpose": "Raised: the cover, the Index popover, a dragged widget, a screen's lead panel." },
+      { "name": "tile", "value": "3px 3px 0 0 var(--edge)", "purpose": "Nav tiles, the logo tile, focused inputs." },
+      { "name": "hard-hover", "value": "5px 5px 0 0 var(--edge)", "purpose": "A hard button lifted 1px on hover." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Press, popovers, dialogs, landing." },
+      { "name": "ease-in-out", "value": "cubic-bezier(0.77, 0, 0.175, 1)", "purpose": "Turntable arm." },
+      { "name": "ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Side drawer slide (280ms)." },
+      { "name": "press", "value": "120ms translate(1px,1px); hard: translate(4px,4px), shadow none", "purpose": "A control drops onto its shadow." },
+      { "name": "pop", "value": "160ms from translate(-4px,-6px), opacity 0", "purpose": "Popovers drop in from their trigger." },
+      { "name": "dialog", "value": "180ms from translate(-6px,-6px), opacity 0", "purpose": "Dialogs ease in." },
+      { "name": "land", "value": "420ms from translate(-6px,-10px), no shadow", "purpose": "Cover stickers land once on Home." },
+      { "name": "settle", "value": "220ms from scale(0.85), opacity 0.4", "purpose": "A completed check settles in." }
+    ],
+    "breakpoints": [
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Cover-yellow pill on its block shadow; the one primary action in a region.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Add task</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 16px; border-radius: 9999px; border: 2.5px solid var(--edge, #111111); font-family: Archivo, Geist, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: transform 120ms cubic-bezier(0.23,1,0.32,1), box-shadow 120ms cubic-bezier(0.23,1,0.32,1), background-color 120ms cubic-bezier(0.23,1,0.32,1); } .ds-btn-primary { background: var(--accent, #ffe500); color: var(--accent-ink, #111111); box-shadow: 4px 4px 0 0 var(--edge, #111111); } .ds-btn-primary:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 0 var(--edge, #111111); } .ds-btn-primary:active { transform: translate(4px,4px); box-shadow: none; } .ds-btn:focus-visible { outline: 3px solid var(--ink, #111111); outline-offset: 3px; }"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Sticker pill with an ink outline; everyday actions.",
+      "html": "<button class=\"ds-btn-default\">Edit layout</button>",
+      "css": ".ds-btn-default { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 9999px; border: 2.5px solid var(--edge, #111111); background: var(--panel, #fffef8); color: var(--ink, #111111); font-family: Archivo, Geist, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: transform 120ms cubic-bezier(0.23,1,0.32,1), background-color 120ms; } .ds-btn-default:hover { background: var(--sunken, #f7f0d4); } .ds-btn-default:active { transform: translate(1px,1px); } .ds-btn-default:focus-visible { outline: 3px solid var(--ink, #111111); outline-offset: 3px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet pill with no visible edge; tertiary actions.",
+      "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 9999px; border: 2.5px solid transparent; background: transparent; color: var(--muted, #55524a); font-family: Archivo, Geist, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; } .ds-btn-ghost:hover { background: var(--sunken, #f7f0d4); color: var(--ink, #111111); } .ds-btn-ghost:focus-visible { outline: 3px solid var(--ink, #111111); outline-offset: 3px; }"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A sticker with a caps label title and a muted count beside it.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Habits <span>2/5 today</span></h2><p class=\"ds-card-body\">Read 20 pages</p></section>",
+      "css": ".ds-card { border: 2.5px solid var(--edge, #111111); border-radius: 12px; background: var(--panel, #fffef8); box-shadow: 4px 4px 0 0 var(--edge, #111111); padding: 14px 20px 20px; color: var(--ink, #111111); max-width: 320px; } .ds-card-title { margin: 0 0 10px; font-family: Archivo, Geist, sans-serif; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; display: flex; gap: 8px; align-items: baseline; } .ds-card-title span { font-family: Geist, sans-serif; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted, #55524a); } .ds-card-body { margin: 0; font-family: Geist, sans-serif; font-size: 15px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Ink-edged field; focus drops a tile block under it instead of a ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"Add a task\" />",
+      "css": ".ds-input { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 2px solid var(--edge, #111111); background: var(--panel, #fffef8); color: var(--ink, #111111); font-family: Geist, sans-serif; font-size: 15px; } .ds-input::placeholder { color: var(--muted, #55524a); } .ds-input:focus { outline: none; box-shadow: 3px 3px 0 0 var(--edge, #111111); }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Pill with a ringed tone dot, a label and a bold value.",
+      "html": "<span class=\"ds-chip\"><span class=\"ds-chip-dot\"></span>Sync <b>ok</b></span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; border: 2px solid var(--edge, #111111); background: var(--panel, #fffef8); padding: 4px 10px; font-family: Geist, sans-serif; font-size: 12px; line-height: 1; color: var(--ink, #111111); } .ds-chip-dot { width: 8px; height: 8px; border-radius: 9999px; border: 1px solid var(--edge, #111111); background: var(--ok, #1d6b42); } .ds-chip b { color: var(--ok, #1d6b42); }"
+    },
+    {
+      "name": "Priority Tag",
+      "kind": "chip",
+      "refersTo": "priority-high",
+      "description": "Labelled priority pill: Low on paper, Med on yellow, High on pink.",
+      "html": "<span class=\"ds-prio\">Low</span> <span class=\"ds-prio ds-prio-med\">Med</span> <span class=\"ds-prio ds-prio-high\">High</span>",
+      "css": ".ds-prio { display: inline-flex; align-items: center; border-radius: 9999px; border: 1.5px solid var(--edge, #111111); background: var(--panel, #fffef8); padding: 0 6px; font-family: Archivo, Geist, sans-serif; font-size: 10px; line-height: 16px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink, #111111); } .ds-prio-med { background: var(--accent, #ffe500); color: var(--accent-ink, #111111); } .ds-prio-high { background: var(--pink, #ff6fa3); color: #111111; }"
+    },
+    {
+      "name": "Nav Tiles",
+      "kind": "nav",
+      "refersTo": "nav-tile",
+      "description": "Header page tiles: yellow on a tile block; the current page pressed flat in pink; the Index tile in ink.",
+      "html": "<nav class=\"ds-tiles\"><a class=\"ds-tile\" href=\"#\"><span class=\"ds-tile-face ds-on\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"4\" y=\"5\" width=\"16\" height=\"15\" rx=\"2\"/><path d=\"M4 10h16M9 3v4M15 3v4\"/></svg></span><span class=\"ds-tile-cap\">Today</span></a><a class=\"ds-tile\" href=\"#\"><span class=\"ds-tile-face\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M5 12l4 4 10-10\"/></svg></span><span class=\"ds-tile-cap\">Tasks</span></a><a class=\"ds-tile\" href=\"#\"><span class=\"ds-tile-face ds-ink\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"4\" y=\"4\" width=\"6\" height=\"6\"/><rect x=\"14\" y=\"4\" width=\"6\" height=\"6\"/><rect x=\"4\" y=\"14\" width=\"6\" height=\"6\"/><rect x=\"14\" y=\"14\" width=\"6\" height=\"6\"/></svg></span><span class=\"ds-tile-cap\">Index</span></a></nav>",
+      "css": ".ds-tiles { display: flex; gap: 4px; align-items: flex-end; } .ds-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 80px; padding: 4px 0; text-decoration: none; color: var(--ink, #111111); } .ds-tile-face { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 2.5px solid var(--edge, #111111); background: var(--accent, #ffe500); color: var(--accent-ink, #111111); box-shadow: 3px 3px 0 0 var(--edge, #111111); transition: transform 150ms cubic-bezier(0.23,1,0.32,1), box-shadow 150ms cubic-bezier(0.23,1,0.32,1); } .ds-tile:hover .ds-tile-face { transform: translate(-1px,-1px); } .ds-tile:active .ds-tile-face, .ds-tile-face.ds-on { transform: translate(3px,3px); box-shadow: none; } .ds-tile-face.ds-on { background: var(--pink, #ff6fa3); color: #111111; } .ds-tile-face.ds-ink { background: var(--ink, #111111); color: var(--canvas, #fffdf0); } .ds-tile-cap { font-family: Archivo, Geist, sans-serif; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; } .ds-tile:focus-visible { outline: 3px solid var(--ink, #111111); outline-offset: 0; }"
+    },
+    {
+      "name": "The Cover",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Home's yellow book: pink binding left, two page edges right, raised block; holds the lead stickers.",
+      "html": "<div class=\"ds-book\"><span class=\"ds-edge ds-edge-1\"></span><span class=\"ds-edge ds-edge-2\"></span><div class=\"ds-cover\"><span class=\"ds-spine\"></span><section class=\"ds-cover-card\">TODAY</section></div></div>",
+      "css": ".ds-book { position: relative; padding-right: 10px; max-width: 420px; } .ds-edge { position: absolute; right: 0; width: 16px; border: 2.5px solid var(--edge, #111111); border-radius: 0 8px 8px 0; background: var(--panel, #fffef8); } .ds-edge-1 { top: 16px; bottom: 16px; } .ds-edge-2 { top: 8px; bottom: 8px; right: 5px; } .ds-cover { position: relative; border: 2.5px solid var(--edge, #111111); border-radius: 16px; background: var(--accent, #ffe500); box-shadow: 6px 6px 0 0 var(--edge, #111111); padding: 28px 28px 28px 56px; } .ds-spine { position: absolute; top: 0; bottom: 0; left: 0; width: 32px; border-right: 2.5px solid var(--edge, #111111); border-radius: 13px 0 0 13px; background: var(--pink, #ff6fa3); } .ds-cover-card { border: 2.5px solid var(--edge, #111111); border-radius: 12px; background: var(--panel, #fffef8); box-shadow: 4px 4px 0 0 var(--edge, #111111); padding: 16px 20px; font-family: Archivo, Geist, sans-serif; font-size: 12px; font-weight: 800; letter-spacing: 0.1em; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Brutal Notebook",
+    "overview": "Directory is a notebook made loud: cream paper, near-black ink drawn heavy (2.5px), rounded stickers that sit on hard ink blocks, a yellow cover bound in pink, and mint pills. Everything that floats has a solid offset shadow; nothing blurs. Headlines are heavy Archivo set tight, with one word underlined like a pen stroke; small labels are tracked caps.\n\nThe page is a spread. A header band of yellow icon tiles replaces any sidebar; Home sets the date as a headline on the left page and the yellow cover with its pink spine and page fore-edge on the right, then drops the rest of the layout onto a warm lower band. Light and a matching Night (the same notebook on ink-black paper, with cream blocks for shadows); a device that never chose follows the system.",
+    "keyCharacteristics": [
+      "Heavy ink outlines (2.5px) on every sticker, tile and control.",
+      "Hard block shadows (4px, 6px raised), never blur.",
+      "Rounded stickers (12px) and full pills; dots and the record stay round.",
+      "Yellow cover, pink binding and current page, mint pills.",
+      "Archivo display and caps labels over Geist body text."
+    ],
+    "rules": [
+      { "name": "The Fixed Ink Rule", "body": "Text on pink or mint is always #111111, in both themes; those fills stay light at night, so they never take the theme's ink.", "section": "colors" },
+      { "name": "The No Yellow Text Rule", "body": "Yellow is a fill, never text on paper. Links and the marked word use olive (link).", "section": "colors" },
+      { "name": "The One Highlight Rule", "body": "Yellow marks one thing per region: the current, next or primary item. Resting nav tiles are the shell's exception.", "section": "colors" },
+      { "name": "The Underlined Word Rule", "body": "A headline may underline one word: olive text over a thick ink underline (0.08em, offset 0.12em). Only the Home weekday uses it today.", "section": "typography" },
+      { "name": "The Label Is A Title Rule", "body": "Caps labels name the thing they sit on (a sticker, a field, a column). They are not eyebrows stacked above a headline.", "section": "typography" },
+      { "name": "The Press Rule", "body": "Pressing drops a control onto its shadow: a hard button lifts 1px on hover (5px shadow) and travels 4px onto the paper on press with the shadow gone. The current nav tile stays pressed (3px in, no shadow).", "section": "elevation" },
+      { "name": "The Night Block Rule", "body": "In Night the block is the cream edge colour (#e6dec2), so depth still reads on dark paper.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do outline every sticker, tile and control in ink at 2.5px (2px on inputs, chips and planner items).",
+      "Do use a hard block shadow (4px, 6px raised, 3px on tiles) for anything that floats.",
+      "Do make buttons, filters, chips and view switches full pills.",
+      "Do set headlines, numerals and labels in Archivo, body in Geist, and real code in Geist Mono via `font-code`.",
+      "Do write #111111 text on pink and mint in both themes.",
+      "Do give every chart a table equivalent.",
+      "Do keep interface sounds off by default and separate from music."
+    ],
+    "donts": [
+      "Don't use blur, glass, gradients or soft shadows.",
+      "Don't put yellow text on paper; use olive (link).",
+      "Don't use emoji or text glyphs as icons; draw them with `Icon`.",
+      "Don't bring back the sidebar, square corners or the ruled pad (D-059).",
+      "Don't stack a caps label above a headline as an eyebrow.",
+      "Don't ship inert controls or present sample data as real."
+    ]
+  }
+}

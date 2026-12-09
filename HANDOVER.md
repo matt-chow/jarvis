@@ -78,7 +78,8 @@ Clean after each commit. No stashes.
 - Windows: prefix PATH with `~/.cargo/bin` for Rust.
 - Scripted shell edits (sed, heredocs, `node -e`) drop backslashes in this
   environment. Edit text containing backslashes with an editor tool.
-- Full gate: `npm run ci` (about 10 minutes). Run its pieces in the
+- Full gate: `npm run ci` (about 10 minutes), only when the owner asks
+  (AGENTS.md › Ground rules). Run its pieces in the
   foreground if memory is tight.
 
 ## Done (earlier sessions)

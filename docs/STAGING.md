@@ -267,7 +267,8 @@ This runs `npm run build` (the PWA into `apps/web/dist`), then
 the end it prints the URL:
 `https://directory-staging.<subdomain>.workers.dev`.
 
-Run `npm run verify` before each redeploy. To watch the live logs while you
+The owner runs `npm run verify` after big changes; it is not required before
+every redeploy. To watch the live logs while you
 test:
 
 ```powershell

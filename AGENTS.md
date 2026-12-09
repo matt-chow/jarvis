@@ -22,6 +22,10 @@ Instructions for AI coding agents (and humans) working in this repository.
 - Work in vertical slices (see docs/ROADMAP.md milestones). Commit each
   verified slice on `main` (owner-approved policy); never push or deploy
   without approval. Update PROGRESS.md after every slice.
+- Verify a slice with targeted checks only: typecheck or build, and the unit
+  tests for the code you touched. Run `npm run verify`, `npm run
+  test:browser`, or `npm run ci` only when the owner asks; the owner asks
+  after big changes.
 - The design source is DESIGN.md and the shipped components (DECISIONS D-059;
   no Paper approval needed). Reuse the tokens and components and don't invent
   a new aesthetic.
@@ -41,11 +45,11 @@ No inert controls, and no mock-only features presented as done.
 ## Commands
 
 ```sh
-npm run ci              # full gate: verify + smoke + browser e2e (run before committing a slice)
-npm run verify          # fmt, clippy, typecheck, all unit tests, builds, deploy dry run
+npm run ci              # full gate: verify + smoke + browser e2e (only when the owner asks)
+npm run verify          # fmt, clippy, typecheck, all unit tests, builds, deploy dry run (only when the owner asks)
 npm run dev:worker      # migrate local D1, then local Worker (restart after `npm run build`)
 npm run smoke           # API end-to-end on an isolated wrangler dev (or BASE_URL)
-npm run test:browser    # headless browser e2e with virtual passkey (after `npm run build`)
+npm run test:browser    # headless browser e2e with virtual passkey (after `npm run build`; only when the owner asks)
 npm run smoke:remote-local  # the staging (BASE_URL) smoke checks, against an isolated local Worker
 bash scripts/session-start.sh             # resume briefing (run first; read-only)
 bash scripts/handoff-check.sh             # size of uncommitted work vs handoff thresholds

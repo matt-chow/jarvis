@@ -29,3 +29,7 @@ directory-export-*.json
 
 # Owner design references (local only)
 docs/sample/
+
+# Impeccable: per-user consent and session cache (config.json and design.json are shared)
+.impeccable/config.local.json
+.impeccable/hook.cache.json

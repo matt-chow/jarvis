@@ -68,7 +68,7 @@ From: <claude|codex> → To: <codex|claude>
 Updated: <YYYY-MM-DD HH:MM>
 
 ## Status
-One or two sentences: what's done, and whether the gate (`npm run ci`) passed.
+One or two sentences: what's done, and which checks ran and passed.
 
 ## In progress
 The slice being worked on, its acceptance criteria, and what's left.

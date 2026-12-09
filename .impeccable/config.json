@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-09T02:24:57.810Z",
+        "reason": "owner brief for the notebook redesign (D-059): Geist is kept"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-09T02:24:58.049Z",
+        "reason": "owner brief for the notebook redesign (D-059): Geist family is kept"
+      }
+    ]
+  }
+}
