@@ -1,7 +1,7 @@
 import { Icon } from "../components/icons";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { ModuleProps } from "../App";
-import { CategoryChips, CategoryManager, CategoryPicker } from "../components/Categories";
+import { CategoryChips, CategoryManager, CategoryOptions, CategoryPicker } from "../components/Categories";
 import { LinkedSection } from "../components/LinkedSection";
 import { useCategories, type CategoriesState } from "../hooks/useCategories";
 import { NO_CATEGORY, groupByCategory, matchesCategory, taskCategories, type Category } from "../lib/categories";
@@ -68,9 +68,10 @@ export function Tasks({ online }: ModuleProps) {
           matchesCategory(
             category,
             (categoryIds.get(task.id) ?? []).map((c) => c.id),
+            cats.categories,
           ),
       ),
-    [state.tasks, filter, category, categoryIds],
+    [state.tasks, filter, category, categoryIds, cats.categories],
   );
   const groups = useMemo(
     () => (grouped ? groupByCategory(tree, cats.categories, (n) => (categoryIds.get(n.task.id) ?? []).map((c) => c.id)) : [{ category: undefined, items: tree }]),
@@ -134,11 +135,7 @@ export function Tasks({ online }: ModuleProps) {
             >
               <option value="">All categories</option>
               <option value={NO_CATEGORY}>No category</option>
-              {(cats.categories ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              <CategoryOptions categories={cats.categories} />
             </select>
           </label>
           <Button className={small} aria-pressed={grouped} onClick={() => setGrouped(!grouped)}>

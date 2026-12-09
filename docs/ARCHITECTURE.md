@@ -182,7 +182,7 @@ JSON bodies are capped at 64 KiB.
 ## Data
 
 - **D1** migrations live in `migrations/NNNN_name.sql` and are append-only.
-  `system_meta.schema_version` must equal `EXPECTED_SCHEMA_VERSION` (now **35**).
+  `system_meta.schema_version` must equal `EXPECTED_SCHEMA_VERSION` (now **36**).
   - `0001`: `system_meta`
   - `0002`: `users`, `passkeys`, `auth_challenges`, `sessions`, `api_tokens`.
     Times are epoch milliseconds; secrets are stored only as SHA-256 hex.
@@ -229,6 +229,8 @@ JSON bodies are capped at 64 KiB.
   - `0035`: Listen Together (D-058): `listen_sessions`, one per household
     (queue as JSON, track, playing, `position_ms` at `at`, `version` for
     compare-and-swap).
+  - `0036`: subcategories (D-061): `categories.parent_id`, one level deep;
+    deleting a parent moves its children to the top level.
 - IndexedDB v3 adds a `media` store: tracks the owner chose to save for
   offline playback (blobs, explicit download; the service worker still never
   caches `/api/*`).

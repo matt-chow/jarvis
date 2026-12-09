@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byName, fromListing, groupByCategory, matchesCategory, nameProblem, NO_CATEGORY, taskCategories, withTaskCategories, type Category } from "./categories";
+import { byName, categoryTree, fromListing, groupByCategory, matchesCategory, nameProblem, NO_CATEGORY, taskCategories, withTaskCategories, type Category } from "./categories";
 
 const cat = (id: string, name: string): Category => ({ id, name, color: "#3b3fa8", icon: null, created_at: 0, updated_at: 0 });
 
@@ -52,5 +52,13 @@ describe("categories", () => {
       ["work", ["t1", "t2"]],
       [undefined, ["t3"]],
     ]);
+  });
+
+  it("nests subcategories under their parent; a parent filter matches its children", () => {
+    const all = [cat("h", "Home"), { ...cat("g", "Garden"), parent_id: "h" }, cat("w", "Work"), { ...cat("o", "Orphan"), parent_id: "gone" }];
+    expect(categoryTree(all).map((n) => `${n.depth}${n.category.name}`)).toEqual(["0Home", "1Garden", "0Orphan", "0Work"]);
+    expect(matchesCategory("h", ["g"], all)).toBe(true);
+    expect(matchesCategory("g", ["h"], all)).toBe(false);
+    expect(matchesCategory("w", ["g"], all)).toBe(false);
   });
 });

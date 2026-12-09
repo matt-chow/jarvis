@@ -10,6 +10,8 @@ export interface Category {
   /** `#rrggbb`. */
   color: string;
   icon: string | null;
+  /** The top-level category this one sits under (D-061); one level only. */
+  parent_id?: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -18,6 +20,8 @@ export interface NewCategory {
   name: string;
   color?: string;
   icon?: string | null;
+  /** `null` moves it to the top level. */
+  parent_id?: string | null;
 }
 
 export interface CategoryPatch {
@@ -25,6 +29,8 @@ export interface CategoryPatch {
   color?: string;
   /** `null` clears it. */
   icon?: string | null;
+  /** `null` moves it to the top level. */
+  parent_id?: string | null;
 }
 
 export interface Assignment {
@@ -104,10 +110,28 @@ export function withTaskCategories(items: CategoryItem[], taskId: string, ids: s
 /** Category filter values: "" = all, "none" = uncategorised, otherwise an id. */
 export const NO_CATEGORY = "none";
 
-export function matchesCategory(filter: string, ids: string[]): boolean {
+/** A filter on a top-level category also matches its subcategories. */
+export function matchesCategory(filter: string, ids: string[], all?: Category[]): boolean {
   if (!filter) return true;
   if (filter === NO_CATEGORY) return ids.length === 0;
-  return ids.includes(filter);
+  const parent = new Map((all ?? []).map((c) => [c.id, c.parent_id]));
+  return ids.some((id) => id === filter || parent.get(id) === filter);
+}
+
+/**
+ * Top-level categories by name, each followed by its subcategories. A child
+ * whose parent is missing (deleted elsewhere) shows at the top level.
+ */
+export function categoryTree<T extends Category>(items: T[] | undefined): { category: T; depth: 0 | 1 }[] {
+  const sorted = sortCategories(items ?? []);
+  const ids = new Set(sorted.map((c) => c.id));
+  const isTop = (c: T) => !c.parent_id || !ids.has(c.parent_id);
+  return sorted
+    .filter(isTop)
+    .flatMap((top) => [
+      { category: top, depth: 0 as const },
+      ...sorted.filter((c) => !isTop(c) && c.parent_id === top.id).map((c) => ({ category: c, depth: 1 as const })),
+    ]);
 }
 
 /**

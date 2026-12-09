@@ -680,6 +680,7 @@ export function applyCategoryLocally(items: CategoryItem[], op: Op, now = Date.n
         name: c.name.trim(),
         color: c.color ?? "#3b3fa8",
         icon: c.icon?.trim() || null,
+        parent_id: c.parent_id ?? null,
         created_at: now,
         updated_at: now,
         task_ids: [],
@@ -695,13 +696,15 @@ export function applyCategoryLocally(items: CategoryItem[], op: Op, now = Date.n
                 name: op.patch.name?.trim() ?? c.name,
                 color: op.patch.color ?? c.color,
                 icon: op.patch.icon === undefined ? c.icon : op.patch.icon?.trim() || null,
+                parent_id: op.patch.parent_id === undefined ? c.parent_id : op.patch.parent_id,
                 updated_at: now,
               }
             : c,
         ),
       );
     case "category.delete":
-      return items.filter((c) => c.id !== op.id);
+      // Its subcategories move to the top level, as on the server (D-061).
+      return items.filter((c) => c.id !== op.id).map((c) => (c.parent_id === op.id ? { ...c, parent_id: null } : c));
     case "task.categories":
       return withTaskCategories(items, op.task_id, op.category_ids);
     case "task.delete":

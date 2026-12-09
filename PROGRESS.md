@@ -218,6 +218,21 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-09 — Tasks without projects; subcategories (D-061)
+
+- Tasks no longer show projects: no project filter, no project field in task
+  details, and no project label on rows. Categories are the one way to group
+  tasks. The Projects module drops its "View tasks" link. The API and
+  existing `project_id` values are unchanged.
+- Subcategories (D-061, migration 0036, schema v36): a category can sit
+  under one top-level category. Core refuses deeper nesting, foreign or
+  unknown parents, and moving a category that has subcategories. Deleting a
+  parent moves its subcategories to the top level. Filtering by a parent
+  also shows items in its subcategories (Tasks and Reminders).
+- The Categories manager is now a tree. Tap a category to edit its name,
+  icon, colour (swatches) and parent. "+ Sub" adds a subcategory. The task
+  and reminder picker groups subcategory chips under their parent.
+
 ### 2026-12-09 — Brutal notebook: app icon (D-060)
 
 - Favicon, PWA and apple-touch icons now use the Wordmark logo tile: a pink

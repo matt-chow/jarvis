@@ -15,7 +15,7 @@ impl D1CategoryRepository {
     }
 }
 
-const COLUMNS: &str = "id, owner_id, name, color, icon, created_at, updated_at";
+const COLUMNS: &str = "id, owner_id, name, color, icon, parent_id, created_at, updated_at";
 
 #[derive(Deserialize)]
 struct Row {
@@ -24,6 +24,7 @@ struct Row {
     name: String,
     color: String,
     icon: Option<String>,
+    parent_id: Option<String>,
     created_at: f64,
     updated_at: f64,
 }
@@ -36,6 +37,7 @@ impl From<Row> for Category {
             name: r.name,
             color: r.color,
             icon: r.icon,
+            parent_id: r.parent_id,
             created_at: r.created_at as i64,
             updated_at: r.updated_at as i64,
         }
@@ -74,7 +76,8 @@ impl CategoryRepository for D1CategoryRepository {
     }
 
     async fn insert(&self, c: &Category) -> Result<(), String> {
-        let sql = format!("INSERT INTO categories ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)");
+        let sql =
+            format!("INSERT INTO categories ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)");
         stmt(
             &self.db,
             &sql,
@@ -84,6 +87,7 @@ impl CategoryRepository for D1CategoryRepository {
                 text(&c.name),
                 text(&c.color),
                 opt_text(c.icon.as_deref()),
+                opt_text(c.parent_id.as_deref()),
                 int(c.created_at),
                 int(c.updated_at),
             ],
@@ -97,7 +101,7 @@ impl CategoryRepository for D1CategoryRepository {
     async fn update(&self, c: &Category) -> Result<bool, String> {
         let r = stmt(
             &self.db,
-            "UPDATE categories SET name = ?3, color = ?4, icon = ?5, updated_at = ?6
+            "UPDATE categories SET name = ?3, color = ?4, icon = ?5, updated_at = ?6, parent_id = ?7
               WHERE owner_id = ?1 AND id = ?2",
             &[
                 text(&c.owner_id),
@@ -106,6 +110,7 @@ impl CategoryRepository for D1CategoryRepository {
                 text(&c.color),
                 opt_text(c.icon.as_deref()),
                 int(c.updated_at),
+                opt_text(c.parent_id.as_deref()),
             ],
         )?
         .run()
@@ -138,6 +143,12 @@ impl CategoryRepository for D1CategoryRepository {
                 stmt(
                     &self.db,
                     "DELETE FROM categories WHERE owner_id = ?1 AND id = ?2",
+                    &[text(owner_id), text(id)],
+                )?,
+                // Subcategories move to the top level (D-061).
+                stmt(
+                    &self.db,
+                    "UPDATE categories SET parent_id = NULL WHERE owner_id = ?1 AND parent_id = ?2",
                     &[text(owner_id), text(id)],
                 )?,
             ])

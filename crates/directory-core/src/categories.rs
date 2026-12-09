@@ -25,6 +25,8 @@ pub struct Category {
     pub color: String,
     /// A short glyph (an emoji or a few letters), if any.
     pub icon: Option<String>,
+    /// The top-level category this one sits under (D-061); one level only.
+    pub parent_id: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -39,6 +41,8 @@ pub struct NewCategory {
     pub color: Option<String>,
     #[serde(default)]
     pub icon: Option<String>,
+    #[serde(default)]
+    pub parent_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -50,6 +54,9 @@ pub struct CategoryPatch {
     /// `null` clears the icon.
     #[serde(default, deserialize_with = "validate::double_option")]
     pub icon: Option<Option<String>>,
+    /// `null` moves it to the top level.
+    #[serde(default, deserialize_with = "validate::double_option")]
+    pub parent_id: Option<Option<String>>,
 }
 
 /// One task's category, as listed with the categories.
@@ -74,7 +81,8 @@ pub trait CategoryRepository {
     async fn get(&self, owner_id: &str, id: &str) -> Result<Option<Category>, String>;
     async fn insert(&self, c: &Category) -> Result<(), String>;
     async fn update(&self, c: &Category) -> Result<bool, String>;
-    /// Delete the category and its task and reminder assignments (one batch).
+    /// Delete the category and its task and reminder assignments, and move
+    /// its subcategories to the top level (one batch).
     async fn delete(&self, owner_id: &str, id: &str) -> Result<bool, String>;
     /// Every task assignment of the owner's.
     async fn task_assignments(&self, owner_id: &str) -> Result<Vec<Assignment>, String>;
@@ -127,6 +135,28 @@ fn icon(raw: Option<String>) -> Result<Option<String>, CategoryError> {
         Some(s) => validate::line(s, MAX_ICON)
             .map(Some)
             .map_err(|w| CategoryError::Invalid("icon", w)),
+    }
+}
+
+/// Check a parent for `self_id`: one of the owner's top-level categories, not
+/// itself, and only if `self_id` has no subcategories of its own.
+fn parent(
+    raw: Option<String>,
+    self_id: &str,
+    all: &[Category],
+) -> Result<Option<String>, CategoryError> {
+    let Some(id) = raw.filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    let bad = |why| Err(CategoryError::Invalid("parent_id", why));
+    match all.iter().find(|c| c.id == id) {
+        None => bad("unknown category"),
+        Some(_) if id == self_id => bad("a category can't be its own parent"),
+        Some(c) if c.parent_id.is_some() => bad("subcategories can't have subcategories"),
+        Some(_) if all.iter().any(|c| c.parent_id.as_deref() == Some(self_id)) => {
+            bad("a category with subcategories can't move under another")
+        }
+        Some(_) => Ok(Some(id)),
     }
 }
 
@@ -216,6 +246,7 @@ impl<'a, R: CategoryRepository, E: Entropy + ?Sized> CategoryService<'a, R, E> {
         };
         let all = self.repo.list(&p.user_id).await.map_err(backend)?;
         let category = Category {
+            parent_id: parent(input.parent_id, &id, &all)?,
             id,
             owner_id: p.user_id.clone(),
             name: name(&input.name)?,
@@ -258,6 +289,10 @@ impl<'a, R: CategoryRepository, E: Entropy + ?Sized> CategoryService<'a, R, E> {
         if let Some(i) = patch.icon {
             c.icon = icon(i)?;
         }
+        if let Some(parent_id) = patch.parent_id {
+            let all = self.repo.list(&p.user_id).await.map_err(backend)?;
+            c.parent_id = parent(parent_id, &c.id, &all)?;
+        }
         c.updated_at = self.now;
         if !self.repo.update(&c).await.map_err(backend)? {
             return Err(CategoryError::NotFound);
@@ -265,7 +300,8 @@ impl<'a, R: CategoryRepository, E: Entropy + ?Sized> CategoryService<'a, R, E> {
         Ok(c)
     }
 
-    /// Removes the category and its assignments; tasks and reminders stay.
+    /// Removes the category and its assignments; tasks and reminders stay,
+    /// and its subcategories move to the top level.
     pub async fn delete(&self, p: &Principal, id: &str) -> Result<(), CategoryError> {
         if is_id(id) && self.repo.delete(&p.user_id, id).await.map_err(backend)? {
             Ok(())
@@ -354,6 +390,11 @@ pub(crate) mod memory {
             let mut all = self.0.borrow_mut();
             let before = all.len();
             all.retain(|c| !(c.owner_id == owner_id && c.id == id));
+            for c in all.iter_mut() {
+                if c.owner_id == owner_id && c.parent_id.as_deref() == Some(id) {
+                    c.parent_id = None;
+                }
+            }
             self.1
                 .borrow_mut()
                 .retain(|(o, a)| !(o == owner_id && a.category_id == id));
@@ -434,6 +475,7 @@ mod tests {
                 color: Some("#ABC".into()),
                 icon: Some("📚".into()),
                 id: None,
+                parent_id: None,
             },
         ))
         .unwrap();
@@ -500,6 +542,7 @@ mod tests {
             name: Some("a".into()),
             color: Some("#00FF00".into()),
             icon: Some(None),
+            parent_id: None,
         };
         let a2 = block_on(s.update(&p, &a.id, patch)).unwrap();
         assert_eq!(
@@ -555,6 +598,52 @@ mod tests {
     }
 
     #[test]
+    fn subcategories_are_one_level_and_survive_parent_delete() {
+        let repo = MemoryCategories::default();
+        let e = CountingEntropy::default();
+        let s = CategoryService::new(&repo, &e, 1);
+        let p = owner("u1");
+        let home = block_on(s.create(&p, new("Home"))).unwrap();
+        let under = |n: &str, parent: &str| NewCategory {
+            parent_id: Some(parent.into()),
+            ..new(n)
+        };
+        let garden = block_on(s.create(&p, under("Garden", &home.id))).unwrap();
+        assert_eq!(garden.parent_id.as_deref(), Some(home.id.as_str()));
+        // No grandchildren, no foreign or unknown parents.
+        assert!(matches!(
+            block_on(s.create(&p, under("Beds", &garden.id))),
+            Err(CategoryError::Invalid("parent_id", _))
+        ));
+        let theirs = block_on(s.create(&owner("u2"), new("Theirs"))).unwrap();
+        assert!(matches!(
+            block_on(s.create(&p, under("X", &theirs.id))),
+            Err(CategoryError::Invalid("parent_id", _))
+        ));
+        // A parent can't move under another, nor under itself.
+        let work = block_on(s.create(&p, new("Work"))).unwrap();
+        let move_to = |id: &str| CategoryPatch {
+            parent_id: Some(Some(id.into())),
+            ..Default::default()
+        };
+        assert!(block_on(s.update(&p, &home.id, move_to(&work.id))).is_err());
+        assert!(block_on(s.update(&p, &work.id, move_to(&work.id))).is_err());
+        // Moving a child to the top level, then back.
+        let top = CategoryPatch {
+            parent_id: Some(None),
+            ..Default::default()
+        };
+        assert_eq!(
+            block_on(s.update(&p, &garden.id, top)).unwrap().parent_id,
+            None
+        );
+        block_on(s.update(&p, &garden.id, move_to(&home.id))).unwrap();
+        // Deleting the parent promotes the child.
+        block_on(s.delete(&p, &home.id)).unwrap();
+        assert_eq!(block_on(s.get(&p, &garden.id)).unwrap().parent_id, None);
+    }
+
+    #[test]
     fn checked_ids_caps_per_item() {
         let owned: Vec<Category> = (0..13)
             .map(|i| Category {
@@ -563,6 +652,7 @@ mod tests {
                 name: format!("c{i}"),
                 color: DEFAULT_COLOR.into(),
                 icon: None,
+                parent_id: None,
                 created_at: 0,
                 updated_at: 0,
             })

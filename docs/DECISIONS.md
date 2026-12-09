@@ -1636,3 +1636,18 @@ the shipped components.
   holds the first widget of the layout (Today by default). The rest of the
   layout sits on the warm band. Edit layout shows every widget with its
   controls; saved layouts are unchanged.
+
+## D-061 — Tasks group by category only; one level of subcategories
+**Status:** accepted (owner, 2026-12-09).
+
+- **No projects in Tasks.** Having both projects and categories on a task
+  read as two ways to do the same thing. Tasks drops the project filter, the
+  project field and the row label; categories are the one grouping. The
+  Projects module, the API and stored `project_id` values stay.
+- **Subcategories.** `categories.parent_id` (migration 0036) points at one of
+  the owner's top-level categories. One level only: a subcategory can't have
+  children, and a category with children can't move under another. Names
+  stay unique per owner across both levels. Deleting a parent moves its
+  children to the top level (same batch), so no item loses a category.
+- **Filters.** Filtering by a parent also matches items in its
+  subcategories.

@@ -1,7 +1,7 @@
 import { Icon } from "../components/icons";
 import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { ModuleProps } from "../App";
-import { CategoryChips, CategoryManager, CategoryPicker } from "../components/Categories";
+import { CategoryChips, CategoryManager, CategoryOptions, CategoryPicker } from "../components/Categories";
 import { SnoozeMenu } from "../components/SnoozeMenu";
 import { Button, Panel, PriorityTag, inputClass } from "../components/ui";
 import { useCategories, type CategoriesState } from "../hooks/useCategories";
@@ -161,8 +161,8 @@ export function Reminders({ online }: ModuleProps) {
   const readOnly = !state.reminders;
 
   const shown = useMemo(
-    () => selectReminders(state.reminders ?? [], { view, list, category, search, sort }, today),
-    [state.reminders, view, list, category, search, sort, today],
+    () => selectReminders(state.reminders ?? [], { view, list, category, categories: cats.categories, search, sort }, today),
+    [state.reminders, view, list, category, cats.categories, search, sort, today],
   );
   const counts = useMemo(() => {
     const all = state.reminders ?? [];
@@ -248,11 +248,7 @@ export function Reminders({ online }: ModuleProps) {
             <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category filter" className={`${inputClass} min-w-0 flex-1`}>
               <option value="">All categories</option>
               <option value={NO_CATEGORY}>No category</option>
-              {(cats.categories ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              <CategoryOptions categories={cats.categories} />
             </select>
           </label>
           <label className="flex min-w-0 items-center gap-2">

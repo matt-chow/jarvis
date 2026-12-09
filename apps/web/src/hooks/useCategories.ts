@@ -76,7 +76,7 @@ export function useCategories(online: boolean): CategoriesState {
           await api.deleteCategory(id);
           return true;
         },
-        fromServer: (cur) => cur.filter((x) => x.id !== id),
+        fromServer: (cur) => applyLocal(cur, { kind: "category.delete", id }),
         applyLocal,
         local: () => true,
       })) ?? false,

@@ -2,6 +2,7 @@
 // local mirror of its scheduling rules for offline edits. The server stays
 // the authority: after a sync the list reloads from it.
 
+import { matchesCategory, type Category } from "./categories";
 import { localDate } from "./tasks";
 
 export type Priority = "none" | "low" | "medium" | "high";
@@ -215,6 +216,8 @@ export interface ViewQuery {
   list: string;
   /** "" = any, "none" = no category, otherwise an id. */
   category: string;
+  /** All categories, so a parent filter also matches its subcategories. */
+  categories?: Category[];
   search: string;
   sort: SortKey;
 }
@@ -231,7 +234,7 @@ export function selectReminders(all: Reminder[], q: ViewQuery, today: string): R
         if (r.deleted_at !== null) return false;
       } else if (!inView(r, q.view, today)) return false;
       if (q.list === "none" ? r.list_id !== null : q.list && r.list_id !== q.list) return false;
-      if (q.category === "none" ? r.category_ids.length > 0 : q.category && !r.category_ids.includes(q.category)) return false;
+      if (!matchesCategory(q.category, r.category_ids, q.categories)) return false;
       return matchesSearch(r, q.search);
     })
     .sort(compareReminders(q.sort));

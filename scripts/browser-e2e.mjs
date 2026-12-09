@@ -347,7 +347,11 @@ try {
     await page.waitForText("No categories yet");
     await page.fill("New category name", "School");
     await page.evaluate(`document.querySelector('input[aria-label="New category name"]').form.requestSubmit()`);
-    await until("created", (l) => l.categories.some((c) => c.name === "School"));
+    const school = (await until("created", (l) => l.categories.some((c) => c.name === "School"))).categories.find((c) => c.name === "School");
+    await page.click("Add a subcategory to School");
+    await page.fill("New category name", "Essays");
+    await page.evaluate(`document.querySelector('input[aria-label="New category name"]').form.requestSubmit()`);
+    await until("subcategory", (l) => l.categories.some((c) => c.name === "Essays" && c.parent_id === school.id));
     await shot("categories-manage");
     await page.click("Close categories");
 
@@ -356,7 +360,7 @@ try {
     await until("assigned", (l) => l.tasks.length === 1);
     await page.fill("New category", "Important");
     await page.evaluate(`document.querySelector('input[aria-label="New category"]').form.requestSubmit()`);
-    const both = await until("created inline and assigned", (l) => l.tasks.length === 2 && l.categories.length === 2);
+    const both = await until("created inline and assigned", (l) => l.tasks.length === 2 && l.categories.length === 3);
     const essay = both.tasks[0].task_id;
     await shot("categories-task");
     await page.click("Close task details");
@@ -371,14 +375,16 @@ try {
     await page.click("ungroup");
 
     await page.click("categories");
+    await page.click("Edit School");
     await page.click("Delete School");
     await page.click("Confirm delete School");
-    await until("deleted", (l) => l.categories.length === 1 && l.tasks.length === 1);
+    // The subcategory moves to the top level.
+    await until("deleted", (l) => l.categories.length === 2 && l.tasks.length === 1 && l.categories.every((c) => !c.parent_id));
     const task = await page.evaluate(`fetch("/api/v1/tasks/${essay}").then((r) => r.status)`);
     if (task !== 200) throw new Error(`task gone after deleting its category: ${task}`);
     await page.click("Close categories");
     const left = await listing();
-    await page.evaluate(`fetch("/api/v1/categories/${left.categories[0].id}", { method: "DELETE", headers: { Origin: location.origin } })`);
+    for (const c of left.categories) await page.evaluate(`fetch("/api/v1/categories/${c.id}", { method: "DELETE", headers: { Origin: location.origin } })`);
     await page.evaluate(`fetch("/api/v1/tasks/${essay}", { method: "DELETE", headers: { Origin: location.origin } })`);
   });
 
