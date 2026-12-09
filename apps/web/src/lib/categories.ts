@@ -66,12 +66,6 @@ export const PALETTE: { color: string; label: string }[] = [
   { color: "#5f6275", label: "Slate" },
 ];
 
-/** Icons offered for a category (any short glyph is still accepted). */
-export const SUGGESTED_ICONS = [
-  "🏠", "💼", "📚", "🎓", "💪", "🏃", "🍎", "🛒",
-  "💰", "🧾", "✈️", "🚗", "❤️", "👪", "🐾", "🌱",
-  "🎨", "🎵", "💻", "🔧", "📞", "✉️", "🎉", "⭐",
-];
 
 export function fromListing(l: CategoryListing): CategoryItem[] {
   const byCategory = new Map<string, string[]>();

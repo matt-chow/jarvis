@@ -43,6 +43,7 @@ const FILTERS: { id: TaskFilter; label: string }[] = [
 
 const DUE_TONE = { overdue: "text-bad", today: "text-link", soon: "text-ink", later: "text-muted" } as const;
 const small = "min-h-7 px-2 text-[10px]";
+type Side = "task" | "draft" | "categories";
 export function Tasks({ online }: ModuleProps) {
   const state = useTasks(online);
   // Work sessions, for estimated vs scheduled time (D-047).
@@ -56,6 +57,13 @@ export function Tasks({ online }: ModuleProps) {
   const [selected, setSelected] = useState<string>();
   // The open new-task editor; `key` resets it when Create is pressed again.
   const [draft, setDraft] = useState<{ title: string; key: number }>();
+  // Side panels, most recently clicked first.
+  const [stack, setStack] = useState<Side[]>([]);
+  const raise = (s: Side) => setStack((st) => [s, ...st.filter((x) => x !== s)]);
+  const openTask = (id: string) => {
+    setSelected(id);
+    raise("task");
+  };
   const today = localDate();
   const categoryIds = useMemo(() => {
     const m = new Map<string, Category[]>();
@@ -92,6 +100,7 @@ export function Tasks({ online }: ModuleProps) {
     if (!t) return;
     setFilter("all");
     setSelected(t.parent_id ?? t.id);
+    raise("task");
   }, [deepTask, state.tasks]);
 
   // Drop the selection if the task disappears (deleted elsewhere).
@@ -111,8 +120,8 @@ export function Tasks({ online }: ModuleProps) {
         <QuickCreate
           disabled={readOnly}
           onCreate={(title) => {
-            setSelected(undefined);
             setDraft({ title, key: Date.now() });
+            raise("draft");
           }}
         />
         {state.error && !offline && (
@@ -159,7 +168,12 @@ export function Tasks({ online }: ModuleProps) {
           <Button className={small} aria-pressed={grouped} onClick={() => setGrouped(!grouped)}>
             {grouped ? "Ungroup" : "Group"}
           </Button>
-          <Button className={small} aria-pressed={managing} onClick={() => setManaging(!managing)}>
+          <Button className={small} aria-pressed={managing} onClick={() => {
+              // Open, or bring to the top; close only when it's already on top.
+              const close = managing && stack[0] === "categories";
+              setManaging(!close);
+              if (!close) raise("categories");
+            }}>
             Categories
           </Button>
         </div>
@@ -197,7 +211,7 @@ export function Tasks({ online }: ModuleProps) {
                     selected={node.task.id === selected}
                     readOnly={readOnly}
                     categories={grouped ? [] : categoriesOf(node.task.id)}
-                    onSelect={() => setSelected(node.task.id === selected ? undefined : node.task.id)}
+                    onSelect={() => (node.task.id === selected ? setSelected(undefined) : openTask(node.task.id))}
                     onToggle={() => void state.update(node.task.id, { status: isOpen(node.task) ? "done" : "todo" })}
                   />
                 ))}
@@ -211,44 +225,53 @@ export function Tasks({ online }: ModuleProps) {
       </Panel>
       </div>
 
-      {!selectedNode && draft && (
-        <NewTaskPanel key={draft.key} title={draft.title} state={state} cats={cats} onDone={() => setDraft(undefined)} />
-      )}
-      {!selectedNode && !draft && managing && (
-        <Panel
-          title="categories"
-          actions={
-            <Button onClick={() => setManaging(false)} className={small} aria-label="Close categories">
-              Close
-            </Button>
-          }
-        >
-          <CategoryManager state={cats} disabled={!cats.categories} />
-        </Panel>
-      )}
-      {!selectedNode && !draft && !managing && (
-        <PlanPanel
-          online={online}
-          today={today}
-          tasks={state.tasks}
-          onSelect={(id) => {
-            const t = state.tasks?.find((x) => x.id === id);
-            setFilter("open");
-            setSelected(t?.parent_id ?? id);
-          }}
-        />
-      )}
-      {selectedNode && (
-        <TaskDetail
-          key={selectedNode.task.id}
-          node={selectedNode}
-          state={state}
-          allocation={allocs.get(selectedNode.task.id)}
-          cats={cats}
-          readOnly={readOnly}
-          onClose={() => setSelected(undefined)}
-        />
-      )}
+      {/* Open side panels stack; CSS order puts the last one clicked on top without remounting (drafts keep their fields). */}
+      <div className="flex min-w-0 flex-col gap-5">
+        {draft && (
+          <div style={{ order: stack.indexOf("draft") }}>
+            <NewTaskPanel key={draft.key} title={draft.title} state={state} cats={cats} onDone={() => setDraft(undefined)} />
+          </div>
+        )}
+        {managing && (
+          <div style={{ order: stack.indexOf("categories") }}>
+            <Panel
+              title="categories"
+              actions={
+                <Button onClick={() => setManaging(false)} className={small} aria-label="Close categories">
+                  Close
+                </Button>
+              }
+            >
+              <CategoryManager state={cats} disabled={!cats.categories} />
+            </Panel>
+          </div>
+        )}
+        {selectedNode && (
+          <div style={{ order: stack.indexOf("task") }}>
+            <TaskDetail
+              key={selectedNode.task.id}
+              node={selectedNode}
+              state={state}
+              allocation={allocs.get(selectedNode.task.id)}
+              cats={cats}
+              readOnly={readOnly}
+              onClose={() => setSelected(undefined)}
+            />
+          </div>
+        )}
+        {!selectedNode && !draft && !managing && (
+          <PlanPanel
+            online={online}
+            today={today}
+            tasks={state.tasks}
+            onSelect={(id) => {
+              const t = state.tasks?.find((x) => x.id === id);
+              setFilter("open");
+              openTask(t?.parent_id ?? id);
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }
