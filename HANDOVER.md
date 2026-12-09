@@ -1,8 +1,20 @@
 # Handover
 
-Base commit: 815dc45
+Base commit: fce3ad0
 From: claude → To: (either; no handoff in progress)
-Updated: 2026-10-24
+Updated: 2026-12-08
+
+## Brutal notebook redesign (2026-12-08, branch `redesign/brutal-notebook`)
+- Status: milestones 1–8 of the D-060 redesign are committed on the branch,
+  and CI is green. The branch is not merged to `main`, pushed, or deployed.
+- Next steps for the owner:
+  1. Review the branch.
+  2. Merge it to `main` and push.
+  3. Deploy to staging, then smoke-check on an iPhone.
+- Working tree:
+  - The root `.impeccable/` folder (design tooling sidecar) is untracked on
+    purpose.
+  - Nothing else is uncommitted.
 
 ## Repository location (read first)
 The active repo is **`C:\Users\mchow\dev\jarvis`**. It was copied out of

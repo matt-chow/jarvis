@@ -218,6 +218,29 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-08 — Brutal notebook, milestones 4–8: modules, dialogs, finish review (D-060)
+
+- Every module on the system: 2px ink stickers instead of thin boxes,
+  inputs with an ink edge and a block-shadow focus, pills for small
+  actions, filters and tabs, dashed band notes for offline states, drawn
+  chevrons, labelled `PriorityTag` stickers, and calendar items as
+  yellow/pink/dashed/dotted stickers.
+- Dialogs and entry screens share the `Wordmark`; the Shortcuts, Quick task,
+  snooze menu and Edit layout surfaces use hard shadows.
+- Legacy styling removed: `bg-tidal` and the violet/periwinkle aliases.
+  This fixes Budget's income bars, which filled an undefined colour.
+- Fixes from the independent finish review:
+  - The Home cover holds two widgets and gets a fore-edge.
+  - A disabled Today button now looks pressed.
+  - Checkbox hit areas are bigger.
+  - On phones, the Today widget shows the due label below each title.
+  - Fixed a 7px phone overflow in the module grids.
+  - At xl, the Index tile is no longer pressed alongside the current page's
+    tile.
+  - The sync dot has a different shape when status isn't OK.
+- Gate: verify ✅ (core 256, web 240, handoff 50), smoke ✅, browser e2e ✅
+  (all steps). Not deployed or pushed.
+
 ### 2026-12-08 — Brutal notebook, milestones 2–3: system, shell and Home (D-060)
 
 - Branch `redesign/brutal-notebook`. Tokens rebuilt from the owner's
