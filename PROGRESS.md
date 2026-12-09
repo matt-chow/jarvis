@@ -241,6 +241,9 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
   5758352a deployed; health ok, `/api/v1/categories` refuses anonymous
   callers (401). Restore point before the migration: bookmark
   `0000003f-00000010-0000513c-74b0a6b4cd31a68452a1b7d2080de6af`.
+- Tasks: three boxes — new task, filter (Open/Done/All, category, group,
+  categories), and the list. Staging (2026-12-09): version 37079917 deployed
+  (no migration); health ok, schema v36.
 
 ### 2026-12-09 — Brutal notebook: app icon (D-060)
 
