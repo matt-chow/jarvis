@@ -232,6 +232,9 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 - The Categories manager is now a tree. Tap a category to edit its name,
   icon, colour (swatches) and parent. "+ Sub" adds a subcategory. The task
   and reminder picker groups subcategory chips under their parent.
+- Category icons: a grid of 24 suggested icons (`SUGGESTED_ICONS`), a "no
+  icon" choice, and a field for any other glyph, both when editing and when
+  creating a category.
 
 ### 2026-12-09 — Brutal notebook: app icon (D-060)
 

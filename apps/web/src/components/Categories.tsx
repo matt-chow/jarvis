@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { CategoriesState } from "../hooks/useCategories";
-import { MAX_NAME, MAX_PER_ITEM, PALETTE, categoryTree, nameProblem, type Category, type CategoryItem } from "../lib/categories";
+import { MAX_NAME, MAX_PER_ITEM, PALETTE, SUGGESTED_ICONS, categoryTree, nameProblem, type Category, type CategoryItem } from "../lib/categories";
 import { Button, inputClass } from "./ui";
 
 // Shared task and reminder categories (D-049), with one level of
@@ -141,6 +141,7 @@ export function CategoryPicker(props: {
 export function CategoryManager({ state, disabled }: { state: CategoriesState; disabled: boolean }) {
   const [name, setName] = useState("");
   const [color, setColor] = useState(PALETTE[0].color);
+  const [icon, setIcon] = useState("");
   const [parent, setParent] = useState("");
   const [open, setOpen] = useState<string>();
   const nameInput = useRef<HTMLInputElement>(null);
@@ -152,7 +153,10 @@ export function CategoryManager({ state, disabled }: { state: CategoriesState; d
   const add = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || problem) return;
-    if (await state.create({ name: name.trim(), color, parent_id: parent || null })) setName("");
+    if (await state.create({ name: name.trim(), color, icon: icon || null, parent_id: parent || null })) {
+      setName("");
+      setIcon("");
+    }
   };
   const addUnder = (c: Category) => {
     setParent(c.id);
@@ -209,6 +213,7 @@ export function CategoryManager({ state, disabled }: { state: CategoriesState; d
           </Button>
         </div>
         <ParentSelect value={parent} tops={tops} disabled={disabled} onChange={setParent} label="New category goes in" />
+        <IconPicker key={icon ? "set" : "empty"} value={icon} disabled={disabled} onChange={setIcon} label="New category icon" />
         <Swatches value={color} disabled={disabled} onChange={setColor} label="New category colour" />
       </form>
       {problem && <p className="text-xs text-bad">{problem}</p>}
@@ -217,6 +222,43 @@ export function CategoryManager({ state, disabled }: { state: CategoriesState; d
           {state.error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Suggested icons as a radio group, plus "none" and a custom glyph. */
+function IconPicker({ value, disabled, onChange, label }: { value: string; disabled: boolean; onChange: (icon: string) => void; label: string }) {
+  const [custom, setCustom] = useState(SUGGESTED_ICONS.includes(value) ? "" : value);
+  const cell = (on: boolean) =>
+    `grid size-8 place-items-center rounded-md border-2 text-base leading-none disabled:opacity-50 ${
+      on ? "border-edge bg-accent shadow-[2px_2px_0_0_var(--edge)]" : "border-transparent hover:border-edge"
+    }`;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1">
+        <button type="button" role="radio" aria-checked={!value} aria-label="No icon" title="No icon" disabled={disabled} onClick={() => onChange("")} className={`${cell(!value)} font-display text-[10px] font-extrabold text-muted uppercase`}>
+          —
+        </button>
+        {SUGGESTED_ICONS.map((i) => (
+          <button key={i} type="button" role="radio" aria-checked={value === i} aria-label={i} disabled={disabled} onClick={() => onChange(i)} className={cell(value === i)}>
+            {i}
+          </button>
+        ))}
+      </div>
+      <label className="flex items-center gap-2">
+        <span className="label shrink-0">or type one</span>
+        <input
+          value={custom}
+          disabled={disabled}
+          maxLength={8}
+          onChange={(e) => setCustom(e.target.value)}
+          onBlur={() => custom.trim() && custom.trim() !== value && onChange(custom.trim())}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), (e.target as HTMLInputElement).blur())}
+          placeholder="🙂"
+          aria-label={`Custom ${label.toLowerCase()}`}
+          className={`${inputClass} min-h-8 w-20 text-center`}
+        />
+      </label>
     </div>
   );
 }
@@ -274,7 +316,6 @@ function CategoryRow(props: {
 }) {
   const { category, state, disabled } = props;
   const [name, setName] = useState(category.name);
-  const [icon, setIcon] = useState(category.icon ?? "");
   const [confirm, setConfirm] = useState(false);
   const problem = nameProblem(state.categories, name, category.id);
   const count = category.task_ids.length;
@@ -282,9 +323,6 @@ function CategoryRow(props: {
   const saveName = () => {
     if (problem || name.trim() === category.name) return setName(category.name);
     void state.update(category.id, { name: name.trim() });
-  };
-  const saveIcon = () => {
-    if (icon.trim() !== (category.icon ?? "")) void state.update(category.id, { icon: icon.trim() || null });
   };
 
   return (
@@ -312,29 +350,23 @@ function CategoryRow(props: {
       </div>
       {props.open && (
         <div className="mt-1 mb-2 flex flex-col gap-2 rounded-lg border-2 border-edge bg-panel p-3">
-          <div className="flex gap-2">
-            <input
-              value={icon}
-              disabled={disabled}
-              maxLength={8}
-              onChange={(e) => setIcon(e.target.value)}
-              onBlur={saveIcon}
-              placeholder="icon"
-              aria-label={`Icon of ${category.name}`}
-              className={`${inputClass} w-16 text-center`}
-            />
-            <input
-              value={name}
-              disabled={disabled}
-              maxLength={MAX_NAME}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={saveName}
-              onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-              aria-label={`Name of ${category.name}`}
-              className={`${inputClass} min-w-0 flex-1`}
-            />
-          </div>
+          <input
+            value={name}
+            disabled={disabled}
+            maxLength={MAX_NAME}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={saveName}
+            onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+            aria-label={`Name of ${category.name}`}
+            className={inputClass}
+          />
           {problem && <p className="text-xs text-bad">{problem}</p>}
+          <IconPicker
+            value={category.icon ?? ""}
+            disabled={disabled}
+            onChange={(icon) => icon !== (category.icon ?? "") && void state.update(category.id, { icon: icon || null })}
+            label={`Icon of ${category.name}`}
+          />
           <Swatches value={category.color} disabled={disabled} onChange={(color) => void state.update(category.id, { color })} label={`Colour of ${category.name}`} />
           {props.hasChildren ? (
             <p className="text-xs text-muted">Has subcategories, so it stays at the top level.</p>
