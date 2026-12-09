@@ -253,7 +253,7 @@ function Overview({ data, state, today, onOpen }: { data: BudgetData; state: Bud
                       const hs = (m.spending / peak) * 150;
                       return (
                         <g key={m.month}>
-                          <rect x={x} y={160 - hi} width="26" height={hi} rx="3" fill="var(--periwinkle)" />
+                          <rect x={x} y={160 - hi} width="26" height={hi} rx="3" fill="var(--mint)" />
                           <rect x={x + 30} y={160 - hs} width="26" height={hs} rx="3" fill="var(--accent)" />
                         </g>
                       );
@@ -267,7 +267,7 @@ function Overview({ data, state, today, onOpen }: { data: BudgetData; state: Bud
                   </div>
                   <div className="flex gap-4 text-xs text-muted">
                     <span className="flex items-center gap-1.5">
-                      <span className="size-2.5 rounded-[3px] bg-periwinkle" aria-hidden /> Income
+                      <span className="size-2.5 rounded-[3px] bg-mint" aria-hidden /> Income
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="size-2.5 rounded-[3px] bg-accent" aria-hidden /> Spending

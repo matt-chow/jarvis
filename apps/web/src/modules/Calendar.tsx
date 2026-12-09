@@ -403,7 +403,7 @@ export function Calendar({ online }: ModuleProps) {
           <span className="flex items-center gap-2 pl-1 text-[11px] text-muted">
             <span className="inline-block h-3 w-4 rounded-sm border-l-[3px] border-ink bg-accent/15" /> commitment
             <span className="inline-block h-3 w-4 rounded-sm border border-dashed border-ink" /> flexible event
-            <span className="inline-block h-3 w-4 rounded-sm border border-dashed border-violet bg-violet/10" /> work session
+            <span className="inline-block h-3 w-4 rounded-sm border border-dashed border-pink bg-pink/10" /> work session
             <span className="inline-block h-3 w-4 rounded-[3px] border-2 border-edge" /> ◆ deadline
             <span className="inline-block h-3 w-4 rounded-sm border border-dotted border-warn bg-warn/10" /> 🔔 reminder
           </span>

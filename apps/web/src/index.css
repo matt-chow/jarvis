@@ -45,9 +45,6 @@
   --color-link: var(--link);
   --color-pink: var(--pink);
   --color-mint: var(--mint);
-  /* Chart series kept under their old names: violet is the pink, periwinkle the mint. */
-  --color-violet: var(--pink);
-  --color-periwinkle: var(--mint);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
@@ -256,11 +253,6 @@
   text-decoration-color: var(--ink);
 }
 
-/* Formerly the tidal gradient; now the cover yellow (Ask). */
-@utility bg-tidal {
-  background-color: var(--accent);
-  color: var(--accent-ink);
-}
 
 /* A sticker: heavy ink outline, rounded, sitting on its block shadow. `raised` lifts it further. */
 @utility card {

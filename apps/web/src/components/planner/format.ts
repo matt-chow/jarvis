@@ -34,11 +34,11 @@ export function itemKindLabel(i: CalItem): string {
 
 /**
  * Colours: commitments are solid indigo with a bar, flexible time is dashed,
- * work sessions are violet, deadlines are outlined. Tokens only (D-046).
+ * work sessions are pink, deadlines are outlined. Tokens only (D-046).
  */
 export function itemTone(i: CalItem): string {
   if (i.kind === "reminder") return `border border-dotted border-warn bg-warn/10 ${i.done ? "text-muted" : "text-ink"}`;
   if (i.kind === "deadline") return `border border-line bg-panel ${i.done ? "text-muted" : "text-ink"}`;
   if (i.kind === "event") return i.fixed ? "border-l-[3px] border-accent bg-accent/15 text-ink" : "border border-dashed border-accent bg-accent/[0.07] text-ink";
-  return i.fixed ? "border-l-[3px] border-violet bg-violet/20 text-ink" : "border border-dashed border-violet bg-violet/10 text-ink";
+  return i.fixed ? "border-l-[3px] border-pink bg-pink/20 text-ink" : "border border-dashed border-pink bg-pink/10 text-ink";
 }
