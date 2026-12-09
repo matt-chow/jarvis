@@ -38,9 +38,10 @@ export function QuickTask({ online }: { online: boolean }) {
         onClick={() => setOpen(true)}
         aria-label="Quick add task"
         aria-keyshortcuts="Alt+N"
-        className="press edge inline-flex min-h-9 items-center gap-1.5 rounded-sm bg-panel px-3 text-[13px] font-bold transition-colors hover:bg-sunken"
+        className="press edge hard inline-flex min-h-9 items-center gap-1.5 rounded-full bg-panel px-3.5 font-display text-[13px] font-extrabold transition-colors hover:bg-sunken"
       >
-        <Icon name="plus" size={16} /> Task
+        <Icon name="plus" size={16} />
+        <span className="hidden sm:inline">Task</span>
       </button>
       <dialog
         ref={dialog}
@@ -77,7 +78,7 @@ function QuickTaskForm({ online, onDone }: { online: boolean; onDone: () => void
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3 p-5">
-      <h2 className="text-[17px] font-medium">Quick task</h2>
+      <h2 className="display text-[24px]">Quick task</h2>
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}

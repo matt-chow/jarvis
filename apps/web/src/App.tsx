@@ -10,7 +10,7 @@ import { QuickTask } from "./components/QuickTask";
 import { ShortcutsDialog } from "./components/shell/ShortcutsDialog";
 import { ProposedToast } from "./components/ProposedToast";
 import { StatusIndicator } from "./components/shell/StatusIndicator";
-import { StageTag } from "./components/ui";
+import { HeaderTiles, IndexTile, TileFace } from "./components/shell/NavTiles";
 import { useHealth, type HealthState } from "./hooks/useHealth";
 import { useOnline } from "./hooks/useOnline";
 import { useSession, type SessionApi } from "./hooks/useSession";
@@ -18,7 +18,7 @@ import { useSync } from "./hooks/useSync";
 import { useUnread } from "./hooks/useUnread";
 import { useServiceWorker, type SwState } from "./hooks/useServiceWorker";
 import { inviteFromHash, isJoinRoute } from "./lib/household";
-import { MODULES, SIDEBAR_GROUPS, TABS, canonicalHash, moduleFromHash, sidebarModules, type ModuleId } from "./lib/modules";
+import { MODULES, TABS, canonicalHash, moduleFromHash, type ModuleId } from "./lib/modules";
 import { isTyping, matchShortcut } from "./lib/shortcuts";
 import { Home } from "./modules/Home";
 
@@ -72,15 +72,13 @@ const VIEWS: Record<ModuleId, ComponentType<ModuleProps>> = {
 };
 
 /** Unread partner messages (D-057); mounted only inside the signed-in shell. */
-function UnreadBadge({ label }: { label?: boolean }) {
+function UnreadBadge() {
   const total = useUnread()?.total ?? 0;
   if (total === 0) return null;
-  return label ? (
-    <span aria-label={`${total} unread`} className="rounded-sm border border-ink bg-pink px-1.5 font-mono text-xs font-bold text-[#111111]">
+  return (
+    <span aria-label={`${total} unread`} className="absolute -top-2.5 -right-2.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-canvas bg-ink px-1 font-display text-[10px] font-black text-canvas">
       {total}
     </span>
-  ) : (
-    <span aria-label={`${total} unread`} className="absolute top-1.5 right-[calc(50%-20px)] size-2.5 rounded-full border border-ink bg-pink" />
   );
 }
 
@@ -224,157 +222,108 @@ export function App() {
       >
         Skip to content
       </button>
-      <div className="flex h-full">
-        {/* Sidebar (tablet and desktop). */}
-        {/* The notebook index: a pink binding down the spine, ruled entries, the current page highlighted. */}
-        <aside className="relative hidden w-60 shrink-0 flex-col border-r-2 border-edge bg-panel pl-2.5 md:flex">
-          <span aria-hidden className="absolute inset-y-0 left-0 w-2.5 border-r-2 border-edge bg-pink" />
-          <a href="#/home" className="flex items-center gap-2.5 border-b-2 border-edge px-5 pt-6 pb-4">
-            <span aria-hidden className="edge size-5 rounded-sm bg-accent" />
-            <span className="text-[17px] font-extrabold tracking-[-0.03em]">Directory</span>
-          </a>
-          <nav aria-label="Modules" className="flex flex-1 flex-col overflow-y-auto pb-4">
-            {SIDEBAR_GROUPS.map(({ group, label }) => (
-              <div key={group} className={label ? "mt-4" : undefined}>
-                {label && <p className="label px-5 pb-1">{label}</p>}
-                <ul className="flex flex-col border-t border-line">
-                  {sidebarModules(group).map((m) => {
-                    const isActive = m.id === active;
-                    return (
-                      <li key={m.id}>
-                        <a
-                          href={`#/${m.id}`}
-                          aria-current={isActive ? "page" : undefined}
-                          className={`flex min-h-9 items-center gap-3 border-b border-line px-5 text-[15px] transition-colors ${
-                            isActive ? "bg-accent font-bold text-accent-ink" : "text-ink/80 hover:bg-sunken hover:text-ink"
-                          }`}
-                        >
-                          <Icon name={m.icon} />
-                          <span className="flex-1">{m.label}</span>
-                          {m.id === "together" && <UnreadBadge label />}
-                          {m.stage === "planned" && <StageTag stage={m.stage} />}
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </nav>
-          <button
-            type="button"
-            onClick={() => setHelp(true)}
-            aria-keyshortcuts="Shift+?"
-            className="flex min-h-9 items-center gap-3 border-t border-line px-5 text-sm text-muted transition-colors hover:bg-sunken hover:text-ink"
-          >
-            <Icon name="keyboard" />
-            <span className="flex-1 text-left">Shortcuts</span>
-            <kbd className="font-mono text-xs">?</kbd>
-          </button>
-          {/* Account footer: opens Settings. */}
-          <a
-            href="#/settings"
-            aria-current={active === "settings" ? "page" : undefined}
-            className={`flex items-center gap-3 border-t-2 border-edge px-5 py-3 transition-colors hover:bg-sunken ${active === "settings" ? "bg-accent text-accent-ink" : ""}`}
-          >
-            <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-sm border-2 border-ink bg-mint text-sm font-extrabold text-[#111111]">
-              {user.displayName.trim().charAt(0).toUpperCase() || "·"}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm">{user.displayName}</span>
-              <span className={`block text-xs ${active === "settings" ? "" : "text-muted"}`} title={status.verified ? undefined : "Server unreachable: using the session saved on this device"}>
-                Settings · {status.verified ? `v${health.report?.version ?? "0.0.1"}` : "offline, unverified"}
+      <div className="flex h-full flex-col">
+        {/* The header band: logo left, page tiles right, a full-width ink rule under it. */}
+        <header className="pt-safe relative z-20 shrink-0 border-b-2 border-edge bg-canvas">
+          <div className="mx-auto flex max-w-[84rem] items-center gap-3 px-4 py-3 md:gap-5 md:px-8 md:py-4">
+            <a href="#/home" className="group mr-auto flex items-center gap-3 rounded-md">
+              <span aria-hidden className="grid size-9 place-items-center rounded-md border-[2.5px] border-edge bg-pink shadow-[3px_3px_0_0_var(--edge)] transition-transform group-hover:-translate-x-px group-hover:-translate-y-px">
+                <span className="grid size-4 place-items-center rounded-[3px] border-2 border-[#111111]">
+                  <span className="size-1.5 rounded-[1px] bg-[#111111]" />
+                </span>
               </span>
-            </span>
-          </a>
-        </aside>
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="pt-safe sticky top-0 z-20 bg-canvas">
-            <div className="flex items-center gap-2 px-4 pt-3 pb-2 md:px-8 md:pt-5">
-              <h1 className={active === "home" ? "sr-only" : "min-w-0 flex-1 truncate text-[26px] leading-tight font-extrabold tracking-[-0.035em]"}>{current.label}</h1>
-              {active === "home" && <span className="flex-1" />}
-              <StatusIndicator online={online} health={health} sw={sw} sync={sync} />
-              {active !== "ask" && <QuickTask online={online} />}
-              <button type="button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts and help" className="grid size-9 place-items-center rounded-sm text-muted hover:bg-sunken hover:text-ink md:hidden">
-                <Icon name="help" />
+              <span className="font-display text-[15px] font-black tracking-[-0.01em] uppercase">Directory</span>
+            </a>
+            <StatusIndicator online={online} health={health} sw={sw} sync={sync} />
+            {active !== "ask" && <QuickTask online={online} />}
+            <nav aria-label="Pages" className="hidden lg:block">
+              <ul className="flex items-end gap-1">
+                <HeaderTiles active={active} badge={<UnreadBadge />} />
+                <li className="flex">
+                  <IndexTile active={active} onHelp={() => setHelp(true)} />
+                </li>
+              </ul>
+            </nav>
+            <a
+              href="#/settings"
+              aria-label={`Settings, signed in as ${user.displayName}`}
+              aria-current={active === "settings" ? "page" : undefined}
+              title={status.verified ? `${user.displayName} · v${health.report?.version ?? "0.0.1"}` : "Server unreachable: using the session saved on this device"}
+              className="press hard grid size-9 shrink-0 place-items-center rounded-full border-[2.5px] border-edge bg-mint font-display text-sm font-black text-[#111111]"
+            >
+              {user.displayName.trim().charAt(0).toUpperCase() || "·"}
+            </a>
+            <button type="button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts and help" className="grid size-9 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink lg:hidden">
+              <Icon name="help" />
+            </button>
+          </div>
+          {sync.rejected.length > 0 && (
+            <div role="alert" className="flex items-start justify-between gap-3 border-t-2 border-edge bg-panel px-4 py-2 text-sm md:px-8">
+              <ul className="text-bad">
+                {sync.rejected.map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+              </ul>
+              <button type="button" onClick={sync.dismiss} className="min-h-8 text-muted underline underline-offset-4">
+                Dismiss
               </button>
             </div>
-            {sync.rejected.length > 0 && (
-              <div role="alert" className="flex items-start justify-between gap-3 border-y border-line bg-panel px-4 py-2 text-sm md:px-8">
-                <ul className="text-bad">
-                  {sync.rejected.map((r, i) => (
-                    <li key={i}>{r}</li>
-                  ))}
-                </ul>
-                <button type="button" onClick={sync.dismiss} className="min-h-8 text-muted underline underline-offset-4">
-                  Dismiss
-                </button>
-              </div>
-            )}
-            {sw.kind === "update" && (
-              <div className="flex items-center justify-between gap-3 border-y border-line bg-panel px-4 py-2 text-sm md:px-8">
-                <span>A new version of Directory is ready.</span>
-                <button type="button" onClick={sw.apply} className="min-h-8 font-medium text-link underline underline-offset-4">
-                  Reload to update
-                </button>
-              </div>
-            )}
-          </header>
+          )}
+          {sw.kind === "update" && (
+            <div className="flex items-center justify-between gap-3 border-t-2 border-edge bg-accent px-4 py-2 text-sm text-accent-ink md:px-8">
+              <span>A new version of Directory is ready.</span>
+              <button type="button" onClick={sw.apply} className="min-h-8 font-bold underline underline-offset-4">
+                Reload to update
+              </button>
+            </div>
+          )}
+        </header>
 
-          <div className="flex min-h-0 flex-1">
-            <main ref={main} tabIndex={-1} className="paper min-w-0 flex-1 overflow-y-auto px-4 pt-3 pb-40 focus:outline-none md:px-8 md:pb-24">
-              <div className="mx-auto max-w-6xl">
-                {/* A crash stays inside the module; switching modules starts fresh. */}
-                <ErrorBoundary key={active} module={active}>
-                  <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
-                    <View online={online} health={health} sw={sw} session={session} navigate={navigate} />
-                  </Suspense>
-                </ErrorBoundary>
-              </div>
-            </main>
+        <main ref={main} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
+          {active !== "home" && (
+            <div className="mx-auto max-w-[84rem] px-4 pt-6 md:px-8 md:pt-10">
+              <h1 className="display text-[34px] md:text-[52px]">
+                {current.label}
+                <span aria-hidden>.</span>
+              </h1>
+              <p className="mt-2 hidden max-w-2xl text-[15px] text-muted md:block">{current.summary}</p>
+            </div>
+          )}
+          <div className={active === "home" ? "" : "mx-auto max-w-[84rem] px-4 pt-5 pb-40 md:px-8 md:pt-8 lg:pb-24"}>
+            {active === "home" && <h1 className="sr-only">Home</h1>}
+            {/* A crash stays inside the module; switching modules starts fresh. */}
+            <ErrorBoundary key={active} module={active}>
+              <Suspense fallback={<p className="label py-10 text-muted">Loading…</p>}>
+                <View online={online} health={health} sw={sw} session={session} navigate={navigate} />
+              </Suspense>
+            </ErrorBoundary>
           </div>
+        </main>
 
-          {/* Tab bar (phone). Ask is the raised middle button. */}
-          <nav aria-label="Tabs" className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t-2 border-edge bg-panel md:hidden">
-            <span aria-hidden className="block h-1.5 border-b-2 border-edge bg-pink" />
-            <ul className="mx-auto flex max-w-md items-center">
-              {TABS.map((id) => {
-                const m = MODULES.find((x) => x.id === id)!;
-                const isActive = id === active || (id === "modules" && !TABS.includes(active));
-                if (id === "ask") {
-                  return (
-                    <li key={id} className="flex flex-1 justify-center">
-                      <a
-                        href="#/ask"
-                        aria-label="Ask Directory"
-                        aria-current={isActive ? "page" : undefined}
-                        className="press hard my-1.5 grid size-12 place-items-center rounded-sm border-2 border-ink bg-ink text-canvas"
-                      >
-                        <Icon name="ask" size={26} />
-                      </a>
-                    </li>
-                  );
-                }
-                return (
-                  <li key={id} className="flex-1">
-                    <a
-                      href={`#/${id}`}
-                      aria-current={isActive ? "page" : undefined}
-                      className={`relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "font-bold text-ink" : "text-muted"}`}
-                    >
+        {/* Tab bar (phone): the same tiles along the bottom edge. Ask is the ink tile in the middle. */}
+        <nav aria-label="Tabs" className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t-2 border-edge bg-canvas lg:hidden">
+          <ul className="mx-auto flex max-w-md items-center px-1 pt-2 pb-1">
+            {TABS.map((id) => {
+              const m = MODULES.find((x) => x.id === id)!;
+              const isActive = id === active || (id === "modules" && !TABS.includes(active));
+              return (
+                <li key={id} className="flex flex-1 justify-center">
+                  <a
+                    href={`#/${id}`}
+                    aria-label={id === "ask" ? "Ask Directory" : undefined}
+                    aria-current={isActive ? "page" : undefined}
+                    className="group flex min-h-14 flex-col items-center gap-1"
+                  >
+                    <TileFace icon={m.icon} on={isActive} size="sm" tone={id === "ask" ? "ink" : "accent"}>
                       {id === "modules" && <UnreadBadge />}
-                      <span className={`grid h-7 w-11 place-items-center rounded-sm ${isActive ? "bg-accent text-accent-ink" : ""}`}>
-                        <Icon name={m.icon} size={22} />
-                      </span>
-                      {m.label}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        </div>
+                    </TileFace>
+                    <span className="font-display text-[10px] font-extrabold tracking-[0.06em] uppercase">{id === "home" ? "Today" : id === "modules" ? "Index" : m.label}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </div>
       <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
       <ProposedToast />

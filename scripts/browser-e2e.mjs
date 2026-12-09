@@ -853,6 +853,8 @@ try {
     try {
       const at = (sel) => page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
       await waitFor("drag handles", () => page.evaluate(`!!document.querySelector('[data-widget="capture"] [title^="Drag"]') && !!document.querySelector('[data-widget="today"]')`));
+      // Both sit in the first row of the editor; bring it on screen under the date header.
+      await page.evaluate(`document.querySelector('[data-widget="today"]').scrollIntoView({ block: "center" })`);
       const from = await at('[data-widget="capture"] [title^="Drag"]');
       const to = await at('[data-widget="today"]');
       const mouse = (type, { x, y }) => page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
@@ -1146,7 +1148,8 @@ ${today},Cafe,-4.00
       await page.hash("/home");
       await page.waitForText("Suggested next");
       const tabs = await page.evaluate(`[...document.querySelectorAll('nav[aria-label="Tabs"] li a')].filter((a) => a.offsetParent).map((a) => a.getAttribute("aria-label") ?? a.innerText.trim().split("\\n").pop())`);
-      if (JSON.stringify(tabs) !== JSON.stringify(["Home", "Tasks", "Ask Directory", "Calendar", "Modules"])) throw new Error(`tab bar: ${JSON.stringify(tabs)}`);
+      // D-060: Home is "Today" and Modules is the "Index" tile (labels are uppercase in CSS).
+      if (JSON.stringify(tabs.map((t) => t.toLowerCase())) !== JSON.stringify(["today", "tasks", "ask directory", "calendar", "index"])) throw new Error(`tab bar: ${JSON.stringify(tabs)}`);
       const wide = await page.evaluate(`document.documentElement.scrollWidth > window.innerWidth`);
       if (wide) throw new Error("horizontal scroll at phone width");
       await shot("home-phone", { width: 390, height: 844 });
@@ -1158,7 +1161,7 @@ ${today},Cafe,-4.00
       await waitFor("Projects from Modules", async () => (await page.evaluate("location.hash")) === "#/projects");
       // The Modules tab stays highlighted for screens that aren't tabs.
       const current = await page.evaluate(`document.querySelector('nav[aria-label="Tabs"] a[aria-current="page"]')?.innerText.trim().split("\\n").pop()`);
-      if (current !== "Modules") throw new Error(`current tab: ${current}`);
+      if (current?.toLowerCase() !== "index") throw new Error(`current tab: ${current}`);
       await page.hash("/modules");
       await shot("modules-phone", { width: 390, height: 844 });
     } finally {
@@ -1222,7 +1225,7 @@ ${today},Cafe,-4.00
 
   await step("Settings lists one passkey; device token is shown once", async () => {
     await page.hash("/settings");
-    await waitFor("one passkey", async () => (await page.text()).replace(/\s+/g, " ").includes("Passkeys 1"));
+    await waitFor("one passkey", async () => (await page.text()).replace(/\s+/g, " ").toLowerCase().includes("passkeys 1"));
     await page.fill("Token name", "E2E device");
     await page.click("create");
     await page.waitForText("won't be shown again");

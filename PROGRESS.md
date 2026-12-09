@@ -218,6 +218,22 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-08 — Brutal notebook, milestones 2–3: system, shell and Home (D-060)
+
+- Branch `redesign/brutal-notebook`. Tokens rebuilt from the owner's
+  reference image: cream paper and warm band, 2.5px ink outlines, rounded
+  stickers on hard block shadows, pill buttons, Archivo display type, mono
+  remapped to Geist (`font-code` for real code).
+- Shell: the sidebar is replaced by a header band with yellow page tiles
+  and an Index tile listing every page; phones and tablets keep a bottom
+  tile bar (Home is "Today", Modules is "Index").
+- Home: a spread with the date headline, suggestion, counts and the yellow
+  cover holding the lead widget; the rest of the layout sits on the band.
+- E2E updated for the new tab labels, caps panel titles, and the taller
+  Home header in the drag step.
+- Gate: verify ✅ (core 256, web 240, handoff 50), smoke ✅, browser e2e
+  41/41 ✅.
+
 ### 2026-12-08 — Notebook redesign: ruled pad and drag to arrange (D-059)
 
 - Light theme: the page is a ruled notebook pad (blue rules, red margin

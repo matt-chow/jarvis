@@ -1607,3 +1607,32 @@ Status: accepted (owner goal, 2026-12-08).
   choice): drag a widget by its title bar onto another to take its place,
   with a mouse or touch (pointer events, the page scrolls near the
   edges). The move, size and hide buttons stay for the keyboard.
+
+## D-060 — Brutal notebook: the owner's reference image is the visual source
+**Status:** accepted (owner brief, 2026-12-08, branch `redesign/brutal-notebook`).
+Supersedes D-059's look (square corners, ruled pad, sidebar index); keeps its
+rules on readable colour, themes and the design source being DESIGN.md plus
+the shipped components.
+
+- **Reference.** `docs/sample/ref-img-1.webp` (gitignored): a neo-brutalist
+  notebook page. Cream paper (#FFFDF0) with a warm lower band (#FFF3CF),
+  near-black ink, cover yellow (#FFE500), a pink binding (#FF6FA3) and mint
+  pills (#7EE0A8).
+- **Shape and depth.** 2.5px ink outlines; rounded stickers (12px) and full
+  pill buttons; a hard ink block shadow (4px, 6px raised) on everything that
+  floats. In night the block is the cream edge colour, so depth still reads.
+- **Type.** Archivo (OFL, self-hosted, variable) for headlines, numerals and
+  tracked caps labels; Geist for body text. `font-mono` now maps to Geist
+  with tabular figures, so times and counts read as text; real code, tokens
+  and keys use `font-code` (Geist Mono).
+- **Navigation.** No sidebar. A header band with the logo tile and the
+  reference's yellow icon tiles (Today, Together, Tasks, Calendar; Reminders,
+  Notes and Budget from xl) plus an ink **Index** tile that opens every page.
+  The current page is pressed flat and turns pink. Below lg, the same tiles
+  sit in the bottom tab bar (Today, Tasks, Ask, Calendar, Index).
+- **Home.** A spread: the date as the headline (weekday underlined), the
+  at-a-glance line, the suggestion as the call to action, today's counts as
+  big numerals linking to their pages; the yellow cover with the pink spine
+  holds the first widget of the layout (Today by default). The rest of the
+  layout sits on the warm band. Edit layout shows every widget with its
+  controls; saved layouts are unchanged.

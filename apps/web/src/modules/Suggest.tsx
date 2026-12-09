@@ -36,9 +36,9 @@ export function SuggestCard({ online }: { online: boolean }) {
   return (
     <section aria-label="Suggested next" className="card flex flex-col p-[var(--pad-card)]">
       <header className="flex items-baseline justify-between gap-3">
-        <h2 className="text-base font-extrabold tracking-[-0.02em]">Suggested next</h2>
+        <h2 className="label">Suggested next</h2>
         {picks && picks.length > 1 && pick && (
-          <span className="font-mono text-[11px] text-muted">
+          <span className="label text-muted">
             {index + 1} of {picks.length}
           </span>
         )}
@@ -69,8 +69,8 @@ export function SuggestCard({ online }: { online: boolean }) {
         </div>
       ) : (
         <div className="mt-3 flex flex-1 flex-col">
-          <p className="text-[19px] leading-snug font-bold tracking-[-0.01em]">
-            Start with <span className="hl">{pick.title}</span>
+          <p className="font-display text-[22px] leading-tight font-extrabold tracking-[-0.02em]">
+            Start with <span className="mark">{pick.title}</span>
             {pick.estimated ? `, about ${formatMinutes(pick.minutes)}` : ""}.
           </p>
           {reasons && <p className="mt-1.5 text-sm text-muted">{reasons}</p>}
@@ -88,4 +88,4 @@ export function SuggestCard({ online }: { online: boolean }) {
 
 /** A link styled as the primary Button (same classes, so the page has one button language). */
 const linkButton =
-  "press edge hard inline-flex min-h-9 items-center justify-center rounded-sm bg-accent px-4 text-[13px] font-bold text-accent-ink hover:brightness-[0.96]";
+  "press edge hard inline-flex min-h-10 items-center justify-center rounded-full bg-accent px-5 font-display text-[14px] font-extrabold text-accent-ink";
