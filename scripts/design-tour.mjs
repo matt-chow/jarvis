@@ -35,7 +35,7 @@ try {
   await page.fill("your name", "Sam Rivera");
   await page.fill("setup token", server.setupToken);
   await page.click("create passkey");
-  await waitFor("signed in", async () => /Good (morning|afternoon|evening)/.test(await page.text()));
+  await waitFor("signed in", async () => (await page.text()).includes("Edit layout"));
 
   // Sample data: a believable day.
   const today = day(0);

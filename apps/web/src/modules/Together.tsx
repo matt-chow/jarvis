@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Controls, EditLayoutButton, LayoutPanel } from "../components/LayoutEditor";
 import { ListenTogether } from "../components/ListenTogether";
 import { MessageThread } from "../components/MessageThread";
 import { Button, Empty, inputClass, Panel, StatusChip } from "../components/ui";
 import { useHashParam } from "../hooks/useHashParam";
+import { usePreferences } from "../hooks/usePreferences";
 import { reportIfUnauthorized } from "../hooks/useSession";
 import { useUnread } from "../hooks/useUnread";
 import { api, ApiError, isNetworkError, type Busy, type Ledger, type Member, type Proposal, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
@@ -14,11 +16,12 @@ import { CHAT, isThread, threadOf, unreadFor } from "../lib/messages";
 import { clientId } from "../lib/sync";
 import { localDate, type Task } from "../lib/tasks";
 import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, eventFromSlot, inbox, slotLabel, togetherMessage, type SharedKind } from "../lib/together";
-import { DEFAULT_TOGETHER, DEFAULT_TOGETHER_WIDE, type Layout, type TogetherWidgetId } from "../lib/preferences";
+import { TOGETHER_WIDGETS, togetherLayoutOf, type Layout, type TogetherWidgetId } from "../lib/preferences";
 
-// Together (D-052): what you share with your partner, proposals waiting for
-// either of you, and free time you both have. Nothing is shared until its
-// owner proposes it and the partner accepts.
+// Together (D-052, D-059): what you share with your partner, proposals waiting
+// for either of you, and free time you both have. Nothing is shared until its
+// owner proposes it and the partner accepts. It leads with the next shared plan;
+// the sections below follow each partner's own saved layout (D-054).
 
 function describe(e: unknown): string {
   if (e instanceof ApiError) return togetherMessage(e.code);
@@ -33,16 +36,14 @@ const addDays = (date: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** The Together board. Home passes the partner's saved layout and a frame for customizing (D-054). */
-export function Together({
-  online,
-  layout,
-  frame,
-}: {
-  online: boolean;
-  layout?: Required<Layout<TogetherWidgetId>>;
-  frame?: (id: TogetherWidgetId, body: ReactNode) => ReactNode;
-}) {
+const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+/** The Together page (also reached from Home's Mine / Together switch). */
+export function Together({ online }: { online: boolean }) {
+  const prefs = usePreferences(online);
+  const [editing, setEditing] = useState(false);
+  const layout = togetherLayoutOf(prefs.prefs);
+  const save = (f: (l: Required<Layout<TogetherWidgetId>>) => Layout<TogetherWidgetId>) => void prefs.update((p) => ({ together: f(togetherLayoutOf(p)) }));
   const [data, setData] = useState<TogetherOverview>();
   const [members, setMembers] = useState<Member[]>([]);
   const [ledger, setLedger] = useState<Ledger>();
@@ -73,6 +74,12 @@ export function Together({
   useEffect(() => {
     if (online) void load();
   }, [online, load]);
+
+  // A deep link to a conversation (#/together?thread=…) opens at the chat.
+  const loaded = data !== undefined;
+  useEffect(() => {
+    if (loaded && wantedThread) jump("chat");
+  }, [loaded, wantedThread]);
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
@@ -215,34 +222,77 @@ export function Together({
       </div>
     ),
   };
-  const { widgets, wide } = layout ?? { widgets: DEFAULT_TOGETHER, wide: DEFAULT_TOGETHER_WIDE };
+  const { widgets, wide } = layout;
+  const today = localDate();
+  const plans = data.shared
+    .filter((x) => x.kind === "event" && typeof x.item.start_date === "string" && x.item.start_date >= today)
+    .sort((a, b) => `${String(a.item.start_date)} ${String(a.item.start_time ?? "")}`.localeCompare(`${String(b.item.start_date)} ${String(b.item.start_time ?? "")}`));
+  const next = plans[0];
+  const chatUnread = unreadFor(unread, CHAT);
 
   return (
-    <div className="grid gap-[var(--gap-grid)] md:grid-cols-2">
-      {(error || done) && (
-        <p role={error ? "alert" : "status"} className={`md:col-span-2 rounded-sm border px-3 py-2 text-sm ${error ? "border-bad text-bad" : "border-line text-ok"}`}>
-          {error ?? done}
+    <div className="grid gap-[var(--gap-grid)] lg:grid-cols-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 lg:col-span-2">
+        <nav aria-label="Jump to" className="flex flex-wrap gap-1.5">
+          <Button className="min-h-8 px-3 text-xs" onClick={() => jump("chat")}>
+            Chat{chatUnread > 0 ? ` · ${chatUnread} new` : ""}
+          </Button>
+          {ledger && (
+            <Button className="min-h-8 px-3 text-xs" onClick={() => jump("costs")}>
+              Shared costs
+            </Button>
+          )}
+          <Button className="min-h-8 px-3 text-xs" onClick={() => jump("listen")}>
+            Listen together
+          </Button>
+        </nav>
+        <EditLayoutButton editing={editing} disabled={!prefs.prefs} onToggle={() => setEditing((v) => !v)} />
+      </div>
+      {(error || done || prefs.error) && (
+        <p role={error || prefs.error ? "alert" : "status"} className={`lg:col-span-2 rounded-sm border-2 px-3 py-2 text-sm ${error || prefs.error ? "border-bad text-bad" : "border-line text-ok"}`}>
+          {error ?? prefs.error ?? done}
         </p>
       )}
-      {!layout && (
-        <div id="chat" className="md:col-span-2">
-          <MessageThread key={thread} thread={thread} title={threadTitle} me={data.me} partnerName={partnerName} online={online} />
-        </div>
-      )}
-      {!layout && (
-        <div id="listen" className="md:col-span-2">
-          <ListenTogether shared={data.shared} partnerName={partnerName} online={online} onUnknownSong={load} />
+      <Panel title="Next together" raised className="lg:col-span-2">
+        {next ? (
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span className="hl text-xl font-extrabold tracking-[-0.02em]">{typeof next.item.title === "string" ? next.item.title : "Shared plan"}</span>
+            <span className="font-mono text-sm">
+              {String(next.item.start_date)}
+              {next.item.start_time ? ` · ${String(next.item.start_time)}` : ""}
+            </span>
+            {plans.length > 1 && <span className="text-sm text-muted">then {plans.length - 1} more shared plan{plans.length > 2 ? "s" : ""}</span>}
+          </div>
+        ) : (
+          <p className="text-sm text-muted">No shared plans coming up. Find a time you're both free, or share an event below.</p>
+        )}
+      </Panel>
+      {editing && (
+        <div className="lg:col-span-2">
+          <LayoutPanel meta={TOGETHER_WIDGETS} layout={layout} save={save} reset={() => void prefs.update({ together: null })} />
         </div>
       )}
       {widgets.map((id) => {
-        const span = wide.includes(id) ? "md:col-span-2" : "";
+        const span = wide.includes(id) ? "lg:col-span-2" : "";
         const body = sections[id];
         return (
-          <div key={id} className={span}>
-            {frame ? frame(id, body) : body}
+          <div key={id} id={id === "costs" ? "costs" : undefined} className={span}>
+            {editing ? (
+              <Controls id={id} meta={TOGETHER_WIDGETS} layout={layout} save={save}>
+                {body}
+              </Controls>
+            ) : (
+              body
+            )}
           </div>
         );
       })}
+      <div id="chat" className="scroll-mt-4 lg:col-span-2">
+        <MessageThread key={thread} thread={thread} title={threadTitle} me={data.me} partnerName={partnerName} online={online} />
+      </div>
+      <div id="listen" className="scroll-mt-4 lg:col-span-2">
+        <ListenTogether shared={data.shared} partnerName={partnerName} online={online} onUnknownSong={load} />
+      </div>
     </div>
   );
 }

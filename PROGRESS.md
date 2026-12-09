@@ -218,6 +218,25 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-08 — Notebook redesign, slices 2–3: shell, Home and Together (D-059)
+
+- Shell: the sidebar is a notebook index with a pink binding spine, ruled
+  rows and a highlighted current page; the phone tab bar has a pink strip,
+  square tabs and a solid ink Ask button; the header is solid paper.
+- Home: a date header with the weekday highlighted replaces the greeting;
+  Today leads (raised, two by two on desktop) and marks the next event;
+  Reminders and Capture follow; Suggested next sits beside the lead.
+  Layout controls moved behind Edit layout (shared `LayoutEditor`, drawn
+  arrow icons). Saved layouts are untouched; only defaults changed.
+- Together: one page for both entry points. It owns its saved layout,
+  leads with Next together, then approvals and free time; chat, shared
+  costs and Listen Together are one click away. `#/home?view=together`
+  redirects there; thread links scroll to the chat.
+- Two-column grids start at `lg` so tablets beside the sidebar stay one
+  readable column.
+- Tests: `canonicalHash` unit test; e2e moved to Edit layout and the new
+  default order; the design tour waits for Home without the greeting.
+
 ### 2026-12-08 — Notebook redesign, slice 1: tokens and shared components (D-059)
 
 - New tokens in `index.css`: ivory/ink light theme and a matching night,

@@ -55,9 +55,9 @@ export const WIDGETS: readonly { id: WidgetId; label: string; summary: string }[
   { id: "modules", label: "Modules", summary: "Every module, with its offline support." },
 ];
 
-export const DEFAULT_WIDGETS: WidgetId[] = ["capture", "today", "reminders", "habits", "notes", "budget", "music", "status", "modules"];
+export const DEFAULT_WIDGETS: WidgetId[] = ["today", "reminders", "capture", "habits", "notes", "budget", "music", "status", "modules"];
 
-export const DEFAULT_WIDE: WidgetId[] = ["capture", "modules"];
+export const DEFAULT_WIDE: WidgetId[] = ["modules"];
 
 export const widgetsOf = (p: Preferences | undefined): WidgetId[] => p?.dashboard?.widgets ?? DEFAULT_WIDGETS;
 
@@ -95,7 +95,7 @@ export const TOGETHER_WIDGETS: readonly { id: TogetherWidgetId; label: string; s
   { id: "free", label: "Find a time", summary: "Times you're both free." },
 ];
 
-export const DEFAULT_TOGETHER: TogetherWidgetId[] = ["approvals", "partner", "shared", "costs", "free"];
+export const DEFAULT_TOGETHER: TogetherWidgetId[] = ["approvals", "free", "partner", "shared", "costs"];
 export const DEFAULT_TOGETHER_WIDE: TogetherWidgetId[] = ["approvals"];
 
 export const togetherLayoutOf = (p: Preferences | undefined): Required<Layout<TogetherWidgetId>> => ({

@@ -1588,3 +1588,15 @@ Status: accepted (owner goal, 2026-12-08).
 - **Design source.** DESIGN.md and the shipped components, not a Paper
   file. New screens reuse the components and tokens; no Paper approval is
   needed.
+- **Home and Together (added the same day).** Home opens on a compact
+  date header (no greeting) with an at-a-glance line, then today: the
+  default order is Today, Reminders, Capture, … so the next commitment
+  and what is due sit above the fold on a phone. The first widget leads
+  the desktop bento (two columns by two rows, raised). Layout controls
+  live behind **Edit layout**; saved layouts are kept as they are, and
+  only the defaults changed. Home's Mine / Together switch links to the
+  one Together page, which owns its saved layout (D-054) and leads with
+  the next shared plan, proposals to answer and mutual free time, with
+  jump links to chat, shared costs and Listen Together.
+  `#/home?view=together` redirects to `#/together`; `#/together?thread=…`
+  still opens at the chat.

@@ -106,7 +106,7 @@ try {
     await page.fill("your name", "Browser Owner");
     await page.fill("setup token", server.setupToken);
     await page.click("create passkey");
-    await waitFor("greeting", async () => /Good (morning|afternoon|evening), Browser\./.test(await page.text()));
+    await waitFor("home", async () => (await page.text()).includes("Edit layout"));
   });
 
   await step("health shows database and storage ok", async () => {
@@ -819,12 +819,12 @@ try {
     await page.hash("/home");
     await page.waitForText("Stretch"); // habits widget, from the Habits step
     await page.waitForText("Nothing scheduled or due today.");
-    // At a glance: one line under the greeting, never empty.
+    // At a glance: one line under the date, never empty.
     await waitFor("at-a-glance line", () => page.evaluate(`/^(Now|Next): |due today|overdue|Nothing else scheduled/.test(document.querySelector("main h2")?.nextElementSibling?.textContent ?? "")`));
-    await page.click("Customize");
+    await page.click("Edit layout");
     await page.click("Hide Recent notes");
     await page.click("Move Habits up");
-    // Sizes only matter with two columns (md and up).
+    // Sizes only matter with two columns (lg and up).
     await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
     try {
       await page.click("Habits full width");
@@ -834,18 +834,18 @@ try {
     await page.click("Done");
     await waitFor("notes widget hidden", async () => !(await page.text()).toLowerCase().includes("recent notes"));
     // Both edits reach the server, in order (they are sent one at a time).
-    await waitFor("server layout", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).dashboard?.widgets.join() === "capture,today,habits,reminders,budget,music,status,modules");
-    await waitFor("server sizes", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).dashboard?.wide?.join() === "capture,modules,habits");
+    await waitFor("server layout", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).dashboard?.widgets.join() === "today,reminders,habits,capture,budget,music,status,modules");
+    await waitFor("server sizes", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).dashboard?.wide?.join() === "modules,habits");
     await page.reload();
     await page.waitForText("Stretch");
     // The default layout can show until the saved one loads.
     await waitFor("layout kept after reload", async () => {
       const heads = await page.evaluate(`[...document.querySelectorAll("main h2")].map((h) => h.textContent.trim().toLowerCase())`);
       const at = (name) => heads.findIndex((h) => h.startsWith(name));
-      return at("recent notes") < 0 && at("habits") >= 0 && at("habits") < at("reminders");
+      return at("recent notes") < 0 && at("habits") >= 0 && at("habits") < at("capture");
     });
     await shot("dashboard");
-    await page.click("Customize");
+    await page.click("Edit layout");
     await page.click("Reset to default");
     await page.click("Done");
     await page.waitForText("RECENT NOTES");
@@ -1276,7 +1276,7 @@ ${today},Cafe,-4.00
       await second.page.waitForText("Join as a partner");
       await second.page.fill("your name", "Browser Partner");
       await second.page.click("Create passkey and join");
-      await waitFor("partner signed in", async () => /Good (morning|afternoon|evening)/.test(await second.page.text()), 15_000);
+      await waitFor("partner signed in", async () => (await second.page.text()).includes("Edit layout"), 15_000);
       await second.page.hash("/settings");
       await second.page.waitForText("Browser Owner manages invites and members");
       const tasks = await second.page.evaluate(`fetch("/api/v1/tasks").then((r) => r.json())`);
@@ -1392,12 +1392,12 @@ ${today},Cafe,-4.00
       await page.hash("/together");
       await page.click("Browser Partner paid me back");
       await page.waitForText("You're even");
-      // Together dashboard on Home (D-054): its own layout, saved per partner.
+      // The old Home link opens the Together page (D-059); its layout is saved per partner (D-054).
       await page.hash("/home?view=together");
       await page.waitForText("Browser Partner today");
       await page.waitForText("You're even");
       await shot("home-together");
-      await page.click("Customize");
+      await page.click("Edit layout");
       await page.click("Hide Find a time");
       await page.click("Done");
       await waitFor("together layout saved", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).together?.widgets.join() === "approvals,partner,shared,costs");

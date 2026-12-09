@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { ModuleProps } from "../App";
 import { CaptureBox } from "../components/CaptureBox";
+import { Controls, EditLayoutButton, LayoutPanel } from "../components/LayoutEditor";
 import { ModuleGrid } from "../components/ModuleGrid";
 import { Button, Panel } from "../components/ui";
 import { useEvents } from "../hooks/useEvents";
@@ -9,18 +10,17 @@ import { usePreferences } from "../hooks/usePreferences";
 import { useReminders } from "../hooks/useReminders";
 import { useTasks } from "../hooks/useTasks";
 import { occurrences } from "../lib/calendar";
-import { formatTime, greeting, longDay } from "../lib/format";
+import { formatTime, longDay } from "../lib/format";
 import { glance, glanceParts } from "../lib/home";
-import { TOGETHER_WIDGETS, WIDGETS, layoutOf, moveWidget, togetherLayoutOf, type Layout, type TogetherWidgetId, type WidgetId } from "../lib/preferences";
-import { useHashParam } from "../hooks/useHashParam";
-import { Together } from "./Together";
+import { WIDGETS, layoutOf, type Layout, type WidgetId } from "../lib/preferences";
 import { upcoming } from "../lib/reminders";
 import { localDate } from "../lib/tasks";
 import { SuggestCard } from "./Suggest";
 import { BudgetWidget, HabitsWidget, MusicWidget, NotesWidget, RemindersWidget, TodayWidget } from "./widgets";
 
-// Paper "Desktop · Home" and "Mobile · Home" (docs/DESIGN_HANDOFF.md). Widgets stay customizable (D-023):
-// order, visibility, and size (D-050), with buttons rather than dragging.
+// Home (D-059): a compact date header, then today. Widgets stay customizable
+// (D-023, D-050) behind Edit layout. On wide screens the first widget leads the
+// bento (two columns, two rows) and the suggestion sits beside it.
 
 const SW_TEXT: Record<ModuleProps["sw"]["kind"], string> = {
   ready: "App shell cached. Directory will open without a connection.",
@@ -32,99 +32,43 @@ const SW_TEXT: Record<ModuleProps["sw"]["kind"], string> = {
 };
 
 const small = "min-h-8 px-3 text-xs";
-
-type Meta<W> = readonly { id: W; label: string; summary: string }[];
-
-/** Move, resize, and hide controls above one widget while customizing. */
-function Controls<W extends string>({ id, meta, layout, save, children }: { id: W; meta: Meta<W>; layout: Required<Layout<W>>; save: (f: (l: Required<Layout<W>>) => Layout<W>) => void; children: ReactNode }) {
-  const label = meta.find((w) => w.id === id)!.label;
-  const i = layout.widgets.indexOf(id);
-  const isWide = layout.wide.includes(id);
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-1.5">
-        <span className="label mr-auto">{label}</span>
-        <Button className={small} aria-label={`Move ${label} up`} disabled={i === 0} onClick={() => save((l) => ({ ...l, widgets: moveWidget(l.widgets, id, -1) }))}>
-          ↑
-        </Button>
-        <Button className={small} aria-label={`Move ${label} down`} disabled={i === layout.widgets.length - 1} onClick={() => save((l) => ({ ...l, widgets: moveWidget(l.widgets, id, 1) }))}>
-          ↓
-        </Button>
-        <span className="hidden md:contents">
-          <Button className={small} aria-label={`${label} full width`} aria-pressed={isWide} onClick={() => save((l) => ({ ...l, wide: isWide ? l.wide.filter((w) => w !== id) : [...l.wide, id] }))}>
-            Full width
-          </Button>
-        </span>
-        <Button className={small} aria-label={`Hide ${label}`} onClick={() => save((l) => ({ widgets: l.widgets.filter((w) => w !== id), wide: l.wide.filter((w) => w !== id) }))}>
-          Hide
-        </Button>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/** The "add" row and reset button for one dashboard. */
-function LayoutPanel<W extends string>({ meta, layout, save, reset }: { meta: Meta<W>; layout: Required<Layout<W>>; save: (f: (l: Required<Layout<W>>) => Layout<W>) => void; reset: () => void }) {
-  const hidden = meta.filter((w) => !layout.widgets.includes(w.id));
-  return (
-    <Panel title="dashboard layout">
-      <p className="text-sm text-muted">Reorder, resize, or hide widgets below. Your layout is saved to your account and follows you to other devices; your partner keeps their own.</p>
-      {hidden.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="label mr-1">add</span>
-          {hidden.map((w) => (
-            <Button key={w.id} className={small} title={w.summary} onClick={() => save((l) => ({ ...l, widgets: [...l.widgets, w.id] }))}>
-              + {w.label}
-            </Button>
-          ))}
-        </div>
-      )}
-      <Button className={`${small} mt-3`} onClick={reset}>
-        Reset to default
-      </Button>
-    </Panel>
-  );
-}
+const tab = (on: boolean) => `press inline-flex min-h-8 items-center rounded-sm px-3.5 text-sm font-bold ${on ? "edge bg-accent text-accent-ink" : "border-2 border-transparent text-muted hover:text-ink"}`;
 
 export function Home(props: ModuleProps) {
-  const { online, session } = props;
+  const { online } = props;
   const { prefs, error, update } = usePreferences(online);
-  const [customizing, setCustomizing] = useState(false);
-  const together = useHashParam("view") === "together";
+  const [editing, setEditing] = useState(false);
   const now = new Date();
+  // Highlight the weekday when the locale puts it first ("Tuesday, December 8").
+  const day = longDay(now);
+  const name = now.toLocaleDateString([], { weekday: "long" });
+  const [weekday, rest] = day.startsWith(name) ? [name, day.slice(name.length)] : ["", day];
   const mine = layoutOf(prefs);
-  const ours = togetherLayoutOf(prefs);
   /** Apply `f` to the latest layout (not this render's), so quick edits all count. */
   const saveMine = (f: (current: Required<Layout>) => Layout) => void update((p) => ({ dashboard: f(layoutOf(p)) }));
-  const saveOurs = (f: (current: Required<Layout<TogetherWidgetId>>) => Layout<TogetherWidgetId>) => void update((p) => ({ together: f(togetherLayoutOf(p)) }));
-  const tab = (on: boolean) => `press rounded-md px-4 py-1.5 text-sm font-bold ${on ? "edge bg-accent text-accent-ink" : "text-muted hover:text-ink"}`;
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* Date eyebrow and a display greeting. */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-col gap-[var(--gap-grid)]">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-edge pb-3">
         <div className="min-w-0">
-          <p className="label">{longDay(now)}</p>
-          <h2 className="mt-2 text-[34px] leading-[1.05] font-black tracking-[-0.03em] md:text-[48px] xl:text-[56px]">
-            {greeting(now.getHours())}
-            {session.status.kind === "signed-in" ? `, ${session.status.user.displayName.split(" ")[0]}` : ""}.
+          <h2 className="text-[28px] leading-[1.1] font-extrabold tracking-[-0.035em] md:text-[34px]">
+            {weekday && <span className="hl">{weekday}</span>}
+            {rest}
           </h2>
           <AtAGlance online={online} />
         </div>
-        <Button className={small} disabled={!prefs} aria-pressed={customizing} onClick={() => setCustomizing((v) => !v)}>
-          {customizing ? "Done" : "Customize"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <nav aria-label="Dashboard" className="flex gap-1">
+            <a href="#/home" className={tab(true)} aria-current="page">
+              Mine
+            </a>
+            <a href="#/together" className={tab(false)}>
+              Together
+            </a>
+          </nav>
+          <EditLayoutButton editing={editing} disabled={!prefs} onToggle={() => setEditing((v) => !v)} />
+        </div>
       </div>
-
-      <nav aria-label="Dashboard" className="flex w-fit gap-1 rounded-lg border-2 border-[var(--edge)] bg-sunken p-1">
-        <a href="#/home" className={tab(!together)} aria-current={together ? undefined : "page"}>
-          Mine
-        </a>
-        <a href="#/home?view=together" className={tab(together)} aria-current={together ? "page" : undefined}>
-          Together
-        </a>
-      </nav>
 
       {error && (
         <p role="alert" className="text-sm text-bad">
@@ -132,55 +76,38 @@ export function Home(props: ModuleProps) {
         </p>
       )}
 
-      {together ? (
-        <>
-          {customizing && <LayoutPanel meta={TOGETHER_WIDGETS} layout={ours} save={saveOurs} reset={() => void update({ together: null })} />}
-          {ours.widgets.length === 0 ? (
-            <p className="text-sm text-muted">Your Together dashboard is empty. Use Customize to add widgets.</p>
-          ) : (
-            <Together
-              online={online}
-              layout={ours}
-              frame={
-                customizing
-                  ? (id, body) => (
-                      <Controls id={id} meta={TOGETHER_WIDGETS} layout={ours} save={saveOurs}>
-                        {body}
-                      </Controls>
-                    )
-                  : undefined
-              }
-            />
-          )}
-        </>
-      ) : (
+      {editing && <LayoutPanel meta={WIDGETS} layout={mine} save={saveMine} reset={() => void update({ dashboard: null })} />}
+      {mine.widgets.length === 0 ? (
         <>
           <SuggestCard online={online} />
-          {customizing && <LayoutPanel meta={WIDGETS} layout={mine} save={saveMine} reset={() => void update({ dashboard: null })} />}
-          {mine.widgets.length === 0 ? (
-            <p className="text-sm text-muted">Your dashboard is empty. Use Customize to add widgets.</p>
-          ) : (
-            <div className="grid gap-[var(--gap-grid)] md:grid-cols-2 xl:grid-cols-3">
-              {mine.widgets.map((id) => {
-                const span = mine.wide.includes(id) ? "md:col-span-2 xl:col-span-3" : undefined;
-                const body = <Widget id={id} props={props} className={customizing ? undefined : span} />;
-                if (!customizing)
-                  return (
-                    <div key={id} className="contents">
-                      {body}
-                    </div>
-                  );
-                return (
-                  <div key={id} className={span}>
-                    <Controls id={id} meta={WIDGETS} layout={mine} save={saveMine}>
-                      {body}
-                    </Controls>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <p className="text-sm text-muted">Your dashboard is empty. Use Edit layout to add widgets.</p>
         </>
+      ) : (
+        <div className="grid grid-flow-row-dense gap-[var(--gap-grid)] lg:grid-cols-2 xl:grid-cols-3">
+          {mine.widgets.map((id, i) => {
+            const wide = mine.wide.includes(id);
+            // The first widget leads: full width with two columns, two columns by two rows on desktop.
+            const lead = i === 0 && !wide && !editing;
+            const span = wide ? "lg:col-span-2 xl:col-span-3" : lead ? "raised lg:col-span-2 xl:row-span-2" : undefined;
+            const body = <Widget id={id} props={props} className={editing ? undefined : span} />;
+            // The suggestion follows the second widget, so on a phone today's list comes first.
+            const suggest = !editing && i === Math.min(1, mine.widgets.length - 1) && <SuggestCard online={online} />;
+            if (!editing)
+              return (
+                <div key={id} className="contents">
+                  {body}
+                  {suggest}
+                </div>
+              );
+            return (
+              <div key={id} className={span}>
+                <Controls id={id} meta={WIDGETS} layout={mine} save={saveMine}>
+                  {body}
+                </Controls>
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );
@@ -209,7 +136,7 @@ function Widget({ id, props, className }: { id: WidgetId; props: ModuleProps; cl
   }
 }
 
-/** One line under the greeting: what is next today, and what needs attention. */
+/** One line under the date: what is next today, and what needs attention. */
 function AtAGlance({ online }: { online: boolean }) {
   const { events } = useEvents(online);
   const { tasks } = useTasks(online);
@@ -223,7 +150,7 @@ function AtAGlance({ online }: { online: boolean }) {
     return glanceParts(glance(occurrences(events, today, today), tasks, overdue, today, now));
   }, [events, tasks, reminders, today, now]);
   if (!parts) return null;
-  return <p className="mt-3 text-[15px] text-muted">{parts.join(" · ")}</p>;
+  return <p className="mt-1.5 text-[15px] text-muted">{parts.join(" · ")}</p>;
 }
 
 function CaptureWidget({ online, className }: { online: boolean; className?: string }) {
@@ -297,7 +224,7 @@ function StatusWidget({ props, className }: { props: ModuleProps; className?: st
 function ModulesWidget({ navigate, className }: { navigate: ModuleProps["navigate"]; className?: string }) {
   return (
     <div className={className}>
-      <p className="label mb-3">modules</p>
+      <h2 className="mb-3 text-base font-extrabold tracking-[-0.02em]">Modules</h2>
       <ModuleGrid navigate={navigate} exclude={["home", "modules"]} />
     </div>
   );

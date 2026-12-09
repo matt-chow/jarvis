@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { SeekBar, Transport, usePlayer, usePlayerTime } from "../components/Player";
 import { SnoozeMenu } from "../components/SnoozeMenu";
 import { Turntable } from "../components/Turntable";
+import { Icon } from "../components/icons";
 import { Panel } from "../components/ui";
 import { useBudget } from "../hooks/useBudget";
 import { useEvents } from "../hooks/useEvents";
@@ -18,7 +19,7 @@ import { trackTitle } from "../lib/music";
 import { dueLabel, isOverdue, upcoming } from "../lib/reminders";
 import { isOpen, localDate } from "../lib/tasks";
 
-// Paper "Desktop · Home" cards: round task checks, square habit marks, mono times.
+// Home widgets (D-059): ruled rows, square checks, mono times; the highlighter marks what is next.
 
 const link = "font-mono text-[11px] text-link underline-offset-4 hover:underline";
 
@@ -35,6 +36,10 @@ export function TodayWidget({ online, className }: { online: boolean; className?
     [tasks.tasks, today],
   );
   const loading = events === undefined && tasks.tasks === undefined;
+  const d = new Date();
+  const clock = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  // The next commitment: the first timed event that hasn't ended yet.
+  const next = occ.find((o) => o.event.start_time && (o.event.end_time ?? o.event.start_time) > clock);
 
   return (
     <Panel
@@ -51,20 +56,26 @@ export function TodayWidget({ online, className }: { online: boolean; className?
       ) : occ.length === 0 && due.length === 0 ? (
         <p className="text-sm text-muted">Nothing scheduled or due today.</p>
       ) : (
-        <ul className="flex flex-col gap-1.5">
-          {occ.map((o) => (
-            <li key={`${o.event.id}${o.start_date}`} className="flex min-h-9 items-center gap-3 text-[15px]">
-              <span className="w-24 shrink-0 font-mono text-[11px] text-muted">{timeLabel(o.event)}</span>
-              <span className="truncate">{o.event.title}</span>
-            </li>
-          ))}
+        <ul className="-mt-1 flex flex-col divide-y divide-line">
+          {occ.map((o) => {
+            const isNext = o === next;
+            return (
+              <li key={`${o.event.id}${o.start_date}`} className={`flex min-h-10 items-center gap-3 text-[15px] ${isNext ? "-mx-2 bg-accent px-2 font-bold text-accent-ink" : ""}`}>
+                <span className={`w-24 shrink-0 font-mono text-[11px] ${isNext ? "" : "text-muted"}`}>{timeLabel(o.event)}</span>
+                <a href={`#/calendar?date=${o.start_date}`} className="min-w-0 truncate hover:underline">
+                  {o.event.title}
+                </a>
+                {isNext && <span className="ml-auto shrink-0 text-[11px] font-bold tracking-[0.08em] uppercase">Next</span>}
+              </li>
+            );
+          })}
           {due.map((t) => (
-            <li key={t.id} className="flex min-h-9 items-center gap-3 text-[15px]">
+            <li key={t.id} className="flex min-h-10 items-center gap-3 text-[15px]">
               <button
                 type="button"
                 aria-label={`Complete “${t.title}”`}
                 onClick={() => void tasks.update(t.id, { status: "done" })}
-                className="grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-muted transition hover:border-ink hover:bg-accent/10"
+                className="grid size-[18px] shrink-0 place-items-center rounded-sm border-2 border-ink/60 transition hover:border-ink hover:bg-accent"
               />
               <a href={`#/tasks?task=${t.id}`} className="min-w-0 truncate hover:underline">
                 {t.title}
@@ -114,9 +125,9 @@ export function HabitsWidget({ online, className }: { online: boolean; className
                 >
                   <span
                     aria-hidden
-                    className={`grid size-[22px] shrink-0 place-items-center rounded-[6px] border font-mono text-[11px] transition ${done ? "border-ink bg-accent text-accent-ink" : "border-muted/50 bg-panel"}`}
+                    className={`grid size-[22px] shrink-0 place-items-center rounded-sm border-2 transition ${done ? "border-ink bg-mint text-[#111111]" : "border-ink/60 bg-panel"}`}
                   >
-                    {done ? "✓" : ""}
+                    {done && <Icon name="check" size={14} />}
                   </span>
                   <span className={`truncate ${done ? "text-muted line-through" : ""}`}>{h.name}</span>
                   {h.streak > 1 && <span className="ml-auto font-mono text-[11px] text-muted">{h.streak} days</span>}
@@ -149,7 +160,7 @@ export function NotesWidget({ online, className }: { online: boolean; className?
       ) : recent.length === 0 ? (
         <p className="text-sm text-muted">No notes yet.</p>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className="-mt-1 flex flex-col divide-y divide-line">
           {recent.map((n) => (
             <li key={n.id}>
               <a href={`#/notes?note=${n.id}`} className="flex min-h-9 items-center gap-3 rounded-sm px-1 text-[15px] hover:bg-sunken/60">
@@ -188,23 +199,23 @@ export function RemindersWidget({ online, className }: { online: boolean; classN
       ) : shown.length === 0 ? (
         <p className="text-sm text-muted">Nothing overdue or due this week.</p>
       ) : (
-        <ul aria-label="Upcoming reminders" className="flex flex-col gap-1.5">
+        <ul aria-label="Upcoming reminders" className="-mt-1 flex flex-col divide-y divide-line">
           {shown.map((r) => {
             const late = isOverdue(r, now, today);
             return (
-              <li key={r.id} className="flex min-h-9 items-center gap-3 text-[15px]">
+              <li key={r.id} className="flex min-h-10 items-center gap-3 py-1.5 text-[15px]">
                 <button
                   type="button"
                   aria-label={`Complete “${r.title}”`}
                   onClick={() => void state.complete(r)}
-                  className="grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-muted transition hover:border-ink hover:bg-accent/10"
+                  className="grid size-[18px] shrink-0 place-items-center rounded-sm border-2 border-ink/60 transition hover:border-ink hover:bg-accent"
                 />
-                <a href={`#/reminders?reminder=${r.id}`} className="min-w-0 truncate hover:underline">
-                  {r.flagged && <span className="mr-1 text-warn">⚑</span>}
-                  {r.title}
-                </a>
-                <span className={`ml-auto shrink-0 font-mono text-[11px] ${late ? "text-bad" : "text-muted"}`}>
-                  {late ? `overdue · ${dueLabel(r, today)}` : dueLabel(r, today)}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <a href={`#/reminders?reminder=${r.id}`} className="truncate hover:underline">
+                    {r.flagged && <span className="mr-1.5 inline-block size-2 rounded-full bg-warn align-middle" aria-label="Flagged" />}
+                    {r.title}
+                  </a>
+                  <span className={`font-mono text-[11px] ${late ? "text-bad" : "text-muted"}`}>{late ? `overdue · ${dueLabel(r, today)}` : dueLabel(r, today)}</span>
                 </span>
                 <SnoozeMenu reminder={r} disabled={false} onSnooze={(until) => void state.snooze(r, until)} />
               </li>
