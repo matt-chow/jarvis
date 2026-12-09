@@ -1,5 +1,5 @@
 import { Icon } from "../components/icons";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { ModuleProps } from "../App";
 import { CategoryChips, CategoryManager, CategoryOptions, CategoryPicker } from "../components/Categories";
 import { LinkedSection } from "../components/LinkedSection";
@@ -408,7 +408,7 @@ function NewTaskPanel(props: { title: string; state: TasksState; cats: Categorie
   const [busy, setBusy] = useState(false);
 
   const add = async () => {
-    if (!title.trim() || estimateValue === undefined) return;
+    if (busy || !title.trim() || estimateValue === undefined) return;
     setBusy(true);
     const created = await state.create({
       title,
@@ -421,6 +421,12 @@ function NewTaskPanel(props: { title: string; state: TasksState; cats: Categorie
     if (created && categoryIds.length) await cats.setTask(created.id, categoryIds);
     setBusy(false);
     if (created) onDone();
+  };
+  // Enter in the title or estimate adds; the editor can't be a form (see below).
+  const addOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    void add();
   };
 
   return (
@@ -436,7 +442,7 @@ function NewTaskPanel(props: { title: string; state: TasksState; cats: Categorie
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1">
           <span className="label">title</span>
-          <input value={title} maxLength={200} autoFocus onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+          <input value={title} maxLength={200} autoFocus onChange={(e) => setTitle(e.target.value)} onKeyDown={addOnEnter} className={inputClass} />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1">
@@ -461,6 +467,7 @@ function NewTaskPanel(props: { title: string; state: TasksState; cats: Categorie
             inputMode="numeric"
             placeholder="e.g. 30"
             onChange={(e) => setEstimate(e.target.value)}
+            onKeyDown={addOnEnter}
             aria-invalid={estimateValue === undefined}
             className={inputClass}
           />
