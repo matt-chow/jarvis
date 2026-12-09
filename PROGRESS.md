@@ -246,7 +246,8 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
   (no migration); health ok, schema v36.
 - Tasks: Create opens a new-task editor in the right column (where Plan is);
   nothing saves until Add at its bottom. Staging (2026-12-09): version
-  f072d265 deployed (no migration); health ok.
+  f072d265 deployed (no migration); health ok. Enter in the title or
+  estimate adds (version 2e7ec95a).
 
 ### 2026-12-09 — Brutal notebook: app icon (D-060)
 
