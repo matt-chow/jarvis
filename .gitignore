@@ -26,3 +26,6 @@ Thumbs.db
 
 # Data exports (directory-export-*.json) are personal backups: keep them out of the repo.
 directory-export-*.json
+
+# Owner design references (local only)
+docs/sample/

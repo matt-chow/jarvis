@@ -24,7 +24,7 @@ export function SplitTasks(props: {
     <section aria-label="Tasks beside the calendar" className="card">
       <header className="flex min-h-11 items-center gap-2 border-b border-line px-4">
         <h2 className="label flex-1">tasks</h2>
-        <a href="#/tasks" className="font-mono text-[11px] text-accent underline-offset-4 hover:underline">
+        <a href="#/tasks" className="font-mono text-[11px] text-link underline-offset-4 hover:underline">
           all tasks →
         </a>
       </header>
@@ -50,14 +50,14 @@ export function SplitTasks(props: {
                         e.dataTransfer.setData(TASK_DRAG, t.id);
                         e.dataTransfer.effectAllowed = "copy";
                       }}
-                      className={`group flex cursor-grab flex-col gap-1 rounded-sm border px-2 py-1.5 ${placing ? "border-accent" : "border-transparent hover:border-line"}`}
+                      className={`group flex cursor-grab flex-col gap-1 rounded-sm border px-2 py-1.5 ${placing ? "border-ink" : "border-transparent hover:border-line"}`}
                     >
                       <span className="flex items-start gap-2">
                         <button
                           type="button"
                           aria-label={`Complete “${t.title}”`}
                           onClick={() => props.onComplete(t)}
-                          className="mt-0.5 size-[16px] shrink-0 rounded-full border-[1.5px] border-muted transition hover:border-accent hover:bg-accent/10"
+                          className="mt-0.5 size-[16px] shrink-0 rounded-full border-[1.5px] border-muted transition hover:border-ink hover:bg-accent/10"
                         />
                         <a href={`#/tasks?task=${t.id}`} className="min-w-0 flex-1 text-sm hover:underline">
                           {t.title}

@@ -22,7 +22,7 @@ const CELL: Record<DayState, string> = {
   done: "bg-accent",
   missed: "border border-bad/70",
   rest: "bg-sunken",
-  today: "border border-dashed border-accent",
+  today: "border border-dashed border-ink",
   future: "",
   before: "",
 };
@@ -121,7 +121,7 @@ function DayPicker({ value, onChange, disabled }: { value: number[]; onChange: (
           disabled={disabled}
           onClick={() => toggle(d)}
           className={`grid size-7 place-items-center rounded-sm border font-mono text-[11px] ${
-            value.includes(d) ? "border-accent bg-accent text-accent-ink" : "border-line text-muted hover:border-accent"
+            value.includes(d) ? "border-ink bg-accent text-accent-ink" : "border-line text-muted hover:border-ink"
           } disabled:opacity-50`}
         >
           {letter}
@@ -175,7 +175,7 @@ function HabitRow({ habit, days, today, state }: { habit: HabitView; days: strin
           <span className="block truncate text-sm">{habit.name}</span>
           <span className="font-mono text-[11px] text-muted">
             {describeDays(habit.days)} · {habit.streak > 0 ? `${habit.streak}-day streak` : "no streak yet"}
-            {MILESTONES[habit.streak] && <span className="text-accent"> · {MILESTONES[habit.streak]}</span>}
+            {MILESTONES[habit.streak] && <span className="text-link"> · {MILESTONES[habit.streak]}</span>}
           </span>
         </button>
         <div className="flex gap-1">
@@ -195,11 +195,11 @@ function HabitRow({ habit, days, today, state }: { habit: HabitView; days: strin
                 }}
                 className={`grid size-8 place-items-center rounded-sm border font-mono text-[11px] ${
                   done
-                    ? "border-accent bg-accent text-accent-ink"
+                    ? "border-ink bg-accent text-accent-ink"
                     : scheduled
-                      ? "border-line hover:border-accent"
-                      : "border-dashed border-line text-muted hover:border-accent"
-                } ${d === today ? "ring-1 ring-accent ring-offset-1 ring-offset-panel" : ""}`}
+                      ? "border-line hover:border-ink"
+                      : "border-dashed border-line text-muted hover:border-ink"
+                } ${d === today ? "ring-1 ring-ink ring-offset-1 ring-offset-panel" : ""}`}
               >
                 {WEEKDAY_LETTERS[weekday(d)]}
               </button>

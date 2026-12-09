@@ -1109,11 +1109,11 @@ ${today},Cafe,-4.00
     await shot("project-reminders");
   });
 
-  await step("Paper shell (D-046): phone tab bar with the Ask button, Modules launcher, Ctrl+J, Night theme, suggestions", async () => {
+  await step("Shell (D-046, D-059): phone tab bar with the Ask button, Modules launcher, Ctrl+J, Night theme, suggestions", async () => {
     // Desktop: the hero card is fed by the planner (a real task, not demo text).
     await page.hash("/home");
-    await page.waitForText("SUGGESTED NEXT");
-    await waitFor("a suggestion or an empty state", async () => /Start with “|Nothing open\. Nice\./.test(await page.text()));
+    await page.waitForText("Suggested next");
+    await waitFor("a suggestion or an empty state", async () => /Start with \S|Nothing open\. Nice\./.test(await page.text()));
     await shot("home-desktop");
     // Ctrl+J opens Ask from anywhere. Ask hands the question to Claude or ChatGPT (D-056).
     await page.evaluate(`window.dispatchEvent(new KeyboardEvent("keydown", { key: "j", ctrlKey: true, bubbles: true }))`);
@@ -1127,7 +1127,7 @@ ${today},Cafe,-4.00
     await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     try {
       await page.hash("/home");
-      await page.waitForText("SUGGESTED NEXT");
+      await page.waitForText("Suggested next");
       const tabs = await page.evaluate(`[...document.querySelectorAll('nav[aria-label="Tabs"] li a')].filter((a) => a.offsetParent).map((a) => a.getAttribute("aria-label") ?? a.innerText.trim().split("\\n").pop())`);
       if (JSON.stringify(tabs) !== JSON.stringify(["Home", "Tasks", "Ask Directory", "Calendar", "Modules"])) throw new Error(`tab bar: ${JSON.stringify(tabs)}`);
       const wide = await page.evaluate(`document.documentElement.scrollWidth > window.innerWidth`);
@@ -1154,9 +1154,9 @@ ${today},Cafe,-4.00
     await pick("night");
     if ((await page.evaluate(`document.documentElement.dataset.theme`)) !== "night") throw new Error("night not applied");
     const ground = await page.evaluate(`getComputedStyle(document.body).backgroundColor`);
-    if (ground !== "rgb(18, 19, 31)") throw new Error(`night ground ${ground}`);
+    if (ground !== "rgb(23, 22, 15)") throw new Error(`night ground ${ground}`);
     await page.hash("/home");
-    await page.waitForText("SUGGESTED NEXT");
+    await page.waitForText("Suggested next");
     await shot("home-desktop-night");
     await page.evaluate(`localStorage.removeItem("theme"); document.documentElement.removeAttribute("data-theme")`);
     await page.hash("/settings");

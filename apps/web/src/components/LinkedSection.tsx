@@ -110,7 +110,7 @@ export function LinkedSection({ entity, disabled }: { entity: EntityRef; disable
       <div className="mb-1 flex items-center justify-between">
         <span className="label">linked</span>
         {!picking && (
-          <button type="button" onClick={open} disabled={disabled} className="font-mono text-[11px] text-accent hover:underline disabled:opacity-50">
+          <button type="button" onClick={open} disabled={disabled} className="font-mono text-[11px] text-link hover:underline disabled:opacity-50">
             + link
           </button>
         )}
@@ -123,7 +123,7 @@ export function LinkedSection({ entity, disabled }: { entity: EntityRef; disable
               <span aria-hidden className="w-4 text-center font-mono text-muted">
                 {KIND_GLYPH[l.kind]}
               </span>
-              <a href={entityRoute(l)} className="min-w-0 flex-1 truncate hover:text-accent">
+              <a href={entityRoute(l)} className="min-w-0 flex-1 truncate hover:text-link">
                 {l.title}
               </a>
               <button

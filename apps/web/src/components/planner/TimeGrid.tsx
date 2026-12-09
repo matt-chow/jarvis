@@ -211,7 +211,7 @@ export function TimeGrid(props: TimeGridProps) {
             onClick={() => props.onOpenDay(d)}
             aria-current={d === now.date ? "date" : undefined}
             aria-label={`${longDay(d)}${rich ? "" : ", open the day"}`}
-            className={`flex min-h-11 flex-col items-center justify-center border-l border-line py-1 ${d === now.date ? "text-accent" : "text-muted"} hover:bg-sunken`}
+            className={`flex min-h-11 flex-col items-center justify-center border-l border-line py-1 ${d === now.date ? "text-link" : "text-muted"} hover:bg-sunken`}
           >
             <span className="font-mono text-[10px] tracking-wider uppercase">{shortDay(d)}</span>
             <span className={`text-sm font-medium ${d === now.date ? "grid size-7 place-items-center rounded-full bg-accent text-accent-ink" : "text-ink"}`}>
@@ -235,7 +235,7 @@ export function TimeGrid(props: TimeGridProps) {
                     type="button"
                     onClick={() => props.onSelect(x)}
                     aria-label={`${x.title}, ${itemKindLabel(x)}${x.done ? ", done" : ""}`}
-                    className={`block w-full truncate rounded-sm px-1.5 py-0.5 text-left text-[11px] leading-4 ${itemTone(x)} ${props.selectedKey === x.key ? "outline-2 outline-accent" : ""}`}
+                    className={`block w-full truncate rounded-sm px-1.5 py-0.5 text-left text-[11px] leading-4 ${itemTone(x)} ${props.selectedKey === x.key ? "outline-2 outline-ink" : ""}`}
                   >
                     {itemMark(x)}
                     <span className={x.done ? "line-through" : ""}>{x.title}</span>
@@ -249,7 +249,7 @@ export function TimeGrid(props: TimeGridProps) {
       {/* The time grid */}
       <div ref={scroller} className="relative max-h-[min(68dvh,760px)] overflow-y-auto overscroll-contain bg-panel">
         {props.placing && (
-          <p role="status" className="sticky top-0 z-30 border-b border-accent bg-accent px-3 py-1.5 text-center text-xs text-accent-ink">
+          <p role="status" className="sticky top-0 z-30 border-b border-ink bg-accent px-3 py-1.5 text-center text-xs text-accent-ink">
             Tap a time to schedule “{props.placing}”
           </p>
         )}
@@ -294,7 +294,7 @@ export function TimeGrid(props: TimeGridProps) {
                 {sel?.day === day && (
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-1 rounded-sm border border-accent bg-accent/15"
+                    className="pointer-events-none absolute inset-x-1 rounded-sm border border-ink bg-accent/15"
                     style={{ top: (Math.min(sel.a, sel.b) - range[0]) * ppm, height: Math.max(4, Math.abs(sel.b - sel.a) * ppm) }}
                   />
                 )}
@@ -332,7 +332,7 @@ export function TimeGrid(props: TimeGridProps) {
                 {drag && drag.moved && drag.preview.date === d && (
                   <div
                     aria-hidden
-                    className="pointer-events-none absolute inset-x-1 z-20 rounded-sm border-2 border-accent bg-accent/20 px-1.5 py-0.5 text-[11px] font-medium text-ink shadow-lg"
+                    className="pointer-events-none absolute inset-x-1 z-20 rounded-sm border-2 border-ink bg-accent/20 px-1.5 py-0.5 text-[11px] font-medium text-ink shadow-lg"
                     style={{ top: (drag.preview.start - range[0]) * ppm, height: Math.max(18, (drag.preview.end - drag.preview.start) * ppm - 2) }}
                   >
                     {clockLabel(drag.preview.start)}–{clockLabel(drag.preview.end)} · {drag.item.title}
@@ -379,7 +379,7 @@ function GridItem(props: {
   const label = `${item.title}, ${time}, ${itemKindLabel(item)}${item.done ? ", done" : ""}${item.skipped ? ", skipped" : ""}${item.zone ? `, set in ${item.zone}` : ""}`;
   return (
     <div
-      className={`absolute z-[1] overflow-hidden rounded-sm text-[11px] leading-tight select-none ${itemTone(item)} ${props.selected ? "z-[5] shadow-md ring-2 ring-accent" : ""} ${
+      className={`absolute z-[1] overflow-hidden rounded-sm text-[11px] leading-tight select-none ${itemTone(item)} ${props.selected ? "z-[5] shadow-md ring-2 ring-ink" : ""} ${
         props.faded ? "opacity-40" : ""
       } ${item.done ? "opacity-70" : ""} ${item.skipped ? "opacity-45" : ""}`}
       style={props.style}
@@ -401,7 +401,7 @@ function GridItem(props: {
             props.onClick();
           } else props.onKeyDown(e);
         }}
-        className={`absolute inset-0 flex flex-col px-1.5 py-0.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+        className={`absolute inset-0 flex flex-col px-1.5 py-0.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
           item.kind === "block" ? "pl-6" : ""
         } ${props.selected ? "cursor-grab" : "cursor-pointer"}`}
         style={{ touchAction: props.selected ? "none" : "auto" }}

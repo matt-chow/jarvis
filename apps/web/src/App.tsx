@@ -240,7 +240,7 @@ export function App() {
                             isActive ? "bg-sunken text-ink" : "text-muted hover:bg-sunken/60 hover:text-ink"
                           }`}
                         >
-                          <Icon name={m.icon} className={isActive ? "text-accent" : ""} />
+                          <Icon name={m.icon} className={isActive ? "text-link" : ""} />
                           <span className="flex-1">{m.label}</span>
                           {m.id === "together" && <UnreadBadge label />}
                           {m.stage === "planned" && <StageTag stage={m.stage} />}
@@ -306,7 +306,7 @@ export function App() {
             {sw.kind === "update" && (
               <div className="flex items-center justify-between gap-3 border-y border-line bg-panel px-4 py-2 text-sm md:px-8">
                 <span>A new version of Directory is ready.</span>
-                <button type="button" onClick={sw.apply} className="min-h-8 font-medium text-accent underline underline-offset-4">
+                <button type="button" onClick={sw.apply} className="min-h-8 font-medium text-link underline underline-offset-4">
                   Reload to update
                 </button>
               </div>
@@ -354,7 +354,7 @@ export function App() {
                       className={`relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] ${isActive ? "text-ink" : "text-muted"}`}
                     >
                       {id === "modules" && <UnreadBadge />}
-                      <Icon name={m.icon} size={22} className={isActive ? "text-accent" : ""} />
+                      <Icon name={m.icon} size={22} className={isActive ? "text-link" : ""} />
                       {m.label}
                     </a>
                   </li>

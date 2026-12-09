@@ -218,6 +218,17 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-08 — Notebook redesign, slice 1: tokens and shared components (D-059)
+
+- New tokens in `index.css`: ivory/ink light theme and a matching night,
+  yellow highlighter, pink binding, mint; square radii; hard offset shadows
+  opt-in (`raised`, `hard`); themed selection, caret, focus and scrollbars.
+- `text-link` for readable link colour; borders, rings and focus use ink.
+- Button, Panel, StatusChip, Empty and inputs restyled; Suggested next is a
+  plain page with a highlighted pick instead of the gradient hero.
+- A device that never chose a theme follows the system (saved choices kept).
+- `npm run ci` green (e2e updated for the new night colour and suggestion copy).
+
 ### 2026-12-08 — M6 goal re-audit; Listen Together local volume
 - Re-checked the M6 brief against HEAD c06c849: sharing, approvals,
   assignment, slot finder, budget sharing, redesign, MCP, JARVIS retirement,

@@ -20,7 +20,7 @@ import { isOpen, localDate } from "../lib/tasks";
 
 // Paper "Desktop · Home" cards: round task checks, square habit marks, mono times.
 
-const link = "font-mono text-[11px] text-accent underline-offset-4 hover:underline";
+const link = "font-mono text-[11px] text-link underline-offset-4 hover:underline";
 
 export function TodayWidget({ online, className }: { online: boolean; className?: string }) {
   const today = localDate();
@@ -64,7 +64,7 @@ export function TodayWidget({ online, className }: { online: boolean; className?
                 type="button"
                 aria-label={`Complete “${t.title}”`}
                 onClick={() => void tasks.update(t.id, { status: "done" })}
-                className="grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-muted transition hover:border-accent hover:bg-accent/10"
+                className="grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-muted transition hover:border-ink hover:bg-accent/10"
               />
               <a href={`#/tasks?task=${t.id}`} className="min-w-0 truncate hover:underline">
                 {t.title}
@@ -114,7 +114,7 @@ export function HabitsWidget({ online, className }: { online: boolean; className
                 >
                   <span
                     aria-hidden
-                    className={`grid size-[22px] shrink-0 place-items-center rounded-[6px] border font-mono text-[11px] transition ${done ? "border-accent bg-accent text-accent-ink" : "border-muted/50 bg-panel"}`}
+                    className={`grid size-[22px] shrink-0 place-items-center rounded-[6px] border font-mono text-[11px] transition ${done ? "border-ink bg-accent text-accent-ink" : "border-muted/50 bg-panel"}`}
                   >
                     {done ? "✓" : ""}
                   </span>
@@ -197,7 +197,7 @@ export function RemindersWidget({ online, className }: { online: boolean; classN
                   type="button"
                   aria-label={`Complete “${r.title}”`}
                   onClick={() => void state.complete(r)}
-                  className="grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-muted transition hover:border-accent hover:bg-accent/10"
+                  className="grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-muted transition hover:border-ink hover:bg-accent/10"
                 />
                 <a href={`#/reminders?reminder=${r.id}`} className="min-w-0 truncate hover:underline">
                   {r.flagged && <span className="mr-1 text-warn">⚑</span>}
@@ -241,7 +241,7 @@ export function BudgetWidget({ online, className }: { online: boolean; className
       ) : data.accounts.length === 0 ? (
         <p className="text-sm text-muted">
           No accounts yet.{" "}
-          <a href="#/budget" className="text-accent underline-offset-4 hover:underline">
+          <a href="#/budget" className="text-link underline-offset-4 hover:underline">
             Set up your budget
           </a>
           .
@@ -307,7 +307,7 @@ export function MusicWidget({ className }: { className?: string }) {
           ) : (
             <p className="text-sm text-muted">
               Nothing playing.{" "}
-              <a href="#/music" className="text-accent underline-offset-4 hover:underline">
+              <a href="#/music" className="text-link underline-offset-4 hover:underline">
                 Choose a record
               </a>
               .

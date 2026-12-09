@@ -127,7 +127,7 @@ export function MessageThread({
   const label = thread === CHAT ? `Message ${partnerName}` : "Add a comment";
 
   return (
-    <Panel title={title} actions={thread === CHAT ? undefined : <a className="text-sm text-accent underline" href="#/together?thread=chat">Back to chat</a>}>
+    <Panel title={title} actions={thread === CHAT ? undefined : <a className="text-sm text-link underline" href="#/together?thread=chat">Back to chat</a>}>
       <ol aria-label={title} aria-live="polite" className="flex max-h-96 flex-col gap-2 overflow-y-auto">
         {!loaded && online && <li className="text-sm text-muted">Loading…</li>}
         {loaded && messages.length === 0 && pending.length === 0 && !error && (
@@ -138,7 +138,7 @@ export function MessageThread({
           const mine = m.author_id === me;
           return (
             <li key={m.id} className={`flex max-w-[85%] flex-col gap-0.5 ${mine ? "self-end items-end" : "self-start"}`}>
-              <p className={`whitespace-pre-wrap break-words rounded-md border px-3 py-2 text-[15px] ${mine ? "border-accent" : "border-line bg-sunken"}`}>{m.body}</p>
+              <p className={`whitespace-pre-wrap break-words rounded-md border px-3 py-2 text-[15px] ${mine ? "border-ink" : "border-line bg-sunken"}`}>{m.body}</p>
               <span className="font-mono text-xs text-muted">
                 {mine ? "You" : partnerName} · {time(m.created_at)}
                 {m === lastMine && seenAt !== null && seenAt >= m.created_at ? " · Seen" : ""}

@@ -118,7 +118,7 @@ export function StatusIndicator({ online, health, sw, sync }: { online: boolean;
             ))}
           </dl>
           {sw.kind === "update" && (
-            <button type="button" onClick={sw.apply} className="mt-4 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-accent underline underline-offset-4">
+            <button type="button" onClick={sw.apply} className="mt-4 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-link underline underline-offset-4">
               <Icon name="sync" size={16} /> Reload to update
             </button>
           )}

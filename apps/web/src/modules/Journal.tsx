@@ -108,7 +108,7 @@ export function Journal({ online }: ModuleProps) {
                   <span className="flex items-center justify-between font-mono text-xs">
                     <span>{dayLabel(e.date)}</span>
                     {e.mood && (
-                      <span className="text-[10px] tracking-tight text-accent" title={`Mood: ${MOODS[e.mood - 1].label}`}>
+                      <span className="text-[10px] tracking-tight text-link" title={`Mood: ${MOODS[e.mood - 1].label}`}>
                         {moodMeter(e.mood)}
                       </span>
                     )}
@@ -241,7 +241,7 @@ function DayEditor(props: {
                 title={m.label}
                 onClick={() => editor.edit({ mood: editor.fields.mood === m.value ? null : m.value })}
                 className={`grid size-8 place-items-center rounded-sm border font-mono text-sm ${
-                  editor.fields.mood === m.value ? "border-accent bg-accent text-accent-ink" : "border-line text-muted hover:border-accent"
+                  editor.fields.mood === m.value ? "border-ink bg-accent text-accent-ink" : "border-line text-muted hover:border-ink"
                 } disabled:opacity-50`}
               >
                 {m.value}

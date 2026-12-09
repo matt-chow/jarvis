@@ -180,7 +180,7 @@ export function Files({ online }: ModuleProps) {
               {i === all.length - 1 ? (
                 <span className="text-ink">{c.name}</span>
               ) : (
-                <a href={filesRoute(c.path)} className="text-accent hover:underline">
+                <a href={filesRoute(c.path)} className="text-link hover:underline">
                   {c.name}
                 </a>
               )}
@@ -224,7 +224,7 @@ export function Files({ online }: ModuleProps) {
           </p>
         )}
 
-        {!offline && <div className={`rounded-sm border border-dashed px-3 py-2 text-center text-xs ${dragging ? "border-accent text-accent" : "border-line text-muted"}`}>
+        {!offline && <div className={`rounded-sm border border-dashed px-3 py-2 text-center text-xs ${dragging ? "border-ink text-link" : "border-line text-muted"}`}>
           {busy ? status : "Drop files here to upload to this folder"}
         </div>}
         {!busy && status && (
@@ -256,8 +256,8 @@ export function Files({ online }: ModuleProps) {
           <ul className="mt-3 divide-y divide-line">
             {listing.folders.map((f) => (
               <li key={`d:${f}`}>
-                <a href={filesRoute(joinFolder(folder, f))} className="flex items-center gap-3 py-2 text-sm hover:text-accent">
-                  <span aria-hidden className="w-4 text-center font-mono text-accent">
+                <a href={filesRoute(joinFolder(folder, f))} className="flex items-center gap-3 py-2 text-sm hover:text-link">
+                  <span aria-hidden className="w-4 text-center font-mono text-link">
                     ▸
                   </span>
                   <span className="truncate">{f}/</span>
@@ -311,7 +311,7 @@ function FileRow(props: {
           ▤
         </span>
         {!props.offline ? (
-          <a href={api.fileContentUrl(file.id)} download={file.name} className="min-w-0 flex-1 truncate text-sm hover:text-accent">
+          <a href={api.fileContentUrl(file.id)} download={file.name} className="min-w-0 flex-1 truncate text-sm hover:text-link">
             {file.name}
           </a>
         ) : props.savedBytes !== undefined ? (
@@ -319,7 +319,7 @@ function FileRow(props: {
             type="button"
             onClick={() => void downloadSaved(file).catch((e: Error) => onError(e.message))}
             aria-label={`Download “${file.name}” from this device`}
-            className="min-w-0 flex-1 truncate text-left text-sm hover:text-accent"
+            className="min-w-0 flex-1 truncate text-left text-sm hover:text-link"
           >
             {file.name}
           </button>

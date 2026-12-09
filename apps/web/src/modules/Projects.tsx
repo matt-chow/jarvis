@@ -153,7 +153,7 @@ function ProjectReminders(props: { projectId: string; tasks: Task[]; reminders?:
         <ul className="divide-y divide-line">
           {list.slice(0, 20).map((r) => (
             <li key={r.id}>
-              <a href={`#/reminders?reminder=${r.id}`} className="flex items-baseline gap-2 py-1.5 text-sm hover:text-accent">
+              <a href={`#/reminders?reminder=${r.id}`} className="flex items-baseline gap-2 py-1.5 text-sm hover:text-link">
                 <span className="min-w-0 flex-1 truncate">
                   {r.flagged ? "⚑ " : ""}
                   {r.title}

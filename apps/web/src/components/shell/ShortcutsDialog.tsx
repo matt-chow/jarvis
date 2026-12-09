@@ -43,7 +43,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       className="m-auto max-h-[min(40rem,calc(100dvh-2rem))] w-[min(34rem,calc(100vw-2rem))] card p-0 text-ink shadow-lift backdrop:bg-black/40"
     >
       <div className="flex items-center gap-3 border-b border-line px-5 py-4">
-        <Icon name="keyboard" className="text-accent" />
+        <Icon name="keyboard" className="text-link" />
         <h2 id="shortcuts-title" className="flex-1 text-[17px] font-medium">
           Keyboard shortcuts
         </h2>

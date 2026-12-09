@@ -50,7 +50,7 @@ export function Inbox({ online }: ModuleProps) {
           <p role="status" className="mt-3 text-sm text-muted">
             {result.text}{" "}
             {!result.queued && (
-              <a href={`#${result.route}`} className="text-accent underline underline-offset-4">
+              <a href={`#${result.route}`} className="text-link underline underline-offset-4">
                 open
               </a>
             )}

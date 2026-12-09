@@ -569,7 +569,7 @@ function TransactionForm(props: {
     <form onSubmit={submit} className="flex flex-col gap-3" aria-label={recurring ? "Recurring item" : "Transaction"}>
       <div role="radiogroup" aria-label="Type" className="flex gap-1">
         {(["expense", "income", "transfer"] as Flow[]).map((k) => (
-          <label key={k} className={`press flex min-h-9 cursor-pointer items-center rounded-full border px-3 text-[13px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${kind === k ? "border-ink bg-ink text-canvas" : "border-line text-muted"}`}>
+          <label key={k} className={`press flex min-h-9 cursor-pointer items-center rounded-full border px-3 text-[13px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink ${kind === k ? "border-ink bg-ink text-canvas" : "border-line text-muted"}`}>
             <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => (setKind(k), setCategory(""))} className="sr-only" />
             {FLOW_LABEL[k]}
           </label>
@@ -989,7 +989,7 @@ function CategoryForm({ data, kind, initial, onSave, onCancel, onDelete }: { dat
       <fieldset className="flex flex-wrap items-center gap-1.5">
         <legend className="mb-1 text-xs text-muted">Colour</legend>
         {PALETTE.map((p) => (
-          <label key={p.color} className="press cursor-pointer rounded-full p-0.5 has-[:checked]:ring-2 has-[:checked]:ring-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent" title={p.label}>
+          <label key={p.color} className="press cursor-pointer rounded-full p-0.5 has-[:checked]:ring-2 has-[:checked]:ring-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink" title={p.label}>
             <input type="radio" name="color" className="sr-only" checked={color === p.color} onChange={() => setColor(p.color)} aria-label={p.label} />
             <span className="block size-5 rounded-full" style={{ background: p.color }} />
           </label>

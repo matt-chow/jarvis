@@ -234,7 +234,7 @@ function CaptureWidget({ online, className }: { online: boolean; className?: str
       className={className}
       actions={
         inbox.items && inbox.items.length > 0 ? (
-          <a href="#/inbox" className="font-mono text-[11px] text-accent underline-offset-4 hover:underline">
+          <a href="#/inbox" className="font-mono text-[11px] text-link underline-offset-4 hover:underline">
             {inbox.items.length} in inbox →
           </a>
         ) : undefined

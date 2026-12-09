@@ -116,7 +116,7 @@ export function Together({
   if (!data.partner) {
     return (
       <Panel title="Together">
-        <Empty title="Just you for now" action={<a className="text-accent underline" href="#/settings">Invite your partner in Settings</a>}>
+        <Empty title="Just you for now" action={<a className="text-link underline" href="#/settings">Invite your partner in Settings</a>}>
           Together shows what you choose to share with your partner, changes waiting for either of you, and times you're both free.
         </Empty>
       </Panel>
@@ -414,7 +414,7 @@ function SharedRow({ s, currency, owner, busy, run, unread }: { s: SharedItem; c
         {when && <span className="ml-2 font-mono text-xs text-muted">{when}</span>}
       </span>
       <span className="text-xs text-muted">{owner}</span>
-      <a className="text-sm text-accent underline" href={`#/together?thread=${threadOf(s.kind, s.item_id)}`} aria-label={`Comments on ${title}${unread ? `, ${unread} unread` : ""}`}>
+      <a className="text-sm text-link underline" href={`#/together?thread=${threadOf(s.kind, s.item_id)}`} aria-label={`Comments on ${title}${unread ? `, ${unread} unread` : ""}`}>
         Comments{unread > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 font-mono text-xs text-canvas">{unread}</span>}
       </a>
       <Button

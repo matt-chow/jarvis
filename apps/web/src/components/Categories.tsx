@@ -69,7 +69,7 @@ export function CategoryPicker(props: {
                 disabled={disabled || (!on && full)}
                 onClick={() => toggle(c.id)}
                 className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] disabled:opacity-50 ${
-                  on ? "border-accent bg-sunken text-ink" : "border-line text-muted hover:text-ink"
+                  on ? "border-ink bg-sunken text-ink" : "border-line text-muted hover:text-ink"
                 }`}
               >
                 <Dot color={c.color} />

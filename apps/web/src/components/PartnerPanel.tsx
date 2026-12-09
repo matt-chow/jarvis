@@ -133,7 +133,7 @@ export function PartnerPanel({ online }: { online: boolean }) {
             </Button>
           )}
           {link && (
-            <div role="status" className="mt-3 rounded-sm border border-accent bg-sunken/60 p-3">
+            <div role="status" className="mt-3 rounded-sm border border-ink bg-sunken/60 p-3">
               <p className="text-sm">Send this link to your partner. It works once, for 7 days, and won't be shown again.</p>
               <code className="mt-2 block font-mono text-xs break-all select-all">{link}</code>
               <div className="mt-2 flex gap-2">

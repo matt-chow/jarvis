@@ -176,14 +176,14 @@ export function ListenTogether({
           {current && joined && (
             <label className="flex flex-col gap-1 text-sm text-muted">
               Volume on this device · {Math.round(device.volume * 100)}%
-              <input type="range" min={0} max={1} step={0.05} value={device.volume} onChange={(e) => setDevice({ volume: Number(e.target.value) })} className="accent-accent" />
+              <input type="range" min={0} max={1} step={0.05} value={device.volume} onChange={(e) => setDevice({ volume: Number(e.target.value) })} className="accent-ink" />
             </label>
           )}
           {session.queue.length > 0 && (
             <ol aria-label="Shared queue" className="flex flex-col gap-1 text-sm">
               {session.queue.map((id, i) => (
                 <li key={`${id}-${i}`} className="flex items-center gap-2">
-                  <span className={`min-w-0 flex-1 truncate ${i === session.track ? "text-accent" : ""}`}>
+                  <span className={`min-w-0 flex-1 truncate ${i === session.track ? "text-link" : ""}`}>
                     {i + 1}. {name(id)}
                   </span>
                   <Button

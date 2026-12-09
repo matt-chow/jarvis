@@ -1567,3 +1567,24 @@ Status: accepted (owner goal, 2026-12-08).
   replayed later.
 - **Assistants** get 403: `listen` is not on the MCP allowlist.
 - Migration 0035, schema v35.
+
+## D-059 — Notebook redesign: neo-brutalist paper, no Paper dependency
+**Status:** accepted (owner brief, 2026-12-08). Replaces the Paper style board
+(D-046, D-050) as the visual source; supersedes the Paper gate in D-013.
+
+- **Look.** Ivory paper and near-black ink, 2px outlines, square corners
+  (2–3px), ruled rows. Yellow is the highlighter: the primary action,
+  today, the current page, the selected tab, the next commitment. A pink
+  binding edge marks the notebook index (sidebar and phone tabs). Mint
+  marks what is shared or done. Geist stays.
+- **Depth.** A hard offset block (`hard`, `raised`) only on primary
+  actions and the few panels a screen leads with; everything else is flat.
+- **Readable colour.** Yellow is never text on paper: `text-link` is a
+  dark olive in light and the yellow in night; borders, rings and focus
+  are ink.
+- **Themes.** Light notebook and a matching night notebook. A device that
+  never chose a theme now follows the system (it was Night); a saved
+  choice is kept.
+- **Design source.** DESIGN.md and the shipped components, not a Paper
+  file. New screens reuse the components and tokens; no Paper approval is
+  needed.

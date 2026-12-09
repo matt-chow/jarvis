@@ -16,7 +16,7 @@ export function ModuleGrid({ navigate, exclude = [] }: { navigate: ModuleProps["
             className="press group flex h-full w-full flex-col card p-4 text-left transition-colors hover:-translate-y-0.5 focus-visible:-translate-y-0.5 sm:p-5"
           >
             <span className="flex items-center justify-between">
-              <span aria-hidden className="grid size-9 place-items-center rounded-sm bg-sunken text-accent">
+              <span aria-hidden className="grid size-9 place-items-center rounded-sm bg-sunken text-link">
                 <Icon name={m.icon} size={20} />
               </span>
               {m.stage !== "ready" && <StageTag stage={m.stage} />}

@@ -128,7 +128,7 @@ function NowPlaying() {
               <span className="flex items-center gap-1.5">
                 <Icon name={device.volume === 0 ? "mute" : "volume"} size={14} /> Volume · {Math.round(device.volume * 100)}%
               </span>
-              <input type="range" min={0} max={1} step={0.05} value={device.volume} onChange={(e) => setDevice({ volume: Number(e.target.value) })} className="accent-accent" />
+              <input type="range" min={0} max={1} step={0.05} value={device.volume} onChange={(e) => setDevice({ volume: Number(e.target.value) })} className="accent-ink" />
             </label>
             <div className={field}>
               <label className="flex items-center gap-2 text-ink">
@@ -144,7 +144,7 @@ function NowPlaying() {
                 aria-label="Crackle intensity"
                 aria-valuetext={`${Math.round(device.crackleLevel * 100)}%`}
                 onChange={(e) => setDevice({ crackleLevel: Number(e.target.value) })}
-                className="accent-accent disabled:opacity-40"
+                className="accent-ink disabled:opacity-40"
               />
             </div>
           </div>

@@ -13,7 +13,7 @@ import { EpubReader } from "./EpubReader";
 
 const small = "min-h-7 px-2 text-[10px]";
 const STATUS_TONE: Record<ReadingStatus | "unread", string> = {
-  reading: "text-accent",
+  reading: "text-link",
   want: "text-ink",
   finished: "text-ok",
   unread: "text-muted",
@@ -57,7 +57,7 @@ export function Library({ online }: ModuleProps) {
       )}
       <Panel title={`library${items ? ` · ${items.length}` : ""}`}>
         <p className="mb-3 text-sm text-muted">
-          PDFs and ePubs from your <a href={filesRoute("")} className="text-accent underline-offset-4 hover:underline">Files</a>. Track
+          PDFs and ePubs from your <a href={filesRoute("")} className="text-link underline-offset-4 hover:underline">Files</a>. Track
           where you are in each one, and save books to this device to read offline.
         </p>
         {offline && items && (

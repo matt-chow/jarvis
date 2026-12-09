@@ -47,7 +47,7 @@ function LaunchPanel() {
             writeTheme(next);
           }}
           aria-label="Theme"
-          className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-accent"
+          className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-ink"
         >
           <option value="system">Match the system</option>
           <option value="light">Light</option>
@@ -60,7 +60,7 @@ function LaunchPanel() {
           value={device.density}
           onChange={(e) => setDevice({ density: e.target.value as Density })}
           aria-label="Density"
-          className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-accent"
+          className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-ink"
         >
           <option value="comfortable">Comfortable</option>
           <option value="compact">Compact</option>
@@ -82,7 +82,7 @@ function LaunchPanel() {
             writeLaunchChoice(next);
           }}
           aria-label="Home Screen app opens on"
-          className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-accent"
+          className="min-h-9 rounded-sm border border-line bg-sunken/40 px-2 text-sm focus:border-ink"
         >
           <option value="ask">Ask</option>
           <option value="home">Home</option>
@@ -244,14 +244,14 @@ export function Settings({ online, session }: ModuleProps) {
             placeholder="Token name (e.g. iPhone)"
             aria-label="Token name"
             maxLength={64}
-            className="min-h-9 min-w-[12rem] flex-1 rounded-sm border border-line bg-sunken/40 px-3 text-sm focus:border-accent"
+            className="min-h-9 min-w-[12rem] flex-1 rounded-sm border border-line bg-sunken/40 px-3 text-sm focus:border-ink"
           />
           <Button type="submit" disabled={busy || !online}>
             Create
           </Button>
         </form>
         {newSecret && (
-          <div role="status" className="mt-3 rounded-sm border border-accent bg-sunken/60 p-3">
+          <div role="status" className="mt-3 rounded-sm border border-ink bg-sunken/60 p-3">
             <p className="text-sm">
               Copy the token for <span className="font-medium">{newSecret.name}</span> now. It won't be shown again.
             </p>

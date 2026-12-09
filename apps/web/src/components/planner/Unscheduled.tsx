@@ -67,7 +67,7 @@ export function Unscheduled(props: {
                   e.dataTransfer.setData(TASK_DRAG, t.id);
                   e.dataTransfer.effectAllowed = "copy";
                 }}
-                className={`flex flex-col gap-1.5 rounded-sm border bg-panel p-2.5 ${props.placingId === t.id ? "border-accent" : "border-line"} cursor-grab`}
+                className={`flex flex-col gap-1.5 rounded-sm border bg-panel p-2.5 ${props.placingId === t.id ? "border-ink" : "border-line"} cursor-grab`}
               >
                 <span className="flex items-start gap-2">
                   <span aria-hidden className="mt-0.5 font-mono text-muted">

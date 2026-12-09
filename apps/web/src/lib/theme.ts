@@ -1,5 +1,5 @@
 /**
- * Light / Night theme (Paper artboards come in both). Per device, in
+ * Light / Night theme. Per device, in
  * localStorage; "system" follows `prefers-color-scheme`. Applied before the
  * first render so there's no flash (see `main.tsx`).
  */
@@ -8,11 +8,11 @@ export type Theme = "system" | "light" | "night";
 export const THEMES: readonly Theme[] = ["system", "light", "night"];
 export const THEME_KEY = "theme";
 
-/** Browser chrome colours (status bar, PWA title bar): Paper's paper and night ground. */
-const CHROME: Record<Exclude<Theme, "system">, string> = { light: "#f5f3ee", night: "#12131f" };
+/** Browser chrome colours (status bar, PWA title bar): the notebook's ivory and night paper. */
+const CHROME: Record<Exclude<Theme, "system">, string> = { light: "#fffcef", night: "#17160f" };
 
 export function parseTheme(value: string | null): Theme {
-  if (value === null) return "night"; // dark-first (D-054): a device that never chose follows Night
+  if (value === null) return "system"; // D-059: a device that never chose follows the system; saved choices stay
   return THEMES.find((t) => t === value) ?? "system";
 }
 

@@ -43,7 +43,7 @@ const FILTERS: { id: TaskFilter; label: string }[] = [
   { id: "all", label: "All" },
 ];
 
-const DUE_TONE = { overdue: "text-bad", today: "text-accent", soon: "text-ink", later: "text-muted" } as const;
+const DUE_TONE = { overdue: "text-bad", today: "text-link", soon: "text-ink", later: "text-muted" } as const;
 const PRIORITY_MARK: Record<TaskPriority, string> = { none: "", low: "!", medium: "!!", high: "!!!" };
 const small = "min-h-7 px-2 text-[10px]";
 /** Project filter: "" = all, "none" = unassigned, otherwise a project id. */
@@ -442,7 +442,7 @@ function Check({ task, disabled, onToggle }: { task: Task; disabled: boolean; on
       disabled={disabled}
       onClick={onToggle}
       className={`grid size-5 shrink-0 place-items-center rounded-sm border font-mono text-[11px] leading-none transition ${
-        done ? "border-ok bg-ok text-canvas" : "border-line hover:border-accent"
+        done ? "border-ok bg-ok text-canvas" : "border-line hover:border-ink"
       } disabled:opacity-50`}
     >
       {done ? "✓" : ""}
@@ -473,7 +473,7 @@ function TaskRow(props: {
         <span className="flex flex-wrap gap-x-3 font-mono text-[11px] text-muted">
           {props.projectName && <span>▦ {props.projectName}</span>}
           <CategoryChips categories={props.categories} />
-          {task.status === "in_progress" && <span className="text-accent">in progress</span>}
+          {task.status === "in_progress" && <span className="text-link">in progress</span>}
           {due && <span className={DUE_TONE[due.tone]}>{due.label}</span>}
           {task.priority !== "none" && (
             <span className="text-warn" title={`${PRIORITY_LABELS[task.priority]} priority`}>
@@ -645,7 +645,7 @@ function TaskDetail(props: {
           </span>
           {atRisk(task, props.allocation) && <span className="text-xs text-warn">Not enough time is scheduled before it's due.</span>}
           {isOpen(task) && !task.parent_id && (
-            <a href={`#/calendar?view=week${task.due_date ? `&date=${task.due_date}` : ""}`} className="text-xs text-accent underline-offset-2 hover:underline">
+            <a href={`#/calendar?view=week${task.due_date ? `&date=${task.due_date}` : ""}`} className="text-xs text-link underline-offset-2 hover:underline">
               Plan time on the calendar
             </a>
           )}

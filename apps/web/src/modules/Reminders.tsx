@@ -418,7 +418,7 @@ function Check(props: { reminder: Reminder; disabled: boolean; onToggle: () => v
       disabled={props.disabled}
       onClick={props.onToggle}
       className={`grid size-5 shrink-0 place-items-center rounded-full border font-mono text-[11px] leading-none transition ${
-        done ? "border-ok bg-ok text-canvas" : "border-line hover:border-accent"
+        done ? "border-ok bg-ok text-canvas" : "border-line hover:border-ink"
       } disabled:opacity-50`}
     >
       {done ? "✓" : ""}
@@ -459,9 +459,9 @@ function ReminderRow(props: {
           {r.title}
         </span>
         <span className="flex flex-wrap gap-x-3 font-mono text-[11px] text-muted">
-          {due && <span className={overdue ? "text-bad" : r.due_date === props.today ? "text-accent" : ""}>{overdue ? `overdue · ${due}` : due}</span>}
+          {due && <span className={overdue ? "text-bad" : r.due_date === props.today ? "text-link" : ""}>{overdue ? `overdue · ${due}` : due}</span>}
           {r.recurrence && <span title={ruleSummary(r.recurrence)}>↻ {ruleSummary(r.recurrence)}</span>}
-          {isSnoozed(r, props.now) && <span className="text-accent">snoozed until {timeOf(r.snoozed_until!)}</span>}
+          {isSnoozed(r, props.now) && <span className="text-link">snoozed until {timeOf(r.snoozed_until!)}</span>}
           {props.listName && <span>☰ {props.listName}</span>}
           <CategoryChips categories={props.categories} />
           {r.priority !== "none" && (
@@ -822,7 +822,7 @@ function ReminderDetail(props: {
                       aria-pressed={on}
                       disabled={ro}
                       onClick={() => setRule({ weekdays: on ? rule.weekdays.filter((x) => x !== i) : [...rule.weekdays, i].sort() })}
-                      className={`min-h-7 rounded-full border px-2.5 text-[12px] ${on ? "border-accent bg-sunken text-ink" : "border-line text-muted hover:text-ink"}`}
+                      className={`min-h-7 rounded-full border px-2.5 text-[12px] ${on ? "border-ink bg-sunken text-ink" : "border-line text-muted hover:text-ink"}`}
                     >
                       {d}
                     </button>
@@ -958,7 +958,7 @@ function ReminderDetail(props: {
           <ul className="mb-2 flex flex-col gap-1">
             {r.links.map((l) => (
               <li key={l} className="flex items-center gap-2 text-sm">
-                <a href={l} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-accent hover:underline">
+                <a href={l} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-link hover:underline">
                   {l}
                 </a>
                 <button

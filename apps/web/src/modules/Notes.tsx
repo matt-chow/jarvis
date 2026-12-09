@@ -87,7 +87,7 @@ export function Notes({ online }: ModuleProps) {
                 >
                   <span className="flex items-center gap-1.5 text-sm">
                     {n.pinned && (
-                      <span aria-label="Pinned" className="text-accent">
+                      <span aria-label="Pinned" className="text-link">
                         ▲
                       </span>
                     )}
@@ -247,7 +247,7 @@ function WikiSection(props: {
   const links = useMemo(() => resolveLinks(props.body, props.notes, id), [props.body, props.notes, id]);
   const fetchBacklinks = useCallback(() => api.backlinks(id), [id]);
   const backlinks = useCachedList<NoteSummary>(`backlinks:${id}`, "backlink", fetchBacklinks, props.online);
-  const link = "font-mono text-xs text-accent hover:underline";
+  const link = "font-mono text-xs text-link hover:underline";
 
   return (
     <div className="mt-3 border-t border-line pt-3">
@@ -265,11 +265,11 @@ function WikiSection(props: {
               ) : (
                 <button
                   type="button"
-                  className="font-mono text-xs text-muted hover:text-accent"
+                  className="font-mono text-xs text-muted hover:text-link"
                   aria-label={`Create note “${l.target}”`}
                   onClick={() => props.onCreate(l.target)}
                 >
-                  {l.target} <span className="text-accent">+ create</span>
+                  {l.target} <span className="text-link">+ create</span>
                 </button>
               )}
             </li>

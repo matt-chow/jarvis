@@ -27,7 +27,7 @@ describe.each([
   ["light", light],
   ["dark", dark],
 ])("%s theme contrast", (_name, t) => {
-  it.each(["ink", "muted", "accent", "ok", "warn", "bad"])("%s text is readable on panels", (fg) => {
+  it.each(["ink", "muted", "link", "ok", "warn", "bad"])("%s text is readable on panels", (fg) => {
     expect(t[fg], `--${fg}`).toBeDefined();
     expect(contrast(t[fg], t.panel)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t[fg], t.sunken)).toBeGreaterThanOrEqual(4.5);
@@ -45,22 +45,23 @@ describe("night theme", () => {
   });
 });
 
-describe("tidal gradient", () => {
-  it("white text is readable on every stop", () => {
-    const rule = css.slice(css.indexOf("@utility bg-tidal"));
-    const stops = [...rule.slice(0, rule.indexOf("}")).matchAll(/#[0-9a-fA-F]{6}/g)].map((m) => m[0]).filter((c) => c !== "#ffffff");
-    expect(stops.length).toBeGreaterThanOrEqual(3);
-    for (const stop of stops) expect(contrast("#ffffff", stop), stop).toBeGreaterThanOrEqual(4.5);
+describe("notebook edges", () => {
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ])("%s outlines stand out from the paper", (_name, t) => {
+    expect(contrast(t.edge, t.canvas)).toBeGreaterThanOrEqual(3);
+    expect(contrast(t.edge, t.panel)).toBeGreaterThanOrEqual(3);
   });
 });
 
 describe("theme choice", () => {
-  it("accepts the three choices; a device that never chose gets Night", async () => {
+  it("accepts the three choices; a device that never chose follows the system", async () => {
     const { parseTheme } = await import("./theme");
     expect(parseTheme("light")).toBe("light");
     expect(parseTheme("night")).toBe("night");
     expect(parseTheme("system")).toBe("system");
-    expect(parseTheme(null)).toBe("night");
+    expect(parseTheme(null)).toBe("system");
     expect(parseTheme("dark")).toBe("system");
   });
 });

@@ -346,7 +346,7 @@ export function EntryForm(props: {
       ) : null}
 
       {!more && (
-        <button type="button" onClick={() => setMore(true)} className="self-start text-xs text-accent underline-offset-2 hover:underline">
+        <button type="button" onClick={() => setMore(true)} className="self-start text-xs text-link underline-offset-2 hover:underline">
           More options
         </button>
       )}

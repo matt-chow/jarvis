@@ -208,7 +208,7 @@ export function SeekBar({ player, compact = false }: { player: PlayerApi; compac
         aria-label="Seek"
         aria-valuetext={`${formatDuration(time.at)} of ${formatDuration(time.length)}`}
         onChange={(e) => player.seek(Number(e.target.value))}
-        className="min-w-0 flex-1 accent-accent"
+        className="min-w-0 flex-1 accent-ink"
       />
       <span className="w-10 shrink-0 font-mono text-[11px] text-muted">{formatDuration(time.length)}</span>
     </div>

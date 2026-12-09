@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { reportIfUnauthorized } from "../hooks/useSession";
 import { api } from "../lib/api";
 import { formatMinutes, localDate, type PlanPick } from "../lib/tasks";
+import { Button } from "../components/ui";
 
 /**
- * Paper "suggests" hero (Desktop/Mobile · Home): the deterministic
+ * Suggested next (Home): the deterministic
  * planner's top picks for today (GET /tasks/plan, read-only, D-041). "Not now"
  * moves to the next pick; nothing is changed until the task itself is opened.
  */
@@ -33,50 +34,51 @@ export function SuggestCard({ online }: { online: boolean }) {
   const reasons = pick?.factors.map((f) => f.reason).slice(0, 2).join(" · ");
 
   return (
-    <section aria-label="Suggested next" className="bg-tidal flex min-h-48 flex-col rounded-lg p-6 md:p-7">
-      <header className="flex items-center justify-between font-mono text-[11px] tracking-[0.14em] uppercase opacity-90">
-        <span>Suggested next</span>
+    <section aria-label="Suggested next" className="card flex flex-col p-[var(--pad-card)]">
+      <header className="flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-extrabold tracking-[-0.02em]">Suggested next</h2>
         {picks && picks.length > 1 && pick && (
-          <span>
+          <span className="font-mono text-[11px] text-muted">
             {index + 1} of {picks.length}
           </span>
         )}
       </header>
 
       {!online ? (
-        <p className="mt-4 text-xl leading-snug">Suggestions need a connection. Your tasks still work offline.</p>
+        <p className="mt-3 text-[17px] leading-snug">Suggestions need a connection. Your tasks still work offline.</p>
       ) : failed ? (
-        <div className="mt-4">
-          <p className="text-xl leading-snug">Couldn't plan your day just now.</p>
-          <div className="mt-5">
-            <HeroButton onClick={() => void load()}>Try again</HeroButton>
+        <div className="mt-3">
+          <p className="text-[17px] leading-snug">Couldn't plan your day just now.</p>
+          <div className="mt-4">
+            <Button onClick={() => void load()}>Try again</Button>
           </div>
         </div>
       ) : !picks ? (
-        <p className="mt-4 text-xl leading-snug opacity-80" aria-busy="true">
+        <p className="mt-3 text-[17px] leading-snug text-muted" aria-busy="true">
           Looking at your day…
         </p>
       ) : !pick ? (
-        <div className="mt-4">
-          <p className="text-xl leading-snug">{picks.length === 0 ? "Nothing open. Nice." : "That's everything for now."}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <HeroButton href="#/ask" solid>
+        <div className="mt-3">
+          <p className="text-[17px] leading-snug">{picks.length === 0 ? "Nothing open. Nice." : "That's everything for now."}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href="#/ask" className={linkButton}>
               Ask Directory
-            </HeroButton>
-            {picks.length > 0 && <HeroButton onClick={() => setIndex(0)}>Start over</HeroButton>}
+            </a>
+            {picks.length > 0 && <Button onClick={() => setIndex(0)}>Start over</Button>}
           </div>
         </div>
       ) : (
-        <div className="mt-4 flex flex-1 flex-col">
-          <p className="text-xl leading-snug md:text-[22px]">
-            Start with “{pick.title}”{pick.estimated ? `, about ${formatMinutes(pick.minutes)}` : ""}.
+        <div className="mt-3 flex flex-1 flex-col">
+          <p className="text-[19px] leading-snug font-bold tracking-[-0.01em]">
+            Start with <span className="hl">{pick.title}</span>
+            {pick.estimated ? `, about ${formatMinutes(pick.minutes)}` : ""}.
           </p>
-          {reasons && <p className="mt-2 text-sm opacity-85">{reasons}</p>}
-          <div className="mt-auto flex flex-wrap gap-2 pt-5">
-            <HeroButton href={`#/tasks?task=${encodeURIComponent(pick.task_id)}`} solid>
+          {reasons && <p className="mt-1.5 text-sm text-muted">{reasons}</p>}
+          <div className="mt-auto flex flex-wrap gap-2 pt-4">
+            <a href={`#/tasks?task=${encodeURIComponent(pick.task_id)}`} className={linkButton}>
               Open task
-            </HeroButton>
-            <HeroButton onClick={() => setIndex((i) => i + 1)}>Not now</HeroButton>
+            </a>
+            <Button onClick={() => setIndex((i) => i + 1)}>Not now</Button>
           </div>
         </div>
       )}
@@ -84,18 +86,6 @@ export function SuggestCard({ online }: { online: boolean }) {
   );
 }
 
-/** White pill on the tidal gradient (Paper "Review plan" / "Not now"). */
-function HeroButton({ children, href, onClick, solid }: { children: string; href?: string; onClick?: () => void; solid?: boolean }) {
-  const cls = `inline-flex min-h-9 items-center rounded-full border px-4 text-[13px] font-medium transition ${
-    solid ? "border-white bg-white text-[#3b3fa8] hover:bg-white/90" : "border-white/60 text-white hover:bg-white/10"
-  }`;
-  return href ? (
-    <a href={href} className={cls}>
-      {children}
-    </a>
-  ) : (
-    <button type="button" onClick={onClick} className={`${cls} mt-0`}>
-      {children}
-    </button>
-  );
-}
+/** A link styled as the primary Button (same classes, so the page has one button language). */
+const linkButton =
+  "press edge hard inline-flex min-h-9 items-center justify-center rounded-sm bg-accent px-4 text-[13px] font-bold text-accent-ink hover:brightness-[0.96]";

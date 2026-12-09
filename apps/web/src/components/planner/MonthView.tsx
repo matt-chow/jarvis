@@ -35,7 +35,7 @@ export function MonthView(props: {
             key={d}
             onClick={(e) => e.target === e.currentTarget && props.onSelectDate(d)}
             onDoubleClick={() => props.onOpenDay(d)}
-            className={`flex min-h-20 min-w-0 flex-col gap-0.5 bg-panel p-1 sm:min-h-24 ${selected ? "outline-2 -outline-offset-2 outline-accent" : ""} ${inMonth ? "" : "bg-sunken/40 opacity-60"}`}
+            className={`flex min-h-20 min-w-0 flex-col gap-0.5 bg-panel p-1 sm:min-h-24 ${selected ? "outline-2 -outline-offset-2 outline-ink" : ""} ${inMonth ? "" : "bg-sunken/40 opacity-60"}`}
           >
             <button
               type="button"
@@ -53,7 +53,7 @@ export function MonthView(props: {
                 type="button"
                 onClick={() => props.onSelect(i)}
                 aria-label={`${i.title}, ${i.start !== null ? `${clockLabel(i.start)}, ` : ""}${itemKindLabel(i)}${i.done ? ", done" : ""}`}
-                className={`truncate rounded-sm px-1 text-left text-[10px] leading-4 ${itemTone(i)} ${props.selectedKey === i.key ? "outline-2 outline-accent" : ""} ${i.skipped ? "opacity-50" : ""}`}
+                className={`truncate rounded-sm px-1 text-left text-[10px] leading-4 ${itemTone(i)} ${props.selectedKey === i.key ? "outline-2 outline-ink" : ""} ${i.skipped ? "opacity-50" : ""}`}
               >
                 <span className={i.done ? "line-through" : ""}>
                   {i.start !== null ? `${clockLabel(i.start)} ` : itemMark(i)}
