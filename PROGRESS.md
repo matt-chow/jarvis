@@ -227,6 +227,8 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 - Projects data, API, backup and planner are unchanged; project links now
   open Tasks. Browser e2e steps moved from Projects to Categories (not run).
 - Checks: web typecheck, `categories`, `links`, `modules`, `shortcuts` tests.
+- Staging (2026-12-10): deployed, version 38d5b959 (no migration; health
+  schema v36, the served bundle matches the local build).
 
 ### 2026-12-09 — Tasks without projects; subcategories (D-061)
 
