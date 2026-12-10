@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byName, categoryTree, fromListing, groupByCategory, matchesCategory, nameProblem, NO_CATEGORY, taskCategories, withTaskCategories, type Category } from "./categories";
+import { byName, categoryTaskIds, categoryTree, fromListing, groupByCategory, matchesCategory, nameProblem, NO_CATEGORY, taskCategories, withTaskCategories, type Category } from "./categories";
 
 const cat = (id: string, name: string): Category => ({ id, name, color: "#3b3fa8", icon: null, created_at: 0, updated_at: 0 });
 
@@ -60,5 +60,17 @@ describe("categories", () => {
     expect(matchesCategory("h", ["g"], all)).toBe(true);
     expect(matchesCategory("g", ["h"], all)).toBe(false);
     expect(matchesCategory("w", ["g"], all)).toBe(false);
+  });
+});
+
+describe("categoryTaskIds", () => {
+  it("includes subcategories' tasks once", () => {
+    const items = [
+      { ...cat("p", "Home"), task_ids: ["t1", "t2"] },
+      { ...cat("c", "Garden"), parent_id: "p", task_ids: ["t2", "t3"] },
+      { ...cat("o", "Work"), task_ids: ["t4"] },
+    ];
+    expect([...categoryTaskIds(items, "p")].sort()).toEqual(["t1", "t2", "t3"]);
+    expect([...categoryTaskIds(items, "c")].sort()).toEqual(["t2", "t3"]);
   });
 });

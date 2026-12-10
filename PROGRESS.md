@@ -218,6 +218,16 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-10 — Categories module replaces Projects (D-062)
+
+- `modules/Categories.tsx` takes the Projects slot (nav, Modules, `g k`):
+  per-category progress over tasks (subcategories included), open tasks and
+  reminders that open in Tasks and Reminders, and the Categories manager.
+  Deep link `#/categories?category=`.
+- Projects data, API, backup and planner are unchanged; project links now
+  open Tasks. Browser e2e steps moved from Projects to Categories (not run).
+- Checks: web typecheck, `categories`, `links`, `modules`, `shortcuts` tests.
+
 ### 2026-12-09 — Tasks without projects; subcategories (D-061)
 
 - Tasks no longer show projects: no project filter, no project field in task

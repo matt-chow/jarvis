@@ -15,7 +15,7 @@ automations and assistants refer to them.
 | `calendar` | Calendar | preview | yes | `/api/v1/events`, `/api/v1/blocks`, `/api/v1/tasks` | The unified planner (D-047), with an optional "Split with tasks" pane by due date (D-050): month, week, and day views over one set of items (events, work sessions, task deadlines). Week and day are a time grid with all-day row, overlap columns, a current-time line, and configurable visible hours. Create by selecting a range or tapping a slot (event, task with optional session, work session, focus block); drag to move, drag the bottom edge to resize, arrow keys too; Undo for every change. Fixed commitments vs flexible work; overlap warnings (allowed). Unscheduled inbox (drag onto the grid, or Place then tap), allocation per task (estimated / scheduled / worked / left before the due date), deterministic slot suggestions within working hours. Repeats every N days/weeks/months/years, until a date or N times; change or cancel one occurrence, this and following, or all. Filters. Deep link `#/calendar?date=&view=`. Works offline (D-017, D-021).
 | `reminders` | Reminders | preview | yes | `/api/v1/reminders` | Reminders separate from tasks: date, time and zone, alerts, repeat, lists, categories, priority, flag, checklist, links, task and project links; smart views, search, snooze, soft delete and restore (D-049). Alerts by Web Push to every device turned on in Settings, with Complete and Snooze buttons (docs/NOTIFICATIONS.md; best-effort). Scheduled reminders show in Calendar (🔔, not used for time blocking) and in their project; JARVIS can create, list, snooze, complete, move, and categorize them. Everything works offline; an edit that clashes with another device is kept under *sync conflicts* to choose, never dropped. Notifications need the server. |
 | `habits` | Habits | preview | yes | `/api/v1/habits` | Routines on chosen weekdays; tap a day in the last-7-days row to check it off; current streak; a 20-week grid with done, missed, rest, and open days (D-050), quiet milestones; rename, reschedule, archive, delete (D-020). Everything works offline. |
-| `projects` | Projects | preview | yes | `/api/v1/projects` | Group top-level tasks; progress, archive, and links into Tasks filtered by project. Editable offline, links included (D-037). |
+| `categories` | Categories | preview | yes | `/api/v1/categories` | Track progress per category (subcategories included): done/total, open tasks, open reminders; create and edit categories. Editable offline. Replaced Projects (D-062). |
 | `notes` | Notes | preview | yes | `/api/v1/notes` | Server notes with debounced autosave, pinning, and conflict detection (409, then "use theirs" or "keep mine"). Create, edit, and delete work offline; conflicts found on sync use the same choice. Pinning is saved with the text, so it works offline too (D-034), and so do links (D-037). Wiki: `[[Title]]` (or with a `\|label`) links to other notes (missing ones can be created from the link) and a backlinks list (D-019). Migrates legacy Scratchpad notes once. |
 | `journal` | Journal | preview | yes | `/api/v1/journal` | One entry per day with mood (1–5), autosave, month list, day navigation, and deep links (`#/journal?date=`). Editable offline (a new day saves create-only), including delete (D-035) and links (D-037). |
 | `library` | Library | preview | saved docs | `/api/v1/library` | PDFs/ePubs from Files with status and page progress. ePubs open in an in-app reader (sandboxed; chapter progress saved automatically, D-029). PDFs open in a new tab. Offline: cached list, "download" keeps a document on the device, progress queues and syncs (D-030). |
@@ -27,7 +27,7 @@ automations and assistants refer to them.
 **Links** aren't a module either. The `LinkedSection` component appears in the
 task, note, journal-day, and project editors. **Deep links** open an item
 directly: `#/tasks?task=`, `#/notes?note=`, `#/journal?date=`,
-`#/projects?project=` (`lib/links.ts › entityRoute`).
+`#/categories?category=`. Project links open Tasks (D-062; `lib/links.ts › entityRoute`).
 
 Identity is not a navigable module. The auth gate (`components/AuthScreen.tsx`)
 wraps the shell, and core `identity` provides `Principal` to every module API.
@@ -54,7 +54,7 @@ Library was left out of that pass on purpose.
 | Search | `modules/Search.tsx` | design system |
 | Inbox + capture box | `modules/Inbox.tsx`, `components/CaptureBox.tsx` | design system |
 | Tasks | `modules/Tasks.tsx` | design system |
-| Projects | `modules/Projects.tsx` | design system |
+| Categories | `modules/Categories.tsx` | design system |
 | Habits | `modules/Habits.tsx` | D-050 |
 | Reminders | `modules/Reminders.tsx`, `components/SnoozeMenu.tsx` | design system |
 | Calendar | `modules/Calendar.tsx`, `components/planner/*` | D-050 (split view) |

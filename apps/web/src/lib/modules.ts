@@ -6,7 +6,7 @@
 
 import type { IconName } from "../components/icons";
 
-export type ModuleId = "home" | "together" | "ask" | "search" | "inbox" | "tasks" | "reminders" | "projects" | "calendar" | "habits" | "notes" | "journal" | "library" | "budget" | "music" | "files" | "settings" | "modules";
+export type ModuleId = "home" | "together" | "ask" | "search" | "inbox" | "tasks" | "reminders" | "categories" | "calendar" | "habits" | "notes" | "journal" | "library" | "budget" | "music" | "files" | "settings" | "modules";
 
 export interface ModuleMeta {
   id: ModuleId;
@@ -32,7 +32,7 @@ export const MODULES: readonly ModuleMeta[] = [
   { id: "tasks", label: "Tasks", icon: "tasks", summary: "Tasks and subtasks with due dates and priorities.", stage: "preview", offline: true, group: "plan" },
   { id: "calendar", label: "Calendar", icon: "calendar", summary: "Month, week, and day, with scheduled work and due dates.", stage: "preview", offline: true, group: "plan" },
   { id: "reminders", label: "Reminders", icon: "reminders", summary: "Reminders with alerts, repeats, lists, and snooze.", stage: "preview", offline: true, group: "plan" },
-  { id: "projects", label: "Projects", icon: "projects", summary: "Group tasks and track progress.", stage: "preview", offline: true, group: "plan" },
+  { id: "categories", label: "Categories", icon: "categories", summary: "Track progress across task and reminder categories.", stage: "preview", offline: true, group: "plan" },
   { id: "habits", label: "Habits", icon: "habits", summary: "Routines on chosen days, with streaks and a year grid.", stage: "preview", offline: true, group: "plan" },
   { id: "notes", label: "Notes", icon: "notes", summary: "Notes and wiki pages, with autosave and backlinks.", stage: "preview", offline: true, group: "knowledge" },
   { id: "journal", label: "Journal", icon: "journal", summary: "One entry per day, with mood.", stage: "preview", offline: true, group: "knowledge" },

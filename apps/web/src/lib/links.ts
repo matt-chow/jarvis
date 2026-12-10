@@ -30,7 +30,7 @@ export function entityRoute(e: EntityRef): string {
     case "note":
       return `#/notes?note=${e.id}`;
     case "project":
-      return `#/projects?project=${e.id}`;
+      return "#/tasks"; // shortcut: the Projects view was replaced by Categories (D-062); project links open Tasks
     case "journal":
       return `#/journal?date=${e.id}`;
   }

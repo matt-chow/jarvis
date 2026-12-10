@@ -37,7 +37,7 @@ const Music = lazy(() => import("./modules/Music").then((m) => ({ default: m.Mus
 const Notes = lazy(() => import("./modules/Notes").then((m) => ({ default: m.Notes })));
 const Calendar = lazy(() => import("./modules/Calendar").then((m) => ({ default: m.Calendar })));
 const Habits = lazy(() => import("./modules/Habits").then((m) => ({ default: m.Habits })));
-const Projects = lazy(() => import("./modules/Projects").then((m) => ({ default: m.Projects })));
+const Categories = lazy(() => import("./modules/Categories").then((m) => ({ default: m.Categories })));
 const Search = lazy(() => import("./modules/Search").then((m) => ({ default: m.Search })));
 const Settings = lazy(() => import("./modules/Settings").then((m) => ({ default: m.Settings })));
 const Tasks = lazy(() => import("./modules/Tasks").then((m) => ({ default: m.Tasks })));
@@ -58,7 +58,7 @@ const VIEWS: Record<ModuleId, ComponentType<ModuleProps>> = {
   inbox: Inbox,
   tasks: Tasks,
   reminders: Reminders,
-  projects: Projects,
+  categories: Categories,
   calendar: Calendar,
   habits: Habits,
   notes: Notes,

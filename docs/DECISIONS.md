@@ -1651,3 +1651,15 @@ the shipped components.
   children to the top level (same batch), so no item loses a category.
 - **Filters.** Filtering by a parent also matches items in its
   subcategories.
+
+## D-062 — Categories module replaces Projects
+**Status:** accepted (owner, 2026-12-10).
+
+- The Projects screen is gone from navigation. In its place, `#/categories`
+  tracks each category: done/total over its tasks and its subcategories'
+  tasks (cancelled left out), open tasks, and open reminders, each opening in
+  Tasks or Reminders. The Categories manager sits beside the list when
+  nothing is selected. Shortcut `g k`.
+- Data stays: the projects API, stored projects, backup/import, and planner
+  use of `project_id` are unchanged. Links to a project now open Tasks,
+  since there is no project view.

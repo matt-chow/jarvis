@@ -424,10 +424,10 @@ try {
     await page.click("capture");
     await page.waitForText("Idea from the train");
     await page.waitForText("2 pending");
-    await page.hash("/projects");
+    await page.hash("/categories");
     await page.waitForText("changes are saved on this device");
-    await page.fill("New project", "Planned offline");
-    await page.click("create");
+    await page.fill("New category name", "Planned offline");
+    await page.evaluate(`document.querySelector('input[aria-label="New category name"]').form.requestSubmit()`);
     await page.waitForText("Planned offline");
     await page.waitForText("3 pending");
     // Notes and journal: edits stay on the device as one coalesced save per document.
@@ -455,9 +455,9 @@ try {
     if (!tasks.tasks.some((t) => t.title === "Written offline")) throw new Error("offline task not on server");
     const inbox = await page.evaluate(`fetch("/api/v1/inbox").then((r) => r.json())`);
     if (!inbox.items.some((i) => i.text === "Idea from the train")) throw new Error("offline capture not on server");
-    const projects = await page.evaluate(`fetch("/api/v1/projects").then((r) => r.json())`);
-    const planned = projects.projects.find((p) => p.name === "Planned offline");
-    if (!planned) throw new Error("offline project not on server");
+    const categories = await page.evaluate(`fetch("/api/v1/categories").then((r) => r.json())`);
+    const planned = categories.categories.find((c) => c.name === "Planned offline");
+    if (!planned) throw new Error("offline category not on server");
     const notes = await page.evaluate(`fetch("/api/v1/notes").then((r) => r.json())`);
     if (!notes.notes.some((n) => n.excerpt.includes("Added offline"))) throw new Error("offline note edit not on server");
 
@@ -470,12 +470,8 @@ try {
     if (day.body !== "Walked by the river. Rain on the way back, then sun.") throw new Error(`journal after keep mine: ${day.body}`);
     await page.click("dismiss");
 
-    // Leave the inbox and projects empty for later steps.
-    await page.hash("/projects");
-    await page.click("Planned offline");
-    await page.click("delete");
-    await page.click("confirm delete");
-    await waitFor("project deleted", async () => !(await page.text()).includes("Planned offline"));
+    // Leave the inbox empty and drop the offline category for later steps.
+    await page.evaluate(`fetch("/api/v1/categories/${planned.id}", { method: "DELETE", headers: { Origin: location.origin } })`);
     await page.evaluate(`fetch("/api/v1/inbox").then((r) => r.json()).then((b) => Promise.all(b.items.map((i) => fetch("/api/v1/inbox/" + i.id, { method: "DELETE", headers: { Origin: location.origin } }))))`);
   });
 
@@ -1013,7 +1009,7 @@ ${today},Cafe,-4.00
 
   await step("Accessibility: on every module, controls have accessible names and the page has a heading", async () => {
     const problems = [];
-    for (const m of ["home", "ask", "search", "inbox", "tasks", "projects", "calendar", "habits", "notes", "journal", "library", "music", "files", "settings"]) {
+    for (const m of ["home", "ask", "search", "inbox", "tasks", "categories", "calendar", "habits", "notes", "journal", "library", "music", "files", "settings"]) {
       await page.hash(`/${m}`);
       await waitFor(`${m} loaded`, async () => !/Loading/.test(await page.text()), 10_000).catch(() => {});
       for (const p of await audit(page)) problems.push(`${m}: ${p}`);
@@ -1059,13 +1055,15 @@ ${today},Cafe,-4.00
     await page.waitForText("No errors reported.");
   });
 
-  await step("Projects: create", async () => {
-    await page.hash("/projects");
-    await page.waitForText("No active projects");
-    await page.fill("New project", "Garden");
-    await page.click("create");
+  await step("Categories: create and track", async () => {
+    await page.hash("/categories");
+    await page.waitForText("new category");
+    await page.fill("New category name", "Garden");
+    await page.evaluate(`document.querySelector('input[aria-label="New category name"]').form.requestSubmit()`);
     await page.waitForText("0/0 done");
-    await shot("projects");
+    await page.click("Garden");
+    await page.waitForText("No open tasks");
+    await shot("categories");
   });
 
   await step("Search: '/' opens search, results are highlighted and open the item", async () => {
@@ -1083,7 +1081,7 @@ ${today},Cafe,-4.00
     );
   });
 
-  await step("Reminders × Calendar, Projects (D-049): a timed reminder shows on the calendar and opens in Reminders; the project lists its reminder", async () => {
+  await step("Reminders × Calendar, Categories (D-049): a timed reminder shows on the calendar and opens in Reminders; the category lists its reminder", async () => {
     const json = (path, init) => page.evaluate(`fetch(${JSON.stringify(path)}, ${JSON.stringify(init ?? {})}).then((r) => r.json())`);
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -1117,13 +1115,13 @@ ${today},Cafe,-4.00
     await waitFor("mine applied", async () => (await json(`/api/v1/reminders/${r.id}`)).title === "water the roses");
     await waitFor("conflict resolved", async () => !(await page.text()).toLowerCase().includes("sync conflicts"));
 
-    const garden = (await json("/api/v1/projects")).projects?.find?.((p) => p.name === "Garden") ?? (await json("/api/v1/projects")).find?.((p) => p.name === "Garden");
-    if (!garden) throw new Error("Garden project missing");
-    await page.evaluate(`fetch("/api/v1/reminders", { method: "POST", headers: { "Content-Type": "application/json", Origin: location.origin }, body: JSON.stringify({ title: "Buy seeds", project_id: ${JSON.stringify(garden.id)} }) })`);
-    await page.hash("/projects");
+    const garden = (await json("/api/v1/categories")).categories.find((c) => c.name === "Garden");
+    if (!garden) throw new Error("Garden category missing");
+    await page.evaluate(`fetch("/api/v1/reminders", { method: "POST", headers: { "Content-Type": "application/json", Origin: location.origin }, body: JSON.stringify({ title: "Buy seeds", category_ids: [${JSON.stringify(garden.id)}] }) })`);
+    await page.hash("/categories");
     await page.click("Garden");
     await page.waitForText("Buy seeds");
-    await shot("project-reminders");
+    await shot("category-reminders");
   });
 
   await step("Shell (D-046, D-059): phone tab bar with the Ask button, Modules launcher, Ctrl+J, Night theme, suggestions", async () => {
@@ -1155,8 +1153,8 @@ ${today},Cafe,-4.00
       await page.waitForText("Opens in a new tab with your question");
       await page.hash("/modules");
       await page.waitForText("NEEDS CONNECTION");
-      await page.click("Projects");
-      await waitFor("Projects from Modules", async () => (await page.evaluate("location.hash")) === "#/projects");
+      await page.click("Categories");
+      await waitFor("Categories from Modules", async () => (await page.evaluate("location.hash")) === "#/categories");
       // The Modules tab stays highlighted for screens that aren't tabs.
       const current = await page.evaluate(`document.querySelector('nav[aria-label="Tabs"] a[aria-current="page"]')?.innerText.trim().split("\\n").pop()`);
       if (current?.toLowerCase() !== "index") throw new Error(`current tab: ${current}`);

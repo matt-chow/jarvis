@@ -12,7 +12,7 @@ import { startDevServer } from "./lib/devserver.mjs";
 const OUT = process.env.SCREENSHOT_DIR;
 if (!OUT) throw new Error("set SCREENSHOT_DIR");
 mkdirSync(OUT, { recursive: true });
-const routes = process.argv.slice(2).length ? process.argv.slice(2) : ["home", "tasks", "calendar", "habits", "budget", "music", "reminders", "notes", "journal", "projects", "settings", "modules"];
+const routes = process.argv.slice(2).length ? process.argv.slice(2) : ["home", "tasks", "calendar", "habits", "budget", "music", "reminders", "notes", "journal", "categories", "settings", "modules"];
 const SIZES = { phone: { width: 390, height: 844, mobile: true }, tablet: { width: 820, height: 1100, mobile: false }, desktop: { width: 1440, height: 900, mobile: false } };
 const THEMES = (process.env.THEMES ?? "night,light").split(",");
 

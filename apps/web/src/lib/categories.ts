@@ -152,3 +152,8 @@ export function groupByCategory<T>(
   const rest = items.filter((i) => !idsOf(i).some((id) => known.has(id)));
   return [...groups.filter((g) => g.items.length > 0), ...(rest.length ? [{ category: undefined, items: rest }] : [])];
 }
+
+/** Tasks carrying the category or one of its subcategories. */
+export function categoryTaskIds(items: CategoryItem[], id: string): Set<string> {
+  return new Set(items.filter((c) => c.id === id || c.parent_id === id).flatMap((c) => c.task_ids));
+}

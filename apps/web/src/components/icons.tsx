@@ -13,7 +13,7 @@ const PATHS = {
   inbox: "M4 13.5 6.5 5h11l2.5 8.5M4 13.5V19h16v-5.5M4 13.5h4.5l1 2h5l1-2H20",
   tasks: "M5 5h14v14H5zM8.5 12l2.3 2.3L15.5 9.6",
   reminders: "M7 16.5V11a5 5 0 0 1 10 0v5.5l1.5 1.5h-13zM10.5 20.5h3",
-  projects: "M4 7.5h6l1.5 2H20V19H4zM4 7.5V5h5",
+  categories: "M4 4.5h7.5l8.5 8.5-7 7-9-9zM8 8h.01",
   calendar: "M4.5 6.5h15V19h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4M8 14h2M11 14h2M14 14h2M8 16.5h2",
   habits: "M12 20a8 8 0 1 0-8-8M4 12l-1.5-2M4 12l2-1.5M9 12.5l2 2 4-4.5",
   notes: "M6 4h8.5L18 7.5V20H6zM14 4v4h4M9 12h6M9 15.5h6",

@@ -28,7 +28,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   go("t", "tasks", "Go to Tasks"),
   go("c", "calendar", "Go to Calendar"),
   go("r", "reminders", "Go to Reminders"),
-  go("p", "projects", "Go to Projects"),
+  go("k", "categories", "Go to Categories"),
   go("b", "habits", "Go to Habits"),
   go("n", "notes", "Go to Notes"),
   go("j", "journal", "Go to Journal"),
