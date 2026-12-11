@@ -10,7 +10,7 @@ export interface Layout<W extends string = WidgetId> {
   wide?: W[];
 }
 
-export type TogetherWidgetId = "approvals" | "shared" | "costs" | "free" | "partner" | "ours" | "rhythm";
+export type TogetherWidgetId = "approvals" | "shared" | "costs" | "free" | "partner" | "ours" | "rhythm" | "jar" | "timeline" | "weekend";
 
 export interface Preferences {
   dashboard?: Layout;
@@ -111,9 +111,12 @@ export const TOGETHER_WIDGETS: readonly { id: TogetherWidgetId; label: string; s
   { id: "free", label: "Find a time", summary: "Times you're both free." },
   { id: "ours", label: "Ours", summary: "Joint tasks, this week's plans together, and joint habits." },
   { id: "rhythm", label: "Our rhythm", summary: "Time you keep for each other, and a pause." },
+  { id: "weekend", label: "Our weekend", summary: "Saturday and Sunday: joint plans, rhythm and dates." },
+  { id: "jar", label: "Date jar", summary: "Date ideas, a random pick, and soft invitations." },
+  { id: "timeline", label: "Our timeline", summary: "Dates that happened, and memories." },
 ];
 
-export const DEFAULT_TOGETHER: TogetherWidgetId[] = ["approvals", "ours", "free", "rhythm", "partner", "shared", "costs"];
+export const DEFAULT_TOGETHER: TogetherWidgetId[] = ["approvals", "ours", "weekend", "jar", "free", "rhythm", "partner", "shared", "costs", "timeline"];
 export const DEFAULT_TOGETHER_WIDE: TogetherWidgetId[] = ["approvals"];
 
 export const togetherLayoutOf = (p: Preferences | undefined): Required<Layout<TogetherWidgetId>> => ({

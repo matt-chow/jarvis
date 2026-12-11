@@ -252,6 +252,10 @@ pub async fn route(req: Request, env: Env) -> Result<Response> {
         .get_async("/api/v1/together/slots", together::find_slots)
         .get_async("/api/v1/together/rhythm", together::rhythm)
         .put_async("/api/v1/together/rhythm", together::set_rhythm)
+        .get_async("/api/v1/together/jar", together::jar)
+        .post_async("/api/v1/together/jar", together::add_to_jar)
+        .post_async("/api/v1/together/jar/:id", together::jar_step)
+        .delete_async("/api/v1/together/jar/:id", together::jar_delete)
         .get_async("/api/v1/together/ledger", together::ledger)
         .post_async("/api/v1/together/settlements", together::settle)
         .put_async(

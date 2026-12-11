@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Proposal, SharedItem, TogetherOverview } from "./api";
-import { categoryLevel, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, levelMessage, ours, togetherMessage } from "./together";
+import type { JarItem, Proposal, SharedItem, TogetherOverview } from "./api";
+import { categoryLevel, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, jarView, levelMessage, ours, togetherMessage, weekendOf } from "./together";
 
 const p = (over: Partial<Proposal>): Proposal => ({
   id: "p",
@@ -131,5 +131,21 @@ describe("ours", () => {
     expect(o.tasks.map((t) => t.item_id)).toEqual(["b", "a"]);
     expect(o.events.map((t) => t.item_id)).toEqual(["f"]);
     expect(o.habits.map((t) => t.item_id)).toEqual(["h"]);
+  });
+});
+
+describe("jarView and weekendOf", () => {
+  const j = (id: string, status: string, extra: Record<string, unknown> = {}) => ({ id, kind: "idea", status, date: null, invited_by: null, ...extra }) as unknown as JarItem;
+  it("sorts the jar into places", () => {
+    const v = jarView(
+      [j("a", "open"), j("b", "later"), j("c", "invited", { invited_by: "me" }), j("d", "invited", { invited_by: "you" }), j("e", "done", { date: "2025-01-01" }), j("f", "done", { kind: "memory", date: "2026-01-01" })],
+      "me",
+    );
+    expect([v.jar, v.asked, v.forMe, v.timeline].map((l) => l.map((i) => i.id))).toEqual([["a", "b"], ["c"], ["d"], ["f", "e"]]);
+  });
+  it("finds the weekend", () => {
+    expect(weekendOf("2026-12-11")).toEqual(["2026-12-12", "2026-12-13"]); // Friday
+    expect(weekendOf("2026-12-12")).toEqual(["2026-12-12", "2026-12-13"]); // Saturday
+    expect(weekendOf("2026-12-13")).toEqual(["2026-12-13"]); // Sunday
   });
 });

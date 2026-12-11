@@ -14,6 +14,7 @@ use crate::zone::IntlZones;
 use crate::{bindings, entropy::WebCryptoEntropy, try_or_respond};
 use directory_core::blocks::BlockService;
 use directory_core::calendar::{CalendarError, CalendarService, EventPatch, NewEvent};
+use directory_core::entropy::new_id;
 use directory_core::files::{FileError, FileService};
 use directory_core::habits::{HabitError, HabitPatch, HabitService, NewHabit};
 use directory_core::identity::Principal;
@@ -26,6 +27,7 @@ use directory_core::reminders::zone::local_at;
 use directory_core::reminders::{ReminderError, ReminderService};
 use directory_core::tasks::Filter as TaskFilter;
 use directory_core::tasks::{NewTask, TaskError, TaskPatch, TaskService};
+use directory_core::together::jar::{self, JarItem, NewJarItem};
 use directory_core::together::privacy;
 use directory_core::together::rhythm::Rhythm;
 use directory_core::together::slots::{self, Busy, Person};
@@ -1137,4 +1139,168 @@ pub async fn set_rhythm(mut req: Request, rc: RouteContext<()>) -> Result<Respon
 
 fn utc_today(now: i64) -> String {
     validate::civil_from_days(now.div_euclid(86_400_000))
+}
+
+#[derive(serde::Deserialize)]
+struct Body {
+    body: String,
+}
+
+async fn jar_rows(
+    db: &worker::D1Database,
+    sql: &str,
+    args: &[worker::wasm_bindgen::JsValue],
+) -> Option<Vec<JarItem>> {
+    let s = crate::d1::stmt(db, sql, args).ok()?;
+    let rows = s.all().await.ok()?.results::<Body>().ok()?;
+    Some(
+        rows.iter()
+            .filter_map(|r| serde_json::from_str(&r.body).ok())
+            .collect(),
+    )
+}
+
+async fn jar_save(db: &worker::D1Database, household: &str, item: &JarItem, insert: bool) -> bool {
+    let Ok(body) = serde_json::to_string(item) else {
+        return false;
+    };
+    let sql = if insert {
+        "INSERT INTO together_jar (id, household_id, body, updated_at) VALUES (?1, ?2, ?3, ?4)"
+    } else {
+        "UPDATE together_jar SET body = ?3, updated_at = ?4 WHERE id = ?1 AND household_id = ?2"
+    };
+    let args = [
+        crate::d1::text(&item.id),
+        crate::d1::text(household),
+        crate::d1::text(&body),
+        crate::d1::int(item.updated_at),
+    ];
+    match crate::d1::stmt(db, sql, &args) {
+        Ok(s) => s.run().await.is_ok(),
+        Err(_) => false,
+    }
+}
+
+/// `GET /api/v1/together/jar`: the household's ideas and memories, newest change first.
+pub async fn jar(req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let h = match c.service().household(&c.principal).await {
+        Ok(h) => h,
+        Err(e) => return together_error(e),
+    };
+    let Ok(db) = c.items.db() else {
+        return error(502, "backend_unavailable");
+    };
+    match jar_rows(
+        &db,
+        "SELECT body FROM together_jar WHERE household_id = ?1 ORDER BY updated_at DESC LIMIT 500",
+        &[crate::d1::text(&h.id)],
+    )
+    .await
+    {
+        Some(items) => json(200, &serde_json::json!({ "items": items })),
+        None => error(502, "backend_unavailable"),
+    }
+}
+
+/// `POST /api/v1/together/jar`: an idea for the jar, or a memory for the timeline.
+pub async fn add_to_jar(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let input: NewJarItem = try_or_respond!(read_json(&mut req).await?);
+    let h = match c.service().household(&c.principal).await {
+        Ok(h) => h,
+        Err(e) => return together_error(e),
+    };
+    let item = match jar::create(
+        input,
+        new_id(&WebCryptoEntropy),
+        &c.principal.user_id,
+        c.now,
+    ) {
+        Ok(i) => i,
+        Err((field, why)) => return error_with(400, "invalid_input", format!("{field}: {why}")),
+    };
+    let Ok(db) = c.items.db() else {
+        return error(502, "backend_unavailable");
+    };
+    #[derive(serde::Deserialize)]
+    struct Count {
+        n: i64,
+    }
+    let count = match crate::d1::stmt(
+        &db,
+        "SELECT COUNT(*) AS n FROM together_jar WHERE household_id = ?1",
+        &[crate::d1::text(&h.id)],
+    ) {
+        Ok(s) => s.first::<Count>(None).await.ok().flatten().map(|c| c.n),
+        Err(_) => None,
+    };
+    match count {
+        None => return error(502, "backend_unavailable"),
+        Some(n) if n as usize >= jar::MAX_ITEMS => return error(409, "jar_full"),
+        Some(_) => {}
+    }
+    if !jar_save(&db, &h.id, &item, true).await {
+        return error(502, "backend_unavailable");
+    }
+    json(201, &item)
+}
+
+/// `POST /api/v1/together/jar/:id`: invite, answer, mark done, reopen or edit.
+pub async fn jar_step(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let input: jar::Step = try_or_respond!(read_json(&mut req).await?);
+    let h = match c.service().household(&c.principal).await {
+        Ok(h) => h,
+        Err(e) => return together_error(e),
+    };
+    let Ok(db) = c.items.db() else {
+        return error(502, "backend_unavailable");
+    };
+    let id = id_param(&rc);
+    let Some(found) = jar_rows(
+        &db,
+        "SELECT body FROM together_jar WHERE id = ?1 AND household_id = ?2",
+        &[crate::d1::text(&id), crate::d1::text(&h.id)],
+    )
+    .await
+    else {
+        return error(502, "backend_unavailable");
+    };
+    let Some(item) = found.into_iter().next() else {
+        return error(404, "not_found");
+    };
+    // shortcut: "today" is the UTC date; use the caller's zone if an invitation for today is refused near midnight.
+    let item = match jar::step(item, input, &c.principal.user_id, &utc_today(c.now), c.now) {
+        Ok(i) => i,
+        Err((field, why)) => return error_with(400, "invalid_input", format!("{field}: {why}")),
+    };
+    if !jar_save(&db, &h.id, &item, false).await {
+        return error(502, "backend_unavailable");
+    }
+    json(200, &item)
+}
+
+/// `DELETE /api/v1/together/jar/:id`: either partner takes it out.
+pub async fn jar_delete(req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let h = match c.service().household(&c.principal).await {
+        Ok(h) => h,
+        Err(e) => return together_error(e),
+    };
+    let Ok(db) = c.items.db() else {
+        return error(502, "backend_unavailable");
+    };
+    let done = match crate::d1::stmt(
+        &db,
+        "DELETE FROM together_jar WHERE id = ?1 AND household_id = ?2",
+        &[crate::d1::text(&id_param(&rc)), crate::d1::text(&h.id)],
+    ) {
+        Ok(s) => s.run().await.is_ok(),
+        Err(_) => false,
+    };
+    if !done {
+        return error(502, "backend_unavailable");
+    }
+    Response::empty().map(|r| r.with_status(204))
 }

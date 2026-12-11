@@ -1,6 +1,6 @@
 // Together (D-052): what the partner sees, what waits for whom, and free time
 // in both zones. Pure helpers, unit-tested; the screen is modules/Together.tsx.
-import type { Level, Proposal, ShareKind, SharedItem, Slot, TogetherOverview } from "./api";
+import type { JarItem, Level, Proposal, ShareKind, SharedItem, Slot, TogetherOverview } from "./api";
 
 export type SharedKind = "task" | "event" | "file" | "budget_category" | "budget_transaction" | "budget_goal";
 
@@ -169,4 +169,23 @@ export function ours(shared: SharedItem[], today: string): { tasks: SharedItem[]
     events: joint.filter((s) => s.kind === "event" && str(s, "start_date") >= today && str(s, "start_date") <= week).sort((a, b) => `${str(a, "start_date")}${str(a, "start_time")}`.localeCompare(`${str(b, "start_date")}${str(b, "start_time")}`)),
     habits: joint.filter((s) => s.kind === "habit"),
   };
+}
+
+/** Date Jar items by place (D-063, M6): still in the jar, invitations, and the timeline (newest first). */
+export function jarView(items: JarItem[], me: string) {
+  return {
+    jar: items.filter((i) => i.kind === "idea" && (i.status === "open" || i.status === "later")),
+    forMe: items.filter((i) => i.status === "invited" && i.invited_by !== me),
+    asked: items.filter((i) => i.status === "invited" && i.invited_by === me),
+    planned: items.filter((i) => i.status === "yes").sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "")),
+    timeline: items.filter((i) => i.status === "done").sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")),
+  };
+}
+
+/** This weekend's Saturday and Sunday, or the coming one on a weekday (only Sunday left on a Sunday). */
+export function weekendOf(today: string): string[] {
+  const t = Date.parse(`${today}T00:00:00Z`);
+  const dow = new Date(t).getUTCDay();
+  const day = (n: number) => new Date(t + n * 86_400_000).toISOString().slice(0, 10);
+  return dow === 0 ? [today] : [day(6 - dow), day(7 - dow)];
 }

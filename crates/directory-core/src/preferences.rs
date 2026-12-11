@@ -29,6 +29,9 @@ pub const TOGETHER_WIDGETS: &[&str] = &[
     "partner",
     "ours",
     "rhythm",
+    "jar",
+    "timeline",
+    "weekend",
 ];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

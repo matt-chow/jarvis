@@ -1311,6 +1311,18 @@ async function local() {
       expect(seenRhythm.json.slots?.[0]?.label === "Date night", `partner sees rhythm → ${seenRhythm.text}`);
       expect((await partner.req("PUT", `${t}/rhythm`, { body: { ...fri, slots: [{ ...fri.slots[0], end: "18:00" }] } })).status === 400, "rhythm end before start");
       expect((await partner.req("PUT", `${t}/rhythm`, { body: { ...fri, paused_until: "2099-01-01" } })).status === 400, "pause capped");
+      // Date Jar: an idea, a soft invitation only the partner answers, then the timeline.
+      const idea = await api.req("POST", `${t}/jar`, { body: { kind: "idea", title: "Picnic" } });
+      expect(idea.status === 201 && idea.json.status === "open", `jar idea → ${idea.text}`);
+      const soon = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+      expect((await api.req("POST", `${t}/jar/${idea.json.id}`, { body: { action: "invite", date: soon } })).json?.status === "invited", "jar invite");
+      expect((await api.req("POST", `${t}/jar/${idea.json.id}`, { body: { action: "yes" } })).status === 400, "inviter can't answer");
+      expect((await partner.req("POST", `${t}/jar/${idea.json.id}`, { body: { action: "yes" } })).json?.status === "yes", "partner says yes");
+      expect((await partner.req("POST", `${t}/jar/${idea.json.id}`, { body: { action: "done" } })).json?.status === "done", "jar done");
+      expect((await api.req("POST", `${t}/jar`, { body: { kind: "memory", title: "First flat" } })).status === 400, "memory needs a date");
+      const jarList = await partner.req("GET", `${t}/jar`);
+      expect(jarList.json.items?.some((i) => i.id === idea.json.id && i.status === "done"), `partner sees the timeline → ${jarList.status}`);
+      expect((await partner.req("DELETE", `${t}/jar/${idea.json.id}`)).status === 204, "jar delete");
       // Evenings only, outside work hours, with a buffer: every slot starts at 17:00 or later in each zone.
       const eve = await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-03-05&minutes=60&after=17:00&before=22:00&buffer=30&work=avoid`);
       expect(eve.status === 200 && eve.json.slots.length > 0 && eve.json.slots.every((s) => s.local.every((l) => l.time >= "17:00")), `evening slots ${eve.text}`);

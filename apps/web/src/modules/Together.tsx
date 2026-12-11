@@ -7,7 +7,7 @@ import { useHashParam } from "../hooks/useHashParam";
 import { usePreferences } from "../hooks/usePreferences";
 import { reportIfUnauthorized } from "../hooks/useSession";
 import { useUnread } from "../hooks/useUnread";
-import { api, ApiError, isNetworkError, type Busy, type Ledger, type Member, type Proposal, type Rhythm, type Share, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
+import { api, ApiError, isNetworkError, type Busy, type Ledger, type Member, type JarItem, type JarStep, type Proposal, type Rhythm, type Share, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
 import { DEFAULT_CURRENCY, formatMoney, parseMoney, toDecimal, type BudgetData } from "../lib/budget";
 import type { CalendarEvent } from "../lib/calendar";
 import type { FileEntry } from "../lib/files";
@@ -15,7 +15,7 @@ import { trackTitle } from "../lib/music";
 import { CHAT, isThread, threadOf, unreadFor } from "../lib/messages";
 import { clientId } from "../lib/sync";
 import { localDate, type Task } from "../lib/tasks";
-import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, doneByLine, eventFromSlot, inbox, ours, slotLabel, togetherMessage, type SharedKind } from "../lib/together";
+import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, doneByLine, eventFromSlot, inbox, jarView, ours, slotLabel, togetherMessage, weekendOf, type SharedKind } from "../lib/together";
 import { TOGETHER_WIDGETS, togetherLayoutOf, type Layout, type TogetherWidgetId } from "../lib/preferences";
 
 // Together (D-052, D-059): what you share with your partner, proposals waiting
@@ -48,6 +48,8 @@ export function Together({ online }: { online: boolean }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [ledger, setLedger] = useState<Ledger>();
   const [budget, setBudget] = useState<BudgetData>();
+  const [jarItems, setJar] = useState<JarItem[]>();
+  const [rhythm, setRhythmState] = useState<Rhythm>();
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -60,9 +62,11 @@ export function Together({ online }: { online: boolean }) {
       setData(o);
       setMembers(m);
       if (o.partner) {
-        const [l, b] = await Promise.all([api.ledger(), api.budget().catch(() => undefined)]);
+        const [l, b, j, r] = await Promise.all([api.ledger(), api.budget().catch(() => undefined), api.jar().then((x) => x.items, () => undefined), api.rhythm().catch(() => undefined)]);
         setLedger(l);
         setBudget(b);
+        setJar(j);
+        setRhythmState(r);
       }
       setError(undefined);
     } catch (e) {
@@ -190,6 +194,9 @@ export function Together({ online }: { online: boolean }) {
     partner: <PartnerToday partnerName={partnerName} online={online} />,
     ours: <Ours shared={data.shared} partnerName={partnerName} />,
     rhythm: <OurRhythm online={online} />,
+    jar: jarItems ? <DateJar items={jarItems} me={data.me} partnerName={partnerName} busy={busy || !online} run={run} /> : null,
+    timeline: jarItems ? <Timeline items={jarItems} busy={busy || !online} run={run} /> : null,
+    weekend: <Weekend shared={data.shared} jar={jarItems ?? []} rhythm={rhythm} />,
     shared: (
       <div className="flex flex-col gap-[var(--gap-grid)]">
         <Panel title={`Shared · ${data.shared.length}`}>
@@ -924,3 +931,169 @@ function Ours({ shared, partnerName }: { shared: SharedItem[]; partnerName: stri
     </Panel>
   );
 }
+
+/** Date Jar (D-063, M6): ideas, a random pick, and soft invitations only the invited partner answers. */
+function DateJar({ items, me, partnerName, busy, run }: { items: JarItem[]; me: string; partnerName: string; busy: boolean; run: Run }) {
+  const v = jarView(items, me);
+  const [title, setTitle] = useState("");
+  const [drawn, setDrawn] = useState<string>();
+  const [inviting, setInviting] = useState<string>();
+  const [date, setDate] = useState(addDays(localDate(), 1));
+  const step = (i: JarItem, s: JarStep, ok: string) => run(() => api.jarStep(i.id, s), ok);
+  const line = (i: JarItem, extra?: string) => (
+    <span className="min-w-0 flex-1">
+      {i.title}
+      {extra && <span className="ml-1 font-mono text-xs text-muted">{extra}</span>}
+    </span>
+  );
+  return (
+    <Panel title="Date jar">
+      {v.forMe.map((i) => (
+        <div key={i.id} className="mb-2 flex flex-wrap items-center gap-2 rounded-sm bg-sunken p-2 text-sm">
+          {line(i, `${partnerName} asks · ${i.date}`)}
+          <Button variant="primary" disabled={busy} onClick={() => void step(i, { action: "yes" }, "You're in.")}>
+            I'm in
+          </Button>
+          <Button disabled={busy} onClick={() => void step(i, { action: "later" }, "Not this time. It's back in the jar.")}>
+            Not this time
+          </Button>
+        </div>
+      ))}
+      <form
+        className="mb-2 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (title.trim()) void run(() => api.addToJar({ kind: "idea", title }), "In the jar.").then(() => setTitle(""));
+        }}
+      >
+        <input aria-label="A date idea" className={`${inputClass} min-w-0 flex-1`} maxLength={120} placeholder="A date idea" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <Button type="submit" disabled={busy || !title.trim()}>
+          Add
+        </Button>
+      </form>
+      {v.jar.length > 0 && (
+        <Button className="mb-2" disabled={busy} onClick={() => setDrawn(v.jar[Math.floor(Math.random() * v.jar.length)].id)}>
+          Pull one out
+        </Button>
+      )}
+      {v.jar.length === 0 && v.planned.length === 0 && v.asked.length === 0 && <p className="text-sm text-muted">The jar is empty. Add an idea either of you would enjoy.</p>}
+      <ul className="flex flex-col gap-1">
+        {v.planned.map((i) => (
+          <li key={i.id} className="flex flex-wrap items-center gap-2 text-sm">
+            {line(i, `you're both in · ${i.date}`)}
+            <Button disabled={busy} onClick={() => void step(i, { action: "done" }, "On your timeline.")}>
+              It happened
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => void step(i, { action: "reopen" }, "Back in the jar.")}>
+              Put back
+            </Button>
+          </li>
+        ))}
+        {v.asked.map((i) => (
+          <li key={i.id} className="flex flex-wrap items-center gap-2 text-sm">
+            {line(i, `asked ${partnerName} · ${i.date}`)}
+            <Button variant="ghost" disabled={busy} onClick={() => void step(i, { action: "reopen" }, "Invitation withdrawn.")}>
+              Withdraw
+            </Button>
+          </li>
+        ))}
+        {v.jar.map((i) => (
+          <li key={i.id} className={`flex flex-wrap items-center gap-2 rounded-sm text-sm ${drawn === i.id ? "bg-accent text-accent-ink p-1" : ""}`}>
+            {line(i, i.status === "later" ? "not this time" : undefined)}
+            {inviting === i.id ? (
+              <>
+                <input aria-label={`Day for ${i.title}`} type="date" className={inputClass} min={localDate()} value={date} onChange={(e) => setDate(e.target.value)} />
+                <Button variant="primary" disabled={busy || !date} onClick={() => void step(i, { action: "invite", date }, `Asked ${partnerName}.`).then(() => setInviting(undefined))}>
+                  Ask
+                </Button>
+              </>
+            ) : (
+              <Button disabled={busy} onClick={() => setInviting(i.id)}>
+                Invite {partnerName}
+              </Button>
+            )}
+            <Button variant="ghost" aria-label={`Remove ${i.title}`} disabled={busy} onClick={() => void run(() => api.removeFromJar(i.id), "Removed.")}>
+              Remove
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted">An invitation never books time. To hold it, add it to the calendar.</p>
+    </Panel>
+  );
+}
+
+/** Our Timeline (D-063, M6): dates that happened and memories, newest first. */
+function Timeline({ items, busy, run }: { items: JarItem[]; busy: boolean; run: Run }) {
+  const list = jarView(items, "").timeline;
+  const [title, setTitle] = useState("");
+  const [date, setDate] = useState(localDate());
+  return (
+    <Panel title="Our timeline">
+      <form
+        className="mb-2 flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (title.trim() && date) void run(() => api.addToJar({ kind: "memory", title, date }), "Added to your timeline.").then(() => setTitle(""));
+        }}
+      >
+        <input aria-label="A memory" className={`${inputClass} min-w-0 flex-1`} maxLength={120} placeholder="A memory" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input aria-label="When" type="date" className={inputClass} value={date} onChange={(e) => setDate(e.target.value)} />
+        <Button type="submit" disabled={busy || !title.trim() || !date}>
+          Add
+        </Button>
+      </form>
+      {list.length === 0 ? (
+        <p className="text-sm text-muted">Nothing here yet. Dates from the jar land here once they happen.</p>
+      ) : (
+        <ol className="flex flex-col gap-1 border-l-2 border-edge pl-3">
+          {list.map((i) => (
+            <li key={i.id} className="flex items-baseline gap-2 text-sm">
+              <span className="font-mono text-xs text-muted">{i.date}</span>
+              <span className="min-w-0 flex-1">{i.title}</span>
+              <Button variant="ghost" aria-label={`Remove ${i.title}`} disabled={busy} onClick={() => void run(() => api.removeFromJar(i.id), "Removed.")}>
+                ×
+              </Button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Panel>
+  );
+}
+
+/** Our Weekend (D-063, M6): joint plans, accepted or open invitations, and rhythm on Saturday and Sunday. */
+function Weekend({ shared, jar, rhythm }: { shared: SharedItem[]; jar: JarItem[]; rhythm?: Rhythm }) {
+  const days = weekendOf(localDate());
+  const paused = (d: string) => !!rhythm?.paused_until && d <= rhythm.paused_until;
+  return (
+    <Panel title="Our weekend">
+      <div className="grid grid-cols-2 gap-3">
+        {days.map((d) => {
+          const dow = (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;
+          const rows = [
+            ...shared.filter((s) => s.kind === "event" && s.level === "together" && s.item.start_date === d).map((s) => `${String(s.item.start_time ?? "")} ${String(s.item.title ?? "")}`.trim()),
+            ...(paused(d) ? [] : (rhythm?.slots ?? []).filter((s) => s.day === dow).map((s) => `${s.start} ${s.label || "Our rhythm"}`)),
+            ...jar.filter((i) => i.date === d && (i.status === "yes" || i.status === "invited")).map((i) => `${i.title}${i.status === "invited" ? " (asked)" : ""}`),
+          ];
+          return (
+            <section key={d} aria-label={longDayName(d)}>
+              <p className="label">{longDayName(d)}</p>
+              {rows.length ? (
+                <ul className="text-sm">
+                  {rows.map((r, n) => (
+                    <li key={n}>{r}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">Open</p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </Panel>
+  );
+}
+
+const longDayName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });

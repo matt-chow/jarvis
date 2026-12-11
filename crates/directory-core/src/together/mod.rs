@@ -13,6 +13,7 @@
 //! - Only an interactive session decides; assistants and device tokens can
 //!   only propose.
 
+pub mod jar;
 pub mod privacy;
 pub mod rhythm;
 pub mod slots;

@@ -218,6 +218,25 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M6: Date Jar, invitations, timeline, weekend (D-063)
+- Migration 0040 (schema v40): `together_jar`, one JSON row per idea or
+  memory, scoped to the household. Core `together::jar` (tested): ideas wait
+  in the jar; either partner invites the other for a day (today or later);
+  only the invited partner answers "I'm in" or "not this time"; "it
+  happened" puts it on the timeline; memories need a day. Up to 500 per
+  household. `GET/POST /api/v1/together/jar`, `POST/DELETE …/jar/:id`.
+- Together widgets (core-allowed, in the default layout): **Date jar** (add,
+  pull one out at random, invite, answer, withdraw, it happened), **Our
+  timeline** (newest first, add a memory), **Our weekend** (joint events,
+  rhythm and dates on Saturday and Sunday). An invitation never books time.
+  No counts, streaks or scores. Rituals are the Our rhythm times (M3).
+- M5 audit: no code change needed. Routine joint edits apply at once; only
+  calendar commitments, money, assignments handed to the partner, ownership
+  and deletion propose; accept, decline and counter refuse MCP and token
+  callers (`session_required`); stale checks, idempotency and the audit
+  trail are D-052's.
+  Smoke: invite, the inviter can't answer, partner yes, done, delete.
+
 ### 2026-12-11 — Together v2, M4: couples dashboard widgets (D-063)
 - Together gains two widgets, in the default layout and allowed by core
   preferences: **Ours** (joint open tasks by due date, joint events in the

@@ -232,6 +232,26 @@ export interface Busy {
   all_day: boolean;
 }
 
+/** Date Jar ideas and timeline memories (D-063, M6). An invitation never books time. */
+export interface JarItem {
+  id: string;
+  kind: "idea" | "memory";
+  title: string;
+  note: string;
+  date: string | null;
+  status: "open" | "invited" | "yes" | "later" | "done";
+  invited_by: string | null;
+  created_by: string;
+  created_at: number;
+  updated_at: number;
+}
+
+export type JarStep =
+  | { action: "invite"; date: string }
+  | { action: "yes" | "later" | "reopen" }
+  | { action: "done"; date?: string }
+  | { action: "edit"; title: string; note: string };
+
 /** Our Rhythm (D-063): recurring time together, never a booking; `day` 0 = Monday. */
 export interface Rhythm {
   slots: { day: number; start: string; end: string; label: string }[];
@@ -494,6 +514,10 @@ export class Api {
     this.call<{ timezone: string; busy: Busy[] }>("GET", `/api/v1/together/busy?${new URLSearchParams({ from, to, minutes: "30" })}`);
   rhythm = () => this.call<Rhythm>("GET", "/api/v1/together/rhythm");
   setRhythm = (r: Rhythm) => this.call<Rhythm>("PUT", "/api/v1/together/rhythm", r);
+  jar = () => this.call<{ items: JarItem[] }>("GET", "/api/v1/together/jar");
+  addToJar = (i: { kind: JarItem["kind"]; title: string; note?: string; date?: string }) => this.call<JarItem>("POST", "/api/v1/together/jar", i);
+  jarStep = (id: string, step: JarStep) => this.call<JarItem>("POST", `/api/v1/together/jar/${encodeURIComponent(id)}`, step);
+  removeFromJar = (id: string) => this.call<void>("DELETE", `/api/v1/together/jar/${encodeURIComponent(id)}`);
   /** Free times for both; `after`/`before` (HH:MM) in each partner's zone, a buffer around busy time, and optionally outside work hours. */
   togetherSlots = async (from: string, to: string, minutes: number, opts: { buffer?: number; after?: string; before?: string; avoidWork?: boolean } = {}) => {
     const q = new URLSearchParams({ from, to, minutes: String(minutes) });
