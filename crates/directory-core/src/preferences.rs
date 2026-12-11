@@ -21,7 +21,15 @@ pub const WIDGETS: &[&str] = &[
 ];
 
 /// Together dashboard widgets (D-054): what the two partners share.
-pub const TOGETHER_WIDGETS: &[&str] = &["approvals", "shared", "costs", "free", "partner"];
+pub const TOGETHER_WIDGETS: &[&str] = &[
+    "approvals",
+    "shared",
+    "costs",
+    "free",
+    "partner",
+    "ours",
+    "rhythm",
+];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Preferences {

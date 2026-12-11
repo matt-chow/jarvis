@@ -218,6 +218,15 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M4: couples dashboard widgets (D-063)
+- Together gains two widgets, in the default layout and allowed by core
+  preferences: **Ours** (joint open tasks by due date, joint events in the
+  next 7 days, joint habits; each opens its thread) and **Our rhythm** (moved
+  out of Find a time into its own card). Layouts stay per partner (D-054);
+  someone with a saved layout adds the new cards from Edit layout. Light,
+  dark and night themes and the phone-first grid were already in place.
+  Tested: `ours` (web lib).
+
 ### 2026-12-11 — Together v2, M3 slice 4: agenda and side-by-side (D-063)
 - Calendar gains an Agenda view: two weeks from the anchor, only the days
   that have something, each day opening the day view. With a partner and

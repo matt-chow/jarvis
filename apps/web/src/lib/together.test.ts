@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Proposal, SharedItem, TogetherOverview } from "./api";
-import { categoryLevel, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, levelMessage, togetherMessage } from "./together";
+import { categoryLevel, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, levelMessage, ours, togetherMessage } from "./together";
 
 const p = (over: Partial<Proposal>): Proposal => ({
   id: "p",
@@ -109,5 +109,27 @@ describe("per-person completion (D-063)", () => {
     expect(doneByLine(["a"], "a", "Sam")).toBe("Waiting on Sam");
     expect(doneByLine(["b"], "a", "Sam")).toBe("Sam is done");
     expect(doneByLine(["a", "b"], "a", "Sam")).toBe("Both done");
+  });
+});
+
+describe("ours", () => {
+  const s = (kind: string, id: string, level: "visible" | "together", item: Record<string, unknown>) => ({ kind, item_id: id, level, item }) as unknown as SharedItem;
+  it("keeps joint open tasks by due date, this week's joint events, and joint habits", () => {
+    const o = ours(
+      [
+        s("task", "a", "together", { status: "todo", due_date: null }),
+        s("task", "b", "together", { status: "todo", due_date: "2026-12-12" }),
+        s("task", "c", "together", { status: "done" }),
+        s("task", "d", "visible", { status: "todo" }),
+        s("event", "e", "together", { start_date: "2026-12-20", start_time: "19:00" }),
+        s("event", "f", "together", { start_date: "2026-12-13", start_time: "09:00" }),
+        s("event", "g", "together", { start_date: "2026-12-10" }),
+        s("habit", "h", "together", {}),
+      ],
+      "2026-12-11",
+    );
+    expect(o.tasks.map((t) => t.item_id)).toEqual(["b", "a"]);
+    expect(o.events.map((t) => t.item_id)).toEqual(["f"]);
+    expect(o.habits.map((t) => t.item_id)).toEqual(["h"]);
   });
 });

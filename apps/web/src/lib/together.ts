@@ -157,3 +157,16 @@ export function doneByLine(doneBy: string[], me: string, partnerName: string): s
   if (theirs) return `${partnerName} is done`;
   return "Nobody yet";
 }
+
+/** The "Ours" widget (D-063, M4): joint tasks still open, joint events in the next week, joint habits. */
+export function ours(shared: SharedItem[], today: string): { tasks: SharedItem[]; events: SharedItem[]; habits: SharedItem[] } {
+  const joint = shared.filter((s) => s.level === "together");
+  const week = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const str = (s: SharedItem, k: string) => (typeof s.item[k] === "string" ? (s.item[k] as string) : "");
+  return {
+    tasks: joint.filter((s) => s.kind === "task" && !["done", "cancelled"].includes(str(s, "status"))).sort((a, b) => (str(a, "due_date") || "9").localeCompare(str(b, "due_date") || "9")),
+    // shortcut: a repeating event shows only if its first day is this week; expand with buildItems if couples miss them.
+    events: joint.filter((s) => s.kind === "event" && str(s, "start_date") >= today && str(s, "start_date") <= week).sort((a, b) => `${str(a, "start_date")}${str(a, "start_time")}`.localeCompare(`${str(b, "start_date")}${str(b, "start_time")}`)),
+    habits: joint.filter((s) => s.kind === "habit"),
+  };
+}

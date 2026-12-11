@@ -15,7 +15,7 @@ import { trackTitle } from "../lib/music";
 import { CHAT, isThread, threadOf, unreadFor } from "../lib/messages";
 import { clientId } from "../lib/sync";
 import { localDate, type Task } from "../lib/tasks";
-import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, doneByLine, eventFromSlot, inbox, slotLabel, togetherMessage, type SharedKind } from "../lib/together";
+import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, doneByLine, eventFromSlot, inbox, ours, slotLabel, togetherMessage, type SharedKind } from "../lib/together";
 import { TOGETHER_WIDGETS, togetherLayoutOf, type Layout, type TogetherWidgetId } from "../lib/preferences";
 
 // Together (D-052, D-059): what you share with your partner, proposals waiting
@@ -188,6 +188,8 @@ export function Together({ online }: { online: boolean }) {
       </div>
     ),
     partner: <PartnerToday partnerName={partnerName} online={online} />,
+    ours: <Ours shared={data.shared} partnerName={partnerName} />,
+    rhythm: <OurRhythm online={online} />,
     shared: (
       <div className="flex flex-col gap-[var(--gap-grid)]">
         <Panel title={`Shared · ${data.shared.length}`}>
@@ -208,7 +210,6 @@ export function Together({ online }: { online: boolean }) {
     free: (
       <div className="flex flex-col gap-[var(--gap-grid)]">
         <FindTime myZone={myZone} partnerName={partnerName} busy={busy || !online} run={run} />
-        <OurRhythm online={online} />
         <Panel title="Your time zone">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <StatusChip tone={myZone ? "ok" : "warn"} label="Home zone" value={myZone ?? "not set"} />
@@ -886,6 +887,40 @@ function OurRhythm({ online }: { online: boolean }) {
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
       {saved && <p role="status" className="mt-2 text-sm text-ok">{saved}</p>}
+    </Panel>
+  );
+}
+
+/** Ours (D-063, M4): what you hold jointly, each row opening its thread. */
+function Ours({ shared, partnerName }: { shared: SharedItem[]; partnerName: string }) {
+  const o = ours(shared, localDate());
+  const title = (s: SharedItem) => String(s.item.title ?? s.item.name ?? "Untitled");
+  const row = (s: SharedItem, meta: string) => (
+    <li key={`${s.kind}:${s.item_id}`}>
+      <a href={`#/together?thread=${s.kind}:${encodeURIComponent(s.item_id)}`} className="flex gap-2 rounded-sm px-1 py-1 text-sm hover:bg-sunken">
+        <span className="min-w-0 flex-1 truncate">{title(s)}</span>
+        {meta && <span className="font-mono text-xs text-muted">{meta}</span>}
+      </a>
+    </li>
+  );
+  const str = (s: SharedItem, k: string) => (typeof s.item[k] === "string" ? (s.item[k] as string) : "");
+  const groups = [
+    { name: "To do together", list: o.tasks.map((s) => row(s, str(s, "due_date") && `due ${str(s, "due_date")}`)) },
+    { name: "This week", list: o.events.map((s) => row(s, `${str(s, "start_date").slice(5)} ${str(s, "start_time")}`.trim())) },
+    { name: "Habits", list: o.habits.map((s) => row(s, "")) },
+  ].filter((g) => g.list.length);
+  return (
+    <Panel title="Ours">
+      {groups.length === 0 ? (
+        <Empty title="Nothing joint yet">Make a task, event or habit Together and it shows here for you and {partnerName}.</Empty>
+      ) : (
+        groups.map((g) => (
+          <section key={g.name} className="mb-2 last:mb-0">
+            <p className="label">{g.name}</p>
+            <ul>{g.list}</ul>
+          </section>
+        ))
+      )}
     </Panel>
   );
 }
