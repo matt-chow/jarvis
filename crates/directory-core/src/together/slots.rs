@@ -1,6 +1,7 @@
 //! Free time for both partners (D-052): busy intervals from each calendar,
 //! waking hours in each partner's own zone, and the gaps where both are free.
 
+use crate::blocks::{BlockStatus, TimeBlock};
 use crate::calendar::{occurrences, Event};
 use crate::reminders::zone::{local_at, local_to_utc, ZoneClock, MINUTE_MS};
 use crate::validate;
@@ -56,6 +57,37 @@ pub fn local(clock: &impl ZoneClock, zone: &str, utc: i64) -> Option<Local> {
 
 /// Busy intervals for `events` between local dates `from..=to`, with
 /// `fallback_zone` for events that don't name a zone.
+/// Scheduled time (work sessions and focus blocks) is busy too; a task with
+/// only a due date blocks nothing, and a skipped session frees its time.
+pub fn block_busy(
+    clock: &impl ZoneClock,
+    blocks: &[TimeBlock],
+    fallback_zone: &str,
+    from: &str,
+    to: &str,
+) -> Vec<Busy> {
+    let mut out: Vec<Busy> = blocks
+        .iter()
+        .filter(|b| {
+            b.status != BlockStatus::Skipped && b.date.as_str() >= from && b.date.as_str() <= to
+        })
+        .filter_map(|b| {
+            let zone = b.timezone.as_deref().unwrap_or(fallback_zone);
+            let s = validate::clock(&b.start_time, false).ok()?;
+            let e = validate::clock(&b.end_time, true).ok()?;
+            let start = local_to_utc(clock, zone, &b.date, s)?;
+            let end = local_to_utc(clock, zone, &b.date, e)?;
+            (end > start).then_some(Busy {
+                start,
+                end,
+                all_day: false,
+            })
+        })
+        .collect();
+    out.sort_by_key(|b| (b.start, b.end));
+    out
+}
+
 pub fn event_busy(
     clock: &impl ZoneClock,
     events: &[Event],

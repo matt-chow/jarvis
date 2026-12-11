@@ -20,6 +20,8 @@ export const shortDate = (date: string) => new Date(`${date}T12:00:00Z`).toLocal
 
 /** "commitment", "flexible event", "work session", "fixed session", "focus block", "deadline". */
 export function itemKindLabel(i: CalItem): string {
+  if (i.busy) return "partner busy";
+  if (i.theirs) return i.who === "together" ? "joint, your partner's" : "your partner's";
   switch (i.kind) {
     case "event":
       return `${i.fixed ? "commitment" : "flexible event"}${i.repeating ? ", repeats" : ""}`;
@@ -37,6 +39,8 @@ export function itemKindLabel(i: CalItem): string {
  * events are yellow, work sessions pink, deadlines outlined. Tokens only (D-046).
  */
 export function itemTone(i: CalItem): string {
+  if (i.busy) return "border-2 border-dashed border-edge bg-sunken text-muted";
+  if (i.theirs) return "border-2 border-edge bg-panel text-ink";
   if (i.kind === "reminder") return `border-2 border-dotted border-warn bg-panel ${i.done ? "text-muted" : "text-ink"}`;
   if (i.kind === "deadline") return `border-2 border-edge bg-panel ${i.done ? "text-muted" : "text-ink"}`;
   if (i.kind === "event") return i.fixed ? "border-2 border-edge bg-accent text-accent-ink" : "border-2 border-dashed border-edge bg-panel text-ink";

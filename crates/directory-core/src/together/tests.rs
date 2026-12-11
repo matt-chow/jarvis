@@ -1055,3 +1055,40 @@ fn notes_can_be_visible_but_never_joint() {
         Err(TogetherError::NotAllowed("visible_only"))
     ));
 }
+
+#[test]
+fn scheduled_sessions_block_time_and_skipped_ones_free_it() {
+    use crate::blocks::{BlockStatus, TimeBlock};
+    let block = |id: &str, status| TimeBlock {
+        id: id.into(),
+        owner_id: "b".into(),
+        task_id: Some("t1".into()),
+        title: String::new(),
+        date: "2026-12-10".into(),
+        start_time: "09:00".into(),
+        end_time: "10:30".into(),
+        timezone: Some("UTC".into()),
+        fixed: false,
+        status,
+        actual_minutes: None,
+        notes: String::new(),
+        created_at: 0,
+        updated_at: 0,
+    };
+    let busy = slots::block_busy(
+        &FakeZones,
+        &[
+            block("k1", BlockStatus::Planned),
+            block("k2", BlockStatus::Skipped),
+        ],
+        "UTC",
+        "2026-12-10",
+        "2026-12-10",
+    );
+    let day = crate::validate::days_from_civil("2026-12-10") * 86_400_000;
+    assert_eq!(busy.len(), 1);
+    assert_eq!(
+        (busy[0].start - day, busy[0].end - day),
+        (9 * 3_600_000, 10 * 3_600_000 + 1_800_000)
+    );
+}

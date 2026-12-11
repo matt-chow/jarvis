@@ -218,6 +218,17 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M3 slice 1: the couple calendar (D-063)
+- Calendar has a Whose calendar filter (All, Me, Partner, Together) once a
+  partner has joined. The partner's Visible and Together events show with
+  titles; their private time shows as untitled Busy blocks (busy time already
+  explained by a shared event is not repeated). Partner items are read-only:
+  no drag or keyboard move, and tapping one opens its comments. Your own
+  joint events count as Together (`lib/couple.ts`, tested).
+- The busy feed (and Find a time) now counts scheduled work sessions and
+  focus blocks, not only events; skipped sessions free their time. Tasks
+  with only a due date block nothing (`slots::block_busy`, tested; smoke).
+
 ### 2026-12-11 — Together v2, M2 slice 4: personal kinds are Visible-only (D-063)
 - Notes, reminders, journal entries and inbox items can be Visible: the
   partner reads them on the Together screen, never edits them. Core

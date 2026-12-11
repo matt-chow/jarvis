@@ -48,6 +48,12 @@ export interface CalItem {
   reminder?: Reminder;
   /** A reminder's time in this device's zone (minutes); it stays out of the grid. */
   at?: number;
+  /** D-063: a joint item ("together"), or the partner.s ("partner"); unset = yours. */
+  who?: "partner" | "together";
+  /** The partner owns it: read-only here. */
+  theirs?: boolean;
+  /** The partner is busy (a private item): no title, no details. */
+  busy?: boolean;
 }
 
 export const isTimed = (i: CalItem): i is CalItem & { start: number; end: number } => i.start !== null && i.end !== null;

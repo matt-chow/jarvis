@@ -11,7 +11,9 @@ import { Button } from "../components/ui";
 import { useHashParam } from "../hooks/useHashParam";
 import { usePlanner, type Spot } from "../hooks/usePlanner";
 import { useReminders } from "../hooks/useReminders";
+import { api, type Busy, type SharedItem } from "../lib/api";
 import { addDays, monthGrid } from "../lib/calendar";
+import { byWho, partnerItems, type Who } from "../lib/couple";
 import { readDevice, useDevice } from "../lib/device";
 import { monthLabel, monthOf, shiftMonth } from "../lib/journal";
 import { ALL_FILTERS, applyFilters, buildItems, daySummary, unscheduled, weekDates, type CalItem, type Filters, type InboxSort } from "../lib/planner";
@@ -127,7 +129,28 @@ export function Calendar({ online }: ModuleProps) {
     () => buildItems({ ...sources, reminders: reminders ?? [], from, to, zone: planner.zone }),
     [sources.events, sources.blocks, sources.tasks, reminders, from, to, planner.zone],
   );
-  const shown = useMemo(() => applyFilters(allItems, filters), [allItems, filters]);
+  // D-063: the partner's shared events and anonymous busy time; your joint events are marked.
+  const [who, setWho] = useLocal<{ who: Who }>("planner:who", { who: "all" });
+  const [couple, setCouple] = useState<{ shared: SharedItem[]; busy: Busy[] }>();
+  useEffect(() => {
+    if (!online) return;
+    let live = true;
+    void (async () => {
+      const o = await api.together().catch(() => undefined);
+      if (!o?.partner) return live && setCouple(undefined);
+      const busy = await api.partnerBusy(from, to).then((b) => b.busy, () => [] as Busy[]);
+      if (live) setCouple({ shared: o.shared, busy });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [online, from, to]);
+  const shown = useMemo(() => {
+    if (!couple) return applyFilters(allItems, filters);
+    const joint = new Set(couple.shared.filter((s) => s.kind === "event" && s.mine && s.level === "together").map((s) => s.item_id));
+    const mine = allItems.map((i): CalItem => (i.kind === "event" && joint.has(i.id) ? { ...i, who: "together" } : i));
+    return byWho(applyFilters([...mine, ...partnerItems(couple.shared, couple.busy, from, to, planner.zone)], filters), who.who);
+  }, [allItems, filters, couple, who.who, from, to, planner.zone]);
   // Suggestions look ahead from today, whatever is on screen.
   const ahead = useMemo(
     () => (panel?.kind === "schedule" ? buildItems({ ...sources, from: today, to: addDays(today, 62), zone: planner.zone }) : []),
@@ -157,7 +180,9 @@ export function Calendar({ online }: ModuleProps) {
   };
   // A reminder opens in Reminders; everything else in the side panel.
   const select = (i: CalItem) => {
-    if (i.kind === "reminder") location.hash = `/reminders?reminder=${i.id}`;
+    if (i.busy) return;
+    if (i.theirs) location.hash = `/together?thread=event:${encodeURIComponent(i.id)}`;
+    else if (i.kind === "reminder") location.hash = `/reminders?reminder=${i.id}`;
     else setPanel({ kind: "item", key: i.key });
   };
 
@@ -349,6 +374,22 @@ export function Calendar({ online }: ModuleProps) {
             </button>
           ))}
         </div>
+        {couple && (
+          <div role="radiogroup" aria-label="Whose calendar" className="flex rounded-full border-2 border-edge bg-panel p-0.5">
+            {(["all", "me", "partner", "together"] as Who[]).map((w) => (
+              <button
+                key={w}
+                type="button"
+                role="radio"
+                aria-checked={who.who === w}
+                onClick={() => setWho({ who: w })}
+                className={`min-h-8 rounded-full px-3 font-display text-xs font-bold capitalize ${who.who === w ? "bg-ink text-canvas" : "text-muted hover:text-ink"}`}
+              >
+                {w}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex w-full flex-wrap gap-1.5 sm:w-auto">
           <Button
             variant="primary"

@@ -1296,8 +1296,11 @@ async function local() {
       expect(shared.length === 1 && shared[0].item.start_time === "19:30" && !shared[0].mine, JSON.stringify(shared));
       expect((await api.req("PUT", `${t}/timezone`, { body: { timezone: "Europe/Paris" } })).status === 200, "set zone");
       expect((await api.req("PUT", `${t}/timezone`, { body: { timezone: "Mars/Base" } })).status === 400, "bad zone");
+      // A scheduled focus block is busy too, with no title.
+      await api.req("POST", "/api/v1/blocks", { body: { title: "Secret focus", date: "2031-03-04", start_time: "15:00", end_time: "16:00", timezone: "UTC" } });
       const busy = await partner.req("GET", `${t}/busy?from=2031-03-04&to=2031-03-04`);
-      expect(busy.status === 200 && busy.json.busy.length >= 1 && !busy.text.includes("dentist"), `busy ${busy.text}`);
+      const at15 = Date.parse("2031-03-04T15:00:00Z");
+      expect(busy.status === 200 && busy.json.busy.some((b) => b.start === at15) && !busy.text.includes("dentist") && !busy.text.includes("Secret"), `busy ${busy.text}`);
       const slots = await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-03-05&minutes=90`);
       expect(slots.status === 200 && slots.json.slots.length > 0 && slots.json.slots[0].local.length === 2, `slots ${slots.text}`);
       expect((await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-06-04`)).status === 400, "range capped");

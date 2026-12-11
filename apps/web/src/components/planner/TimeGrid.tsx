@@ -121,7 +121,7 @@ export function TimeGrid(props: TimeGridProps) {
   const onItemDown = (e: PointerEvent<HTMLElement>, item: CalItem & { start: number; end: number }, day: number) => {
     e.stopPropagation();
     pointerType.current = e.pointerType;
-    if (e.button !== 0 || props.placing) return;
+    if (e.button !== 0 || props.placing || item.theirs) return;
     // On touch, select first; a selected item can then be dragged (no accidental moves while scrolling).
     if (e.pointerType === "touch" && props.selectedKey !== item.key) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -178,6 +178,7 @@ export function TimeGrid(props: TimeGridProps) {
   };
 
   const onItemKey = (e: KeyboardEvent<HTMLElement>, item: CalItem & { start: number; end: number }, day: number) => {
+    if (item.theirs) return;
     const len = item.end - item.start;
     let to: Spot | undefined;
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {

@@ -6,12 +6,13 @@ use super::auth::principal;
 use super::shared_budget::SharedBudget;
 use super::{error, error_with, json, read_json};
 use crate::d1::{
-    D1EventRepository, D1FileRepository, D1HabitRepository, D1InboxRepository, D1JournalRepository,
-    D1NoteRepository, D1PreferencesRepository, D1ProjectRepository, D1ReminderRepository,
-    D1TaskRepository, D1TogetherRepository,
+    D1BlockRepository, D1EventRepository, D1FileRepository, D1HabitRepository, D1InboxRepository,
+    D1JournalRepository, D1NoteRepository, D1PreferencesRepository, D1ProjectRepository,
+    D1ReminderRepository, D1TaskRepository, D1TogetherRepository,
 };
 use crate::zone::IntlZones;
 use crate::{bindings, entropy::WebCryptoEntropy, try_or_respond};
+use directory_core::blocks::BlockService;
 use directory_core::calendar::{CalendarError, CalendarService, EventPatch, NewEvent};
 use directory_core::files::{FileError, FileService};
 use directory_core::habits::{HabitError, HabitPatch, HabitService, NewHabit};
@@ -771,14 +772,25 @@ async fn busy_both(c: &Ctx, r: &Range) -> Result<std::result::Result<Both, Respo
             Ok(e) => e,
             Err(_) => return Ok(Err(error(502, "backend_unavailable")?)),
         };
+        let blocks = match c.items.db() {
+            Ok(db) => BlockService::new(&D1BlockRepository::new(db), &WebCryptoEntropy, c.now)
+                .list(&owner)
+                .await
+                .map_err(|_| ())
+                .ok(),
+            Err(_) => None,
+        };
+        let Some(blocks) = blocks else {
+            return Ok(Err(error(502, "backend_unavailable")?));
+        };
         // A day either side catches events that cross midnight between zones.
-        let busy = slots::event_busy(
-            &IntlZones,
-            &events,
-            &zone,
-            &validate::add_days(&r.from, -1),
-            &validate::add_days(&r.to, 1),
+        let (from, to) = (
+            validate::add_days(&r.from, -1),
+            validate::add_days(&r.to, 1),
         );
+        let mut busy = slots::event_busy(&IntlZones, &events, &zone, &from, &to);
+        busy.extend(slots::block_busy(&IntlZones, &blocks, &zone, &from, &to));
+        busy.sort_by_key(|b| (b.start, b.end));
         out.push((user, zone, busy));
     }
     Ok(Ok(out))
