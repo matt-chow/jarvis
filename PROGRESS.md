@@ -239,7 +239,8 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
   change-all, the move summary with its exceptions, undo), and the app calls
   the move once signed in. Checks: web typecheck, `lib` tests (240).
 - Not yet: selectors in quick capture and context menus,
-  category-level defaults on the server (client resolves them).
+  category-level defaults (the `categories.visibility` column exists; nothing
+  reads it yet).
 
 ### 2026-12-10 — Categories module replaces Projects (D-062)
 

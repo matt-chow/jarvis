@@ -1,8 +1,28 @@
 # Handover
 
-Base commit: fce3ad0
+Base commit: de0e227
 From: claude → To: (either; no handoff in progress)
-Updated: 2026-12-08
+Updated: 2026-12-11
+
+## Directory Together v2.0 (owner goal, 2026-12-10; D-063)
+- Status: M1 (Private/Visible/Together) is committed and pushed: backend
+  be703e5 (migration 0037, schema v37), UI de0e227. Smoke passed; core and
+  web lib tests pass. **Not deployed**: staging needs migration 0037 first,
+  so take a D1 bookmark first.
+- In progress: nothing uncommitted.
+- Next steps, in the goal's order:
+  1. M1 leftovers: a level picker in quick capture and context menus (the
+     server already accepts `visibility` on create); category-level defaults
+     (`categories.visibility`, not read yet).
+  2. M2 collaboration: per-person completion (`task_completions` exists),
+     Mine/Partner/Both/Unassigned in the Tasks UI (`PUT
+     together/assign`), habit summary/progress/details views, the budget
+     extensions, then notes, goals, reminders, journal, inbox and audio.
+  3. M3–M8 as in the goal: the native calendar rebuild, the couples
+     dashboard, mutual decisions (most of the D-052 refactor is in
+     `needs_approval`), Date Jar/rituals/timeline, chat/music/MCP, then tests,
+     docs and the staging deploy.
+- Working tree: clean.
 
 ## Brutal notebook redesign (2026-12-08, branch `redesign/brutal-notebook`)
 - Status: milestones 1–8 of the D-060 redesign are committed on the branch,
