@@ -147,3 +147,13 @@ export function categoryLevel(ids: readonly string[], categories: readonly { id:
   }
   return undefined;
 }
+
+/** Who has done their part of a per-person joint task. */
+export function doneByLine(doneBy: string[], me: string, partnerName: string): string {
+  const mine = doneBy.includes(me);
+  const theirs = doneBy.some((u) => u !== me);
+  if (mine && theirs) return "Both done";
+  if (mine) return `Waiting on ${partnerName}`;
+  if (theirs) return `${partnerName} is done`;
+  return "Nobody yet";
+}

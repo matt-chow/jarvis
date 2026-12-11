@@ -17,6 +17,7 @@ struct Repo {
     made: RefCell<Vec<(String, Kind, String, i64)>>,
     runs: RefCell<HashMap<String, (i64, Option<i64>)>>,
     run_items: RefCell<Vec<(String, privacy::RunItem)>>,
+    done: RefCell<Vec<(String, String)>>,
 }
 
 impl TogetherRepository for Repo {
@@ -207,6 +208,17 @@ impl TogetherRepository for Repo {
         let before = s.len();
         s.retain(|x| !(x.owner_id == owner && x.kind == kind && x.level == Level::Visible));
         Ok((before - s.len()) as u32)
+    }
+    async fn completions(&self, _h: &str) -> Result<Vec<(String, String)>, String> {
+        Ok(self.done.borrow().clone())
+    }
+    async fn set_completion(&self, task: &str, user: &str, at: Option<i64>) -> Result<(), String> {
+        let mut d = self.done.borrow_mut();
+        d.retain(|(t, u)| !(t == task && u == user));
+        if at.is_some() {
+            d.push((task.into(), user.into()));
+        }
+        Ok(())
     }
 }
 
@@ -973,4 +985,38 @@ fn the_ledger_nets_shared_splits_and_settlements() {
         ..input()
     };
     assert!(block_on(s.settle(&who("a"), bad)).is_err());
+}
+
+#[test]
+fn a_per_person_task_closes_when_both_have_checked_it_off() {
+    let w = World::new();
+    let s = w.svc(2);
+    w.store.put(
+        "a",
+        "t4",
+        json!({ "title": "Call grandma", "status": "todo" }),
+    );
+    block_on(s.after_create(&who("a"), Kind::Task, "t4", Level::Together, None)).unwrap();
+    let each = LevelChange {
+        level: Level::Together,
+        omit: None,
+        comments: None,
+        completion: Some(Completion::Each),
+        assignee_id: None,
+    };
+    block_on(s.set_level(&who("a"), Kind::Task, "t4", each)).unwrap();
+    let mine = block_on(s.set_task_status(&who("a"), "t4", "done")).unwrap();
+    assert_eq!(
+        (mine.item["status"].as_str(), mine.done_by.clone()),
+        (Some("todo"), vec!["a".to_string()])
+    );
+    let both = block_on(s.set_task_status(&who("b"), "t4", "done")).unwrap();
+    assert_eq!(both.item["status"], "done");
+    assert_eq!(both.done_by.len(), 2);
+    // Un-checking your part reopens it.
+    let back = block_on(s.set_task_status(&who("a"), "t4", "todo")).unwrap();
+    assert_eq!(
+        (back.item["status"].as_str(), back.done_by),
+        (Some("todo"), vec!["b".to_string()])
+    );
 }

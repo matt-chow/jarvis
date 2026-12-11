@@ -1259,6 +1259,16 @@ async function local() {
       const done = await partner.req("POST", `${t}/tasks/${tid}/status`, { body: { status: "done" } });
       expect(done.status === 200 && done.json.item.status === "done", `check off ${done.status} ${done.text}`);
       expect((await partner.req("POST", `${t}/tasks/${ownerTask.json.id}/status`, { body: { status: "done" } })).status === 404, "private task not reachable");
+      // Per person: closes only when both have checked it off.
+      expect((await api.req("PUT", `${t}/visibility/task/${tid}`, { body: { level: "together", completion: "each" } })).json.share?.completion === "each", "per-person completion set");
+      expect((await api.req("POST", `${t}/tasks/${tid}/status`, { body: { status: "todo" } })).status === 200, "owner reopens");
+      const half = await api.req("POST", `${t}/tasks/${tid}/status`, { body: { status: "done" } });
+      expect(half.json.item.status === "todo" && half.json.done_by?.length === 1, `one of two → ${half.text}`);
+      const whole = await partner.req("POST", `${t}/tasks/${tid}/status`, { body: { status: "done" } });
+      expect(whole.json.item.status === "done" && whole.json.done_by?.length === 2, `both → ${whole.text}`);
+      // Taking it yourself applies; handing it to the partner asks them.
+      expect((await api.req("PUT", `${t}/assign/task/${tid}`, { body: { assignee_id: "both" } })).status === 200, "assign both");
+      expect((await partner.req("PUT", `${t}/assign/task/${tid}`, { body: { assignee_id: "nobody" } })).status === 400, "unknown assignee refused");
       // A new shared event, created once on acceptance; busy time has no titles.
       await api.req("POST", "/api/v1/events", { body: { title: "Private dentist", start_date: "2031-03-04", start_time: "10:00", end_time: "11:00", timezone: "UTC", visibility: "private" } });
       const ev = await partner.req("POST", `${t}/proposals`, { body: { action: "create", kind: "event", item: { title: "Dinner", start_date: "2031-03-04", start_time: "19:00", end_time: "21:00" } } });

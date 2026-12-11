@@ -472,6 +472,52 @@ impl TogetherRepository for D1TogetherRepository {
         Ok(changes(&r) as u32)
     }
 
+    async fn completions(&self, household_id: &str) -> Result<Vec<(String, String)>, String> {
+        #[derive(Deserialize)]
+        struct Row {
+            task_id: String,
+            user_id: String,
+        }
+        Ok(stmt(
+            &self.db,
+            "SELECT c.task_id, c.user_id FROM task_completions c
+               JOIN shares s ON s.kind = 'task' AND s.item_id = c.task_id
+              WHERE s.household_id = ?1 AND s.level = 'together'",
+            &[text(household_id)],
+        )?
+        .all()
+        .await
+        .map_err(err)?
+        .results::<Row>()
+        .map_err(err)?
+        .into_iter()
+        .map(|r| (r.task_id, r.user_id))
+        .collect())
+    }
+
+    async fn set_completion(
+        &self,
+        task_id: &str,
+        user_id: &str,
+        at: Option<i64>,
+    ) -> Result<(), String> {
+        let s = match at {
+            Some(at) => stmt(
+                &self.db,
+                "INSERT INTO task_completions (task_id, user_id, done_at) VALUES (?1, ?2, ?3)
+                 ON CONFLICT (task_id, user_id) DO NOTHING",
+                &[text(task_id), text(user_id), int(at)],
+            )?,
+            None => stmt(
+                &self.db,
+                "DELETE FROM task_completions WHERE task_id = ?1 AND user_id = ?2",
+                &[text(task_id), text(user_id)],
+            )?,
+        };
+        s.run().await.map_err(err)?;
+        Ok(())
+    }
+
     async fn delete_share(&self, kind: Kind, item_id: &str) -> Result<(), String> {
         stmt(
             &self.db,

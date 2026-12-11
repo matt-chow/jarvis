@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Proposal, SharedItem, TogetherOverview } from "./api";
-import { categoryLevel, defaultLevel, describeProposal, eventFromSlot, inbox, levelMessage, togetherMessage } from "./together";
+import { categoryLevel, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, levelMessage, togetherMessage } from "./together";
 
 const p = (over: Partial<Proposal>): Proposal => ({
   id: "p",
@@ -100,5 +100,14 @@ describe("category levels (D-063)", () => {
     expect(categoryLevel(["garden"], cats)).toBe("together");
     expect(categoryLevel(["me"], cats)).toBeUndefined();
     expect(categoryLevel([], undefined)).toBeUndefined();
+  });
+});
+
+describe("per-person completion (D-063)", () => {
+  it("says who is still to do their part", () => {
+    expect(doneByLine([], "a", "Sam")).toBe("Nobody yet");
+    expect(doneByLine(["a"], "a", "Sam")).toBe("Waiting on Sam");
+    expect(doneByLine(["b"], "a", "Sam")).toBe("Sam is done");
+    expect(doneByLine(["a", "b"], "a", "Sam")).toBe("Both done");
   });
 });

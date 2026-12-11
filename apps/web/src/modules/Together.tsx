@@ -7,7 +7,7 @@ import { useHashParam } from "../hooks/useHashParam";
 import { usePreferences } from "../hooks/usePreferences";
 import { reportIfUnauthorized } from "../hooks/useSession";
 import { useUnread } from "../hooks/useUnread";
-import { api, ApiError, isNetworkError, type Busy, type Ledger, type Member, type Proposal, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
+import { api, ApiError, isNetworkError, type Busy, type Ledger, type Member, type Proposal, type Share, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
 import { DEFAULT_CURRENCY, formatMoney, parseMoney, toDecimal, type BudgetData } from "../lib/budget";
 import type { CalendarEvent } from "../lib/calendar";
 import type { FileEntry } from "../lib/files";
@@ -15,7 +15,7 @@ import { trackTitle } from "../lib/music";
 import { CHAT, isThread, threadOf, unreadFor } from "../lib/messages";
 import { clientId } from "../lib/sync";
 import { localDate, type Task } from "../lib/tasks";
-import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, eventFromSlot, inbox, slotLabel, togetherMessage, type SharedKind } from "../lib/together";
+import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, doneByLine, eventFromSlot, inbox, slotLabel, togetherMessage, type SharedKind } from "../lib/together";
 import { TOGETHER_WIDGETS, togetherLayoutOf, type Layout, type TogetherWidgetId } from "../lib/preferences";
 
 // Together (D-052, D-059): what you share with your partner, proposals waiting
@@ -196,7 +196,7 @@ export function Together({ online }: { online: boolean }) {
           ) : (
             <ul className="flex flex-col divide-y divide-line">
               {data.shared.map((s) => (
-                <SharedRow key={`${s.kind}:${s.item_id}`} s={s} currency={currency} owner={s.mine ? "You" : partnerName} busy={busy || !online} run={run} unread={unreadFor(unread, threadOf(s.kind, s.item_id))} />
+                <SharedRow key={`${s.kind}:${s.item_id}`} s={s} me={data.me} partner={data.partner} partnerName={partnerName} currency={currency} owner={s.mine ? "You" : partnerName} busy={busy || !online} run={run} unread={unreadFor(unread, threadOf(s.kind, s.item_id))} />
               ))}
             </ul>
           )}
@@ -432,12 +432,36 @@ function budgetLine(s: SharedItem, currency: string): { title: string; when: str
   return { title: String(i.name ?? "Goal"), when: `${money(i.saved)} of ${money(i.target)}${by}` };
 }
 
-function SharedRow({ s, currency, owner, busy, run, unread }: { s: SharedItem; currency: string; owner: string; busy: boolean; run: Run; unread: number }) {
+function SharedRow({
+  s,
+  me,
+  partner,
+  partnerName,
+  currency,
+  owner,
+  busy,
+  run,
+  unread,
+}: {
+  s: SharedItem;
+  me: string;
+  partner: string | null;
+  partnerName: string;
+  currency: string;
+  owner: string;
+  busy: boolean;
+  run: Run;
+  unread: number;
+}) {
   const item = s.item;
   const isBudget = s.kind.startsWith("budget_");
   const line = isBudget ? budgetLine(s, currency) : undefined;
   const title = line?.title ?? (typeof item.title === "string" ? item.title : "(untitled)");
   const done = item.status === "done";
+  const joint = s.level === "together";
+  const each = s.completion === "each";
+  const iDid = (s.done_by ?? []).includes(me);
+  const checked = each ? iDid : done;
   const when =
     line?.when ??
     (s.kind === "event"
@@ -447,15 +471,19 @@ function SharedRow({ s, currency, owner, busy, run, unread }: { s: SharedItem; c
         : "");
   return (
     <li className="flex flex-wrap items-center gap-3 py-2 text-sm">
-      {s.kind === "task" ? (
+      {s.kind === "task" && joint ? (
         <input
           type="checkbox"
           className="size-5 accent-[var(--color-accent)]"
-          aria-label={`${done ? "Reopen" : "Check off"} ${title}`}
-          checked={done}
+          aria-label={`${checked ? "Reopen" : "Check off"} ${each ? "your part of " : ""}${title}`}
+          checked={checked}
           disabled={busy}
-          onChange={() => void run(() => api.sharedTaskStatus(s.item_id, done ? "open" : "done"), done ? "Reopened." : "Checked off.")}
+          onChange={() => void run(() => api.sharedTaskStatus(s.item_id, checked ? "todo" : "done"), checked ? "Reopened." : "Checked off.")}
         />
+      ) : s.kind === "task" ? (
+        <span aria-hidden className="font-mono text-xs text-muted">
+          {done ? "DONE" : "TASK"}
+        </span>
       ) : (
         <span aria-hidden className="font-mono text-xs text-muted">{isBudget ? "$" : "EVT"}</span>
       )}
@@ -464,16 +492,62 @@ function SharedRow({ s, currency, owner, busy, run, unread }: { s: SharedItem; c
         {when && <span className="ml-2 font-mono text-xs text-muted">{when}</span>}
       </span>
       <span className="text-xs text-muted">{owner}</span>
-      <a className="text-sm text-link underline" href={`#/together?thread=${threadOf(s.kind, s.item_id)}`} aria-label={`Comments on ${title}${unread ? `, ${unread} unread` : ""}`}>
-        Comments{unread > 0 && <span className="ml-1 rounded-sm bg-accent px-1.5 font-mono text-xs text-accent-ink">{unread}</span>}
-      </a>
-      <Button
-        variant="ghost"
-        disabled={busy}
-        onClick={() => void run(() => api.propose({ action: "unshare", kind: s.kind, item_id: s.item_id }), "Proposed to stop sharing.")}
-      >
-        Stop sharing
-      </Button>
+      {s.kind === "task" && joint && each && (
+        <span className="text-xs text-muted">{doneByLine(s.done_by ?? [], me, partnerName)}</span>
+      )}
+      {s.kind === "task" && joint && (
+        <>
+          <select
+            aria-label={`Who does ${title}`}
+            value={s.assignee_id ?? ""}
+            disabled={busy}
+            onChange={(e) =>
+              void run(
+                () => api.assign(s.kind, s.item_id, e.target.value || null),
+                e.target.value === partner ? `Asked ${partnerName} to take it.` : "Updated who does it.",
+              )
+            }
+            className="min-h-8 rounded-lg border-2 border-edge bg-panel px-2 text-xs"
+          >
+            <option value="">Unassigned</option>
+            <option value={me}>Mine</option>
+            {partner && <option value={partner}>{partnerName}</option>}
+            <option value="both">Both</option>
+          </select>
+          {s.mine && <select
+            aria-label={`How ${title} counts as done`}
+            value={s.completion}
+            disabled={busy}
+            onChange={(e) =>
+              void run(() => api.setVisibility(s.kind, s.item_id, { level: "together", completion: e.target.value as Share["completion"] }), "Updated how it counts as done.")
+            }
+            className="min-h-8 rounded-lg border-2 border-edge bg-panel px-2 text-xs"
+          >
+            <option value="single">Either of us finishes it</option>
+            <option value="each">Each of us checks off</option>
+          </select>}
+        </>
+      )}
+      {s.comments && (
+        <a className="text-sm text-link underline" href={`#/together?thread=${threadOf(s.kind, s.item_id)}`} aria-label={`Comments on ${title}${unread ? `, ${unread} unread` : ""}`}>
+          Comments{unread > 0 && <span className="ml-1 rounded-sm bg-accent px-1.5 font-mono text-xs text-accent-ink">{unread}</span>}
+        </a>
+      )}
+      {joint ? (
+        <Button
+          variant="ghost"
+          disabled={busy}
+          onClick={() => void run(() => api.propose({ action: "unshare", kind: s.kind, item_id: s.item_id }), "Proposed to stop sharing.")}
+        >
+          Stop sharing
+        </Button>
+      ) : (
+        s.mine && (
+          <Button variant="ghost" disabled={busy} onClick={() => void run(() => api.setVisibility(s.kind, s.item_id, { level: "private" }), "Made private.")}>
+            Make private
+          </Button>
+        )
+      )}
     </li>
   );
 }

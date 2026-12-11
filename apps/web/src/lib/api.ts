@@ -165,6 +165,8 @@ export interface SharedItem extends Share {
   version: number;
   item: Record<string, unknown>;
   mine: boolean;
+  /** Who has checked off a per-person joint task. */
+  done_by?: string[];
 }
 
 export interface Proposal {
@@ -461,7 +463,7 @@ export class Api {
 
   // ---- Together (D-052) ----
   together = () => this.call<TogetherOverview>("GET", "/api/v1/together");
-  setVisibility = (kind: ShareKind, id: string, change: { level: Level; comments?: boolean }) =>
+  setVisibility = (kind: ShareKind, id: string, change: { level: Level; comments?: boolean; completion?: Share["completion"] }) =>
     this.call<LevelOutcome>("PUT", `/api/v1/together/visibility/${kind}/${encodeURIComponent(id)}`, change);
   privacy = () => this.call<PrivacySummary>("GET", "/api/v1/privacy/migration");
   migratePrivacy = () => this.call<PrivacySummary>("POST", "/api/v1/privacy/migration");
@@ -474,6 +476,9 @@ export class Api {
     this.call<Proposal>("POST", `/api/v1/together/proposals/${encodeURIComponent(id)}/${verb}`);
   counterProposal = (id: string, item: Record<string, unknown>, note = "") =>
     this.call<Proposal>("POST", `/api/v1/together/proposals/${encodeURIComponent(id)}/counter`, { item, note });
+  /** Mine, Both or Unassigned apply at once; the partner is asked (`proposed`). */
+  assign = (kind: ShareKind, id: string, assignee_id: string | null) =>
+    this.call<LevelOutcome>("PUT", `/api/v1/together/assign/${kind}/${encodeURIComponent(id)}`, { assignee_id });
   sharedTaskStatus = (id: string, status: string) =>
     this.call<SharedItem>("POST", `/api/v1/together/tasks/${encodeURIComponent(id)}/status`, { status });
   setHomeZone = (timezone: string) => this.call<{ timezone: string }>("PUT", "/api/v1/together/timezone", { timezone });

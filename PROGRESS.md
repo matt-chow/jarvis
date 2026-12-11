@@ -218,6 +218,17 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M2 slice 1: joint tasks (D-063)
+- Per-person completion: with `completion = each` every partner checks off
+  their own part (`task_completions`); the task closes when both have, and
+  reopens when either un-checks. Shared items carry `done_by`.
+- Together screen: Mine / partner / Both / Unassigned per joint task (handing
+  it to the partner asks them), the owner picks how it counts as done, Visible
+  rows have no check box and the owner can make them private. Fixed: reopening
+  a shared task sent `open`, which the server refuses; it sends `todo`.
+- Checks: core tests, clippy (core and wasm), web typecheck, `lib` tests,
+  smoke (all passed).
+
 ### 2026-12-11 — Together v2, M1 backend: Private, Visible, Together (D-063)
 - Migration 0037 (schema v37): `shares.level`, `comments`, `completion`,
   `task_completions`, `categories.visibility`, the privacy cutoff and the

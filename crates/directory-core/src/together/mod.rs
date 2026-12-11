@@ -384,6 +384,9 @@ pub struct SharedItem {
     pub version: i64,
     pub item: Value,
     pub mine: bool,
+    /// Who has checked off a per-person joint task (D-063).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub done_by: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -534,6 +537,15 @@ pub trait TogetherRepository {
     async fn add_shares(&self, shares: &[Share]) -> Result<(), String>;
     /// Delete the owner's Visible rows of a kind. Rows removed.
     async fn delete_visible(&self, owner_id: &str, kind: Kind) -> Result<u32, String>;
+    /// Who checked off each joint task in the household (`completion = each`).
+    async fn completions(&self, household_id: &str) -> Result<Vec<(String, String)>, String>;
+    /// Record (`Some(at)`) or clear one person's check-off.
+    async fn set_completion(
+        &self,
+        task_id: &str,
+        user_id: &str,
+        at: Option<i64>,
+    ) -> Result<(), String>;
 }
 
 /// What a level change did: applied at once, or waiting for the partner.
@@ -1342,6 +1354,7 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
     pub async fn shared_items(&self, p: &Principal) -> Result<Vec<SharedItem>, TogetherError> {
         let h = self.household(p).await?;
         let shares = self.repo.shares(&h.id).await.map_err(backend)?;
+        let done_by = self.repo.completions(&h.id).await.map_err(backend)?;
         let mut groups: std::collections::BTreeMap<(String, Kind), Vec<Share>> = Default::default();
         for s in shares {
             groups
@@ -1367,6 +1380,11 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
                         mine: s.owner_id == p.user_id,
                         share: s.clone(),
                         version,
+                        done_by: done_by
+                            .iter()
+                            .filter(|(t, _)| *t == id)
+                            .map(|(_, u)| u.clone())
+                            .collect(),
                     });
                 }
             }
@@ -1392,6 +1410,18 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
             mine: share.owner_id == p.user_id,
             share,
             version,
+            done_by: if kind == Kind::Task {
+                self.repo
+                    .completions(&h.id)
+                    .await
+                    .map_err(backend)?
+                    .into_iter()
+                    .filter(|(t, _)| t == id)
+                    .map(|(_, u)| u)
+                    .collect()
+            } else {
+                Vec::new()
+            },
         })
     }
 
@@ -1412,6 +1442,23 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
         let share = self.shared_in(&h, Kind::Task, id).await?;
         if share.level != Level::Together {
             return Err(TogetherError::NotAllowed("not_joint"));
+        }
+        // Per person: each check-off is recorded; the task closes when both have.
+        let mut status = status;
+        if share.completion == Completion::Each && matches!(status, "done" | "todo") {
+            let done = status == "done";
+            self.repo
+                .set_completion(id, &p.user_id, done.then_some(self.now))
+                .await
+                .map_err(backend)?;
+            let by = self.repo.completions(&h.id).await.map_err(backend)?;
+            let everyone = [Some(&h.me), h.partner.as_ref()]
+                .into_iter()
+                .flatten()
+                .all(|u| by.iter().any(|(t, b)| t == id && b == u));
+            if done && !everyone {
+                status = "todo";
+            }
         }
         self.items
             .update(
