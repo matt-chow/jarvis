@@ -218,6 +218,25 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M1 backend: Private, Visible, Together (D-063)
+- Migration 0037 (schema v37): `shares.level`, `comments`, `completion`,
+  `task_completions`, `categories.visibility`, the privacy cutoff and the
+  `privacy_runs`/`privacy_run_items` log. Unassigned joint tasks become `both`.
+- Core: levels with item > module > system defaults (`preferences.privacy`),
+  `set_level`, `after_create`, `assign`, `edit_joint`, `needs_approval`
+  (routine joint edits apply at once; time, money, deletes, hand-overs and
+  joining/leaving are proposals), the one-time fail-closed move to Visible
+  with summary, rollback and bulk.
+- Worker: create routes for tasks, events, habits, projects and budget goals
+  apply the level (fail closed to Private); new routes `PUT
+  together/visibility|assign/:kind/:id`, `PATCH together/items/:kind/:id`,
+  `privacy/migration` (GET/POST), `privacy/migration/rollback`,
+  `privacy/bulk`. Comments need `comments = 1`.
+- Checks: core tests (261) and clippy (core, worker wasm); `npm run smoke`
+  all passed (new Visible/Together/migration steps).
+- Not yet: the UI (selectors, Settings › Privacy, boot-time migration call),
+  category-level defaults on the server (client resolves them).
+
 ### 2026-12-10 — Categories module replaces Projects (D-062)
 
 - `modules/Categories.tsx` takes the Projects slot (nav, Modules, `g k`):

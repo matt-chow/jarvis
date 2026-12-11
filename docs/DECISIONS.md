@@ -1663,3 +1663,39 @@ the shipped components.
 - Data stays: the projects API, stored projects, backup/import, and planner
   use of `project_id` are unchanged. Links to a project now open Tasks,
   since there is no project view.
+
+## D-063 — Private, Visible, Together (Directory Together v2)
+**Status:** accepted (owner goal "Directory Together v2.0", 2026-12-10).
+Refines D-052: sharing becomes three levels, and approval is kept for
+mutual decisions only.
+
+- **Levels.** Private: owner only (no share row). Visible: personal, the
+  partner reads it (minus hidden fields) and may comment, never edits.
+  Together: joint, both edit. Stored on the existing `shares` row
+  (`level`, migration 0037), so every access check stays server-side in one
+  table. Ownership (`owner_id`), visibility (`level`, `omit`), assignment
+  (`assignee_id`: a user, `both`, or NULL for unassigned) and permissions
+  (`comments`, `completion`) are separate fields.
+- **Defaults.** Item > category > module (`preferences.privacy`) > system.
+  System: events, tasks, habits, projects and budget goals are Visible;
+  money, notes, journal, reminders, inbox, files and audio are Private.
+  On any failure a new item stays Private (fail closed).
+- **What needs the partner.** Private↔Visible is the owner's own choice
+  and immediate. Becoming joint, leaving joint, deleting a joint item,
+  handing a joint task to the partner, a joint event's time or recurrence,
+  and money changes (amount, split, plan, budget, target) are proposals
+  (`needs_approval`). Routine joint edits and check-offs apply at once.
+  Proposals keep accept/decline/counter/withdraw, stale checks, idempotent
+  apply and the audit trail; tokens (MCP, devices) can propose, never
+  approve.
+- **One-time move.** Items made before `system_meta.privacy_cutoff` with
+  no share row move to Visible once per person (`POST
+  /api/v1/privacy/migration`, called by the client; idempotent). The
+  proposal history keeps an item private when it is ambiguous: access was
+  revoked, a proposal is pending, it was shared before, or a share was
+  declined. Each decision is logged (`privacy_run_items`) and shown as the
+  summary. Rollback removes only rows the move added that nobody changed
+  since. Bulk turns a kind Private or Visible; never joint.
+- **Cost.** `load_many` lists a kind in one query when more than four items
+  are shared, so Visible-by-default stays inside D1's per-request limit.
+  The 2,000 cap counts joint rows only.

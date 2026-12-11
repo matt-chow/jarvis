@@ -2,8 +2,10 @@
 //! layout). Stored as one JSON document per owner; validated here.
 
 use crate::identity::Principal;
+use crate::together::{Kind, Level};
 use crate::validate;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// Dashboard widgets the clients know how to render.
 pub const WIDGETS: &[&str] = &[
@@ -35,6 +37,9 @@ pub struct Preferences {
     /// `None` = JARVIS's scheduling defaults (D-048).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub jarvis: Option<JarvisPrefs>,
+    /// Module defaults for new items, by kind (D-063); `None` = system defaults.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub privacy: Option<BTreeMap<String, Level>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,6 +102,9 @@ pub struct PreferencesPatch {
     /// `null` resets JARVIS's scheduling defaults.
     #[serde(default, deserialize_with = "validate::double_option")]
     pub jarvis: Option<Option<JarvisPrefs>>,
+    /// `null` resets every module to the system default.
+    #[serde(default, deserialize_with = "validate::double_option")]
+    pub privacy: Option<Option<BTreeMap<String, Level>>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -253,6 +261,14 @@ impl<'a, R: PreferencesRepository> PreferencesService<'a, R> {
         }
         if let Some(j) = patch.jarvis {
             prefs.jarvis = j.map(check_jarvis).transpose()?;
+        }
+        if let Some(m) = patch.privacy {
+            if m.as_ref()
+                .is_some_and(|m| m.keys().any(|k| Kind::parse(k).is_none()))
+            {
+                return Err(PreferencesError::Invalid("privacy", "unknown module"));
+            }
+            prefs.privacy = m;
         }
         let data = serde_json::to_string(&prefs).map_err(|e| backend(e.to_string()))?;
         self.repo

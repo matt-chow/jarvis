@@ -1180,7 +1180,7 @@ async function local() {
     await check("partner invite (D-051): owner invites, partner joins once with their own passkey, sees none of the owner's data, removal ends access", async () => {
       const partner = new Client(baseUrl, origin);
       const partnerKey = new SoftAuthenticator({ rpId, origin });
-      const ownerTask = await api.req("POST", "/api/v1/tasks", { body: { title: "Owner-only smoke task" } });
+      const ownerTask = await api.req("POST", "/api/v1/tasks", { body: { title: "Owner-only smoke task", visibility: "private" } });
       expect(ownerTask.status === 201, `owner task ${ownerTask.status}`);
 
       const members0 = await api.req("GET", "/api/v1/auth/members");
@@ -1216,7 +1216,7 @@ async function local() {
       const tid = secret.json.id;
       const share = await api.req("POST", `${t}/proposals`, { body: { action: "share", kind: "task", item_id: tid, omit: ["notes"] } });
       expect(share.status === 201 && share.json.status === "pending" && !share.text.includes("owner-only note"), `share ${share.status} ${share.text}`);
-      expect((await partner.req("GET", t)).json.shared.length === 0, "not shared until accepted");
+      expect(!(await partner.req("GET", t)).json.shared.some((s) => s.item_id === tid && s.level === "together"), "not joint until accepted");
       expect((await api.req("POST", `${t}/proposals/${share.json.id}/accept`)).json.error === "not_recipient", "proposer can't accept");
       const tokenAccept = await partner.req("POST", `${t}/proposals/${share.json.id}/accept`, { cookie: false, headers: { Authorization: `Bearer ${deviceSecret}` } });
       expect(tokenAccept.status === 403 || tokenAccept.status === 404, `token can't accept → ${tokenAccept.status}`);
@@ -1226,20 +1226,37 @@ async function local() {
       const seen = await partner.req("GET", t);
       const item = seen.json.shared.find((s) => s.item_id === tid);
       expect(item && item.item.title === "Shared smoke task" && !("notes" in item.item) && !seen.text.includes("Owner-only smoke task"), JSON.stringify(seen.json.shared));
-      // The owner's edit becomes a proposal; the confirmed item stays.
+      // D-063: a routine rename of a joint task applies at once; deleting it is agreed.
       const edit = await api.req("PATCH", `/api/v1/tasks/${tid}`, { body: { title: "Renamed" } });
-      expect(edit.status === 202 && edit.headers.get("Directory-Proposal") && edit.json.title === "Shared smoke task", `edit ${edit.status} ${edit.text}`);
-      expect((await api.req("GET", `/api/v1/tasks/${tid}`)).json.title === "Shared smoke task", "unchanged while pending");
+      expect(edit.status === 200 && edit.json.title === "Renamed", `edit ${edit.status} ${edit.text}`);
       const del = await partner.req("POST", `${t}/proposals`, { body: { action: "delete", kind: "task", item_id: tid } });
-      expect((await partner.req("POST", `${t}/proposals/${edit.headers.get("Directory-Proposal")}/accept`)).json.status === "accepted", "rename accepted");
+      const joint = await partner.req("PATCH", `${t}/items/task/${tid}`, { body: { title: "Renamed again" } });
+      expect(joint.status === 200 && joint.json.status === "applied", `partner joint edit ${joint.status} ${joint.text}`);
       expect((await api.req("POST", `${t}/proposals/${del.json.id}/accept`)).json.error === "stale", "stale delete refused");
-      expect((await api.req("GET", `/api/v1/tasks/${tid}`)).json.title === "Renamed", "rename applied once");
+      expect((await api.req("GET", `/api/v1/tasks/${tid}`)).json.title === "Renamed again", "joint edit applied once");
+      // Visible (D-063): the partner reads, never edits; comments can be turned off.
+      const seenTask = await api.req("POST", "/api/v1/tasks", { body: { title: "Visible smoke task" } });
+      const vis = (await partner.req("GET", t)).json.shared.find((s) => s.item_id === seenTask.json.id);
+      expect(vis && vis.item.title === "Visible smoke task", `visible by default ${JSON.stringify(vis)}`);
+      expect((await partner.req("PATCH", `${t}/items/task/${seenTask.json.id}`, { body: { title: "x" } })).status === 403, "partner can't edit a visible item");
+      expect((await partner.req("POST", "/api/v1/messages", { body: { thread: `task:${seenTask.json.id}`, body: "Nice", client_id: "smoke-msg-0010" } })).status === 201, "visible item takes comments");
+      const quiet = await api.req("PUT", `${t}/visibility/task/${seenTask.json.id}`, { body: { level: "visible", comments: false } });
+      expect(quiet.status === 200 && quiet.json.share.comments === false, `comments off ${quiet.text}`);
+      expect((await partner.req("POST", "/api/v1/messages", { body: { thread: `task:${seenTask.json.id}`, body: "Hm", client_id: "smoke-msg-0011" } })).status === 404, "comments off refuses");
+      const joinUp = await api.req("PUT", `${t}/visibility/task/${seenTask.json.id}`, { body: { level: "together" } });
+      expect(joinUp.status === 202 && joinUp.json.proposal.action === "share", `together asks ${joinUp.status} ${joinUp.text}`);
+      expect((await api.req("PUT", `${t}/visibility/task/${seenTask.json.id}`, { body: { level: "private" } })).json.level === "private", "private at once");
+      expect(!(await partner.req("GET", t)).json.shared.some((s) => s.item_id === seenTask.json.id), "private hides it");
+      const summary = await api.req("POST", "/api/v1/privacy/migration");
+      expect(summary.status === 200 && typeof summary.json.ran_at === "number", `migration ${summary.status} ${summary.text}`);
+      expect(JSON.stringify((await api.req("POST", "/api/v1/privacy/migration")).json) === summary.text, "migration is idempotent");
+      expect((await api.req("POST", "/api/v1/privacy/bulk", { body: { kind: "task", level: "together" } })).status === 400, "bulk can't make joint");
       // Check-off is immediate, by either member.
       const done = await partner.req("POST", `${t}/tasks/${tid}/status`, { body: { status: "done" } });
       expect(done.status === 200 && done.json.item.status === "done", `check off ${done.status} ${done.text}`);
       expect((await partner.req("POST", `${t}/tasks/${ownerTask.json.id}/status`, { body: { status: "done" } })).status === 404, "private task not reachable");
       // A new shared event, created once on acceptance; busy time has no titles.
-      await api.req("POST", "/api/v1/events", { body: { title: "Private dentist", start_date: "2031-03-04", start_time: "10:00", end_time: "11:00", timezone: "UTC" } });
+      await api.req("POST", "/api/v1/events", { body: { title: "Private dentist", start_date: "2031-03-04", start_time: "10:00", end_time: "11:00", timezone: "UTC", visibility: "private" } });
       const ev = await partner.req("POST", `${t}/proposals`, { body: { action: "create", kind: "event", item: { title: "Dinner", start_date: "2031-03-04", start_time: "19:00", end_time: "21:00" } } });
       const counter = await api.req("POST", `${t}/proposals/${ev.json.id}/counter`, { body: { item: { start_time: "19:30" }, note: "later?" } });
       expect(counter.status === 201 && counter.json.recipient_id === ev.json.proposer_id, `counter ${counter.status} ${counter.text}`);

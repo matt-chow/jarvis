@@ -85,9 +85,23 @@ pub async fn agenda(req: Request, rc: RouteContext<()>) -> Result<Response> {
 
 pub async fn create(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
-    let input: NewEvent = try_or_respond!(read_json(&mut req).await?);
+    let raw: serde_json::Value = try_or_respond!(read_json(&mut req).await?);
+    let input: NewEvent = match serde_json::from_value(raw.clone()) {
+        Ok(v) => v,
+        Err(e) => return super::error_with(400, "invalid_json", e.to_string()),
+    };
     match c.service().create(&c.principal, input).await {
-        Ok(e) => json(201, &e),
+        Ok(e) => {
+            super::together::apply_level(
+                &rc.env,
+                &c.principal,
+                directory_core::together::Kind::Event,
+                &e.id,
+                &raw,
+            )
+            .await;
+            json(201, &e)
+        }
         Err(e) => calendar_error(e),
     }
 }

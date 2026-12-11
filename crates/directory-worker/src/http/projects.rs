@@ -66,9 +66,23 @@ pub async fn list(req: Request, rc: RouteContext<()>) -> Result<Response> {
 
 pub async fn create(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
-    let input: NewProject = try_or_respond!(read_json(&mut req).await?);
+    let raw: serde_json::Value = try_or_respond!(read_json(&mut req).await?);
+    let input: NewProject = match serde_json::from_value(raw.clone()) {
+        Ok(v) => v,
+        Err(e) => return super::error_with(400, "invalid_json", e.to_string()),
+    };
     match c.service().create(&c.principal, input).await {
-        Ok(p) => json(201, &p),
+        Ok(p) => {
+            super::together::apply_level(
+                &rc.env,
+                &c.principal,
+                directory_core::together::Kind::Project,
+                &p.id,
+                &raw,
+            )
+            .await;
+            json(201, &p)
+        }
         Err(e) => project_error(e),
     }
 }

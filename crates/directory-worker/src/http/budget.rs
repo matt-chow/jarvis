@@ -125,8 +125,15 @@ pub async fn create(mut req: Request, rc: RouteContext<()>) -> Result<Response> 
             s.create_template(p, i).await.map(|v| json(201, &v))
         }
         Entity::Goal => {
-            let i: GoalInput = try_or_respond!(read_json(&mut req).await?);
-            s.create_goal(p, i).await.map(|v| json(201, &v))
+            let raw: Value = try_or_respond!(read_json(&mut req).await?);
+            let i: GoalInput = try_or_respond!(parse(raw.clone())?);
+            match s.create_goal(p, i).await {
+                Ok(g) => {
+                    together::apply_level(&rc.env, p, Kind::BudgetGoal, &g.id, &raw).await;
+                    Ok(json(201, &g))
+                }
+                Err(e) => Err(e),
+            }
         }
     }
     .unwrap_or_else(budget_error)

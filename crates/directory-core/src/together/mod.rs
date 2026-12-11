@@ -13,6 +13,7 @@
 //! - Only an interactive session decides; assistants and device tokens can
 //!   only propose.
 
+pub mod privacy;
 pub mod slots;
 
 #[cfg(test)]
@@ -23,6 +24,8 @@ use crate::identity::{AuthMethod, Principal};
 use crate::validate;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+
+pub use privacy::Level;
 
 /// An `applying` claim older than this is treated as abandoned on retry.
 pub const STALE_CLAIM_MS: i64 = 60_000;
@@ -41,6 +44,12 @@ pub enum Kind {
     BudgetTransaction,
     BudgetGoal,
     File,
+    Habit,
+    Project,
+    Note,
+    Reminder,
+    Journal,
+    Inbox,
 }
 
 impl Kind {
@@ -52,6 +61,12 @@ impl Kind {
             Self::BudgetTransaction => "budget_transaction",
             Self::BudgetGoal => "budget_goal",
             Self::File => "file",
+            Self::Habit => "habit",
+            Self::Project => "project",
+            Self::Note => "note",
+            Self::Reminder => "reminder",
+            Self::Journal => "journal",
+            Self::Inbox => "inbox",
         }
     }
 
@@ -63,6 +78,12 @@ impl Kind {
             "budget_transaction" => Self::BudgetTransaction,
             "budget_goal" => Self::BudgetGoal,
             "file" => Self::File,
+            "habit" => Self::Habit,
+            "project" => Self::Project,
+            "note" => Self::Note,
+            "reminder" => Self::Reminder,
+            "journal" => Self::Journal,
+            "inbox" => Self::Inbox,
             _ => return None,
         })
     }
@@ -75,7 +96,9 @@ impl Kind {
             Self::BudgetTransaction => &["note", "payee"],
             // A summary category leaves its transactions out.
             Self::BudgetCategory => &["transactions"],
-            Self::BudgetGoal | Self::File => &[],
+            Self::Project => &["description"],
+            Self::Reminder => &["notes"],
+            _ => &[],
         }
     }
 
@@ -89,8 +112,79 @@ impl Kind {
     pub fn creatable(self) -> bool {
         matches!(
             self,
-            Self::Event | Self::Task | Self::BudgetTransaction | Self::BudgetGoal
+            Self::Event
+                | Self::Task
+                | Self::BudgetTransaction
+                | Self::BudgetGoal
+                | Self::Habit
+                | Self::Project
         )
+    }
+}
+
+/// How a joint task or habit counts as done.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Completion {
+    /// Either partner finishing it finishes it.
+    #[default]
+    Single,
+    /// Each partner checks off their own part.
+    Each,
+}
+
+impl Completion {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Single => "single",
+            Self::Each => "each",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "single" => Some(Self::Single),
+            "each" => Some(Self::Each),
+            _ => None,
+        }
+    }
+}
+
+/// The "both" assignee of a joint task (`None` = unassigned).
+pub const BOTH: &str = "both";
+
+/// Changes to a joint item that are mutual decisions (D-063): calendar
+/// commitments, money, assignments imposed on the partner, ownership, and
+/// deletion. Everything else is routine and applies at once.
+pub fn needs_approval(kind: Kind, action: Action, patch: &Value) -> bool {
+    match action {
+        Action::Delete | Action::Share | Action::Unshare | Action::Assign => true,
+        Action::Create => matches!(
+            kind,
+            Kind::Event | Kind::BudgetTransaction | Kind::BudgetCategory | Kind::BudgetGoal
+        ),
+        Action::Update => {
+            let significant: &[&str] = match kind {
+                Kind::Event => &[
+                    "start_date",
+                    "end_date",
+                    "start_time",
+                    "end_time",
+                    "repeat",
+                    "repeat_until",
+                    "repeat_interval",
+                    "repeat_count",
+                    "skip_dates",
+                    "timezone",
+                ],
+                Kind::BudgetTransaction => &["amount", "split", "kind", "plan", "date"],
+                Kind::BudgetCategory => &["monthly_budget", "kind"],
+                Kind::BudgetGoal => &["target", "target_date"],
+                _ => &[],
+            };
+            patch
+                .as_object()
+                .is_some_and(|m| m.keys().any(|k| significant.contains(&k.as_str())))
+        }
     }
 }
 
@@ -129,8 +223,14 @@ pub struct Share {
     pub household_id: String,
     pub omit: Vec<String>,
     pub detail: Detail,
+    /// Task: a member id, [`BOTH`], or `None` (unassigned).
     pub assignee_id: Option<String>,
     pub shared_at: i64,
+    /// `Visible` or `Together` (a row is never private).
+    pub level: Level,
+    /// Whether the partner may comment.
+    pub comments: bool,
+    pub completion: Completion,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -222,6 +322,10 @@ pub struct Payload {
     /// `assign`/`share`/`create` of a task: who it's for (`None` = both).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assignee_id: Option<String>,
+    /// `share`: the level asked for (`None` = Together, as in D-052);
+    /// `unshare`: what the item becomes (`None` = Private, or Visible).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<Level>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -265,6 +369,9 @@ pub struct NewProposal {
     pub detail: Option<Detail>,
     #[serde(default)]
     pub assignee_id: Option<String>,
+    /// See [`Payload::level`].
+    #[serde(default)]
+    pub level: Option<Level>,
     #[serde(default)]
     pub note: String,
 }
@@ -391,6 +498,73 @@ pub trait TogetherRepository {
     async fn insert_settlement(&self, s: &Settlement) -> Result<bool, String>;
     /// Newest first.
     async fn settlements(&self, household_id: &str) -> Result<Vec<Settlement>, String>;
+    /// Items made before the v2 cutoff (D-063); `None` before migration 0037.
+    async fn privacy_cutoff(&self) -> Result<Option<i64>, String>;
+    /// `(ran_at, rolled_back_at)` of the person's one-time move.
+    async fn privacy_run(&self, user_id: &str) -> Result<Option<(i64, Option<i64>)>, String>;
+    /// The owner's top-level items of `kind` with no share row, made before
+    /// `before`.
+    async fn unshared(
+        &self,
+        owner_id: &str,
+        kind: Kind,
+        before: i64,
+    ) -> Result<Vec<String>, String>;
+    /// Every proposal about the owner's items, any status.
+    async fn owner_proposals(&self, owner_id: &str) -> Result<Vec<Proposal>, String>;
+    /// Record the run, its items, and the new rows in one batch. Rows that
+    /// already exist are left alone, so a repeat changes nothing.
+    async fn record_privacy_run(
+        &self,
+        user_id: &str,
+        at: i64,
+        items: &[privacy::RunItem],
+        shares: &[Share],
+    ) -> Result<(), String>;
+    async fn privacy_items(&self, user_id: &str) -> Result<Vec<privacy::RunItem>, String>;
+    /// Remove the Visible rows the run added that are unchanged since
+    /// (`shared_at = ran_at`) and mark it rolled back. Rows removed.
+    async fn rollback_privacy_run(
+        &self,
+        user_id: &str,
+        ran_at: i64,
+        at: i64,
+    ) -> Result<u32, String>;
+    /// Insert rows that don't exist yet.
+    async fn add_shares(&self, shares: &[Share]) -> Result<(), String>;
+    /// Delete the owner's Visible rows of a kind. Rows removed.
+    async fn delete_visible(&self, owner_id: &str, kind: Kind) -> Result<u32, String>;
+}
+
+/// What a level change did: applied at once, or waiting for the partner.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum LevelOutcome {
+    Applied { level: Level, share: Option<Share> },
+    Proposed { proposal: Box<Proposal> },
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct LevelChange {
+    pub level: Level,
+    /// Fields hidden from the partner (`None` keeps the current ones).
+    #[serde(default)]
+    pub omit: Option<Vec<String>>,
+    /// `None` keeps the current setting (new rows: on).
+    #[serde(default)]
+    pub comments: Option<bool>,
+    #[serde(default)]
+    pub completion: Option<Completion>,
+    #[serde(default)]
+    pub assignee_id: Option<String>,
+}
+
+/// A joint edit: applied, or a mutual decision now pending.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum JointEdit {
+    Applied { item: SharedItem },
+    Proposed { proposal: Box<Proposal> },
 }
 
 /// Module services, acting as the item's owner. Implemented by the adapter.
@@ -526,7 +700,7 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
                 "assignee_id",
                 "only tasks are assigned".into(),
             )),
-            Some(id) if *id == h.me || h.partner.as_deref() == Some(id) => Ok(()),
+            Some(id) if id == BOTH || *id == h.me || h.partner.as_deref() == Some(id) => Ok(()),
             Some(_) => Err(TogetherError::Invalid(
                 "assignee_id",
                 "not a member of this household".into(),
@@ -574,6 +748,7 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
             omit: omit.clone(),
             detail,
             assignee_id: input.assignee_id.clone(),
+            level: input.level,
         };
         let (item_id, owner_id, base_version) = match input.action {
             Action::Create => {
@@ -605,15 +780,18 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
                 let item_id = input
                     .item_id
                     .ok_or(TogetherError::Invalid("item_id", "required".into()))?;
+                // Joint is the only level the partner agrees to; Visible is
+                // the owner's own choice (`set_level`).
                 if self
                     .repo
                     .share(input.kind, &item_id)
                     .await
                     .map_err(backend)?
-                    .is_some()
+                    .is_some_and(|s| s.level == Level::Together)
                 {
                     return Err(TogetherError::Exists);
                 }
+                payload.level = Some(Level::Together);
                 let (version, item) = self
                     .version(&p.user_id, input.kind, &item_id)
                     .await?
@@ -633,6 +811,16 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
                     .item_id
                     .ok_or(TogetherError::Invalid("item_id", "required".into()))?;
                 let share = self.shared_in(&h, input.kind, &item_id).await?;
+                if share.level != Level::Together {
+                    // A Visible item is its owner's alone to change.
+                    return Err(TogetherError::NotAllowed("not_joint"));
+                }
+                if action == Action::Unshare && input.level == Some(Level::Together) {
+                    return Err(TogetherError::Invalid(
+                        "level",
+                        "unshare to private or visible".into(),
+                    ));
+                }
                 if action == Action::Update {
                     if !input.kind.editable() {
                         return Err(TogetherError::Invalid(
@@ -671,6 +859,9 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
                 payload.detail = None;
                 if action != Action::Assign {
                     payload.assignee_id = None;
+                }
+                if action != Action::Unshare {
+                    payload.level = None;
                 }
                 (item_id, share.owner_id, Some(version))
             }
@@ -733,7 +924,20 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
             Some(s) if s.owner_id == p.user_id => s,
             _ => return Ok(None),
         };
-        if action == Action::Update && is_check_off(kind, &patch) {
+        if share.level == Level::Visible {
+            // The owner's own item: no approval. A deleted item takes its
+            // row with it (fail closed if the delete then fails: private).
+            if action == Action::Delete {
+                self.repo
+                    .delete_share(kind, item_id)
+                    .await
+                    .map_err(backend)?;
+            }
+            return Ok(None);
+        }
+        if action == Action::Update
+            && (is_check_off(kind, &patch) || !needs_approval(kind, action, &patch))
+        {
             return Ok(None);
         }
         let h = self.household(p).await?;
@@ -756,6 +960,7 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
                 omit: Vec::new(),
                 detail: None,
                 assignee_id: None,
+                level: None,
                 note: String::new(),
             },
         )
@@ -926,6 +1131,9 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
                         detail: prop.payload.detail.unwrap_or_default(),
                         assignee_id: prop.payload.assignee_id.clone(),
                         shared_at: self.now,
+                        level: Level::Together,
+                        comments: existing.as_ref().is_none_or(|s| s.comments),
+                        completion: existing.as_ref().map(|s| s.completion).unwrap_or_default(),
                     };
                     self.repo
                         .put_share(&share)
@@ -939,10 +1147,17 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
                     return Err(Applied::Stale);
                 }
                 Action::Unshare => {
-                    self.repo
-                        .delete_share(prop.kind, &prop.item_id)
-                        .await
-                        .map_err(Applied::Backend)?;
+                    if prop.payload.level == Some(Level::Visible) {
+                        let mut s = existing.clone().expect("checked above");
+                        s.level = Level::Visible;
+                        s.assignee_id = None;
+                        self.repo.put_share(&s).await.map_err(Applied::Backend)?;
+                    } else {
+                        self.repo
+                            .delete_share(prop.kind, &prop.item_id)
+                            .await
+                            .map_err(Applied::Backend)?;
+                    }
                 }
                 Action::Assign => {
                     let mut s = existing.clone().expect("checked above");
@@ -989,6 +1204,9 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
             detail: prop.payload.detail.unwrap_or_default(),
             assignee_id: prop.payload.assignee_id.clone(),
             shared_at: self.now,
+            level: Level::Together,
+            comments: true,
+            completion: Completion::Single,
         };
         self.repo
             .put_share(&share)
@@ -1192,6 +1410,9 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
         }
         let h = self.household(p).await?;
         let share = self.shared_in(&h, Kind::Task, id).await?;
+        if share.level != Level::Together {
+            return Err(TogetherError::NotAllowed("not_joint"));
+        }
         self.items
             .update(
                 &as_owner(&share.owner_id),
@@ -1322,6 +1543,369 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
             .into_iter()
             .filter(|s| s.owner_id == p.user_id)
             .collect())
+    }
+}
+
+impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'a, R, I, E> {
+    fn visible_row(&self, h: &Household, owner: &str, kind: Kind, id: &str) -> Share {
+        Share {
+            kind,
+            item_id: id.to_owned(),
+            owner_id: owner.to_owned(),
+            household_id: h.id.clone(),
+            omit: Vec::new(),
+            detail: Detail::Full,
+            assignee_id: None,
+            shared_at: self.now,
+            level: Level::Visible,
+            comments: true,
+            completion: Completion::Single,
+        }
+    }
+
+    fn proposal_input(action: Action, kind: Kind, id: &str) -> NewProposal {
+        NewProposal {
+            id: None,
+            action,
+            kind,
+            item_id: Some(id.to_owned()),
+            item: Value::Null,
+            omit: Vec::new(),
+            detail: None,
+            assignee_id: None,
+            level: None,
+            note: String::new(),
+        }
+    }
+
+    /// The owner sets an item's level (D-063). Private and Visible are the
+    /// owner's own choice and apply at once; becoming joint, or leaving
+    /// joint, is an ownership change the partner agrees to.
+    pub async fn set_level(
+        &self,
+        p: &Principal,
+        kind: Kind,
+        id: &str,
+        ch: LevelChange,
+    ) -> Result<LevelOutcome, TogetherError> {
+        self.version(&p.user_id, kind, id)
+            .await?
+            .ok_or(TogetherError::NotFound)?;
+        let h = self.household(p).await?;
+        let current = match self.repo.share(kind, id).await.map_err(backend)? {
+            Some(s) if s.owner_id != p.user_id || s.household_id != h.id => {
+                return Err(TogetherError::NotFound)
+            }
+            s => s,
+        };
+        let omit = match &ch.omit {
+            Some(o) => Self::check_omit(kind, o)?,
+            None => current.as_ref().map(|s| s.omit.clone()).unwrap_or_default(),
+        };
+        let from = current.as_ref().map_or(Level::Private, |s| s.level);
+        match (from, ch.level) {
+            (Level::Together, Level::Together) => {
+                let mut s = current.expect("joint has a row");
+                s.omit = omit;
+                if let Some(c) = ch.comments {
+                    s.comments = c;
+                }
+                if let Some(c) = ch.completion {
+                    s.completion = c;
+                }
+                self.repo.put_share(&s).await.map_err(backend)?;
+                if ch.assignee_id.is_some() && ch.assignee_id != s.assignee_id {
+                    return self.assign(p, kind, id, ch.assignee_id).await;
+                }
+                Ok(LevelOutcome::Applied {
+                    level: Level::Together,
+                    share: Some(s),
+                })
+            }
+            (Level::Together, to) => {
+                let mut input = Self::proposal_input(Action::Unshare, kind, id);
+                input.level = (to == Level::Visible).then_some(Level::Visible);
+                Ok(LevelOutcome::Proposed {
+                    proposal: Box::new(self.propose(p, input).await?),
+                })
+            }
+            (_, Level::Together) => {
+                let mut input = Self::proposal_input(Action::Share, kind, id);
+                input.omit = omit;
+                input.assignee_id = ch.assignee_id;
+                Ok(LevelOutcome::Proposed {
+                    proposal: Box::new(self.propose(p, input).await?),
+                })
+            }
+            (_, Level::Private) => {
+                if current.is_some() {
+                    self.repo.delete_share(kind, id).await.map_err(backend)?;
+                }
+                Ok(LevelOutcome::Applied {
+                    level: Level::Private,
+                    share: None,
+                })
+            }
+            (_, Level::Visible) => {
+                let mut s = current.unwrap_or_else(|| self.visible_row(&h, &p.user_id, kind, id));
+                s.omit = omit;
+                if let Some(c) = ch.comments {
+                    s.comments = c;
+                }
+                self.repo.put_share(&s).await.map_err(backend)?;
+                Ok(LevelOutcome::Applied {
+                    level: Level::Visible,
+                    share: Some(s),
+                })
+            }
+        }
+    }
+
+    /// Give a new item its level (item > category > module > system,
+    /// resolved by the caller). Routine joint items are joint at once;
+    /// calendar commitments and money wait for the partner.
+    pub async fn after_create(
+        &self,
+        p: &Principal,
+        kind: Kind,
+        id: &str,
+        level: Level,
+        assignee_id: Option<String>,
+    ) -> Result<LevelOutcome, TogetherError> {
+        let change = |level| LevelChange {
+            level,
+            omit: None,
+            comments: None,
+            completion: None,
+            assignee_id: assignee_id.clone(),
+        };
+        match level {
+            Level::Private => Ok(LevelOutcome::Applied { level, share: None }),
+            Level::Visible => self.set_level(p, kind, id, change(Level::Visible)).await,
+            Level::Together if needs_approval(kind, Action::Create, &Value::Null) => {
+                self.set_level(p, kind, id, change(Level::Together)).await
+            }
+            Level::Together => {
+                let h = self.household(p).await?;
+                if h.partner.is_none() {
+                    // Nobody to be joint with yet: the partner reads it later.
+                    return self.set_level(p, kind, id, change(Level::Visible)).await;
+                }
+                Self::check_assignee(&h, kind, &assignee_id)?;
+                if assignee_id.is_some() && assignee_id == h.partner {
+                    // Imposed on the partner: joint now, the assignment asks.
+                    let mut s = self.visible_row(&h, &p.user_id, kind, id);
+                    s.level = Level::Together;
+                    s.assignee_id = Some(BOTH.into());
+                    self.repo.put_share(&s).await.map_err(backend)?;
+                    return self.assign(p, kind, id, assignee_id).await;
+                }
+                let mut s = self.visible_row(&h, &p.user_id, kind, id);
+                s.level = Level::Together;
+                s.assignee_id = if kind == Kind::Task {
+                    assignee_id
+                } else {
+                    None
+                };
+                self.repo.put_share(&s).await.map_err(backend)?;
+                Ok(LevelOutcome::Applied {
+                    level,
+                    share: Some(s),
+                })
+            }
+        }
+    }
+
+    /// Assign a joint task. Taking it, sharing it, or leaving it open is
+    /// immediate; handing it to the other partner asks them first.
+    pub async fn assign(
+        &self,
+        p: &Principal,
+        kind: Kind,
+        id: &str,
+        assignee_id: Option<String>,
+    ) -> Result<LevelOutcome, TogetherError> {
+        let h = self.household(p).await?;
+        let mut s = self.shared_in(&h, kind, id).await?;
+        if s.level != Level::Together || kind != Kind::Task {
+            return Err(TogetherError::NotAllowed("not_joint"));
+        }
+        Self::check_assignee(&h, kind, &assignee_id)?;
+        let other = if s.owner_id == p.user_id {
+            h.partner.clone()
+        } else {
+            Some(s.owner_id.clone())
+        };
+        if assignee_id.is_some() && assignee_id == other {
+            let mut input = Self::proposal_input(Action::Assign, kind, id);
+            input.assignee_id = assignee_id;
+            return Ok(LevelOutcome::Proposed {
+                proposal: Box::new(self.propose(p, input).await?),
+            });
+        }
+        s.assignee_id = assignee_id;
+        self.repo.put_share(&s).await.map_err(backend)?;
+        Ok(LevelOutcome::Applied {
+            level: Level::Together,
+            share: Some(s),
+        })
+    }
+
+    /// Either partner edits a joint item: routine fields apply at once as
+    /// the owner; commitments and money become a proposal.
+    pub async fn edit_joint(
+        &self,
+        p: &Principal,
+        kind: Kind,
+        id: &str,
+        patch: Value,
+    ) -> Result<JointEdit, TogetherError> {
+        let h = self.household(p).await?;
+        let share = self.shared_in(&h, kind, id).await?;
+        if share.level != Level::Together || !kind.editable() {
+            return Err(TogetherError::NotAllowed("not_joint"));
+        }
+        if !patch.as_object().is_some_and(|m| !m.is_empty()) {
+            return Err(TogetherError::Invalid(
+                "item",
+                "expected the fields to change".into(),
+            ));
+        }
+        let patch = strip_id(patch);
+        if needs_approval(kind, Action::Update, &patch) {
+            let mut input = Self::proposal_input(Action::Update, kind, id);
+            input.item = patch;
+            return Ok(JointEdit::Proposed {
+                proposal: Box::new(self.propose(p, input).await?),
+            });
+        }
+        self.items
+            .check(kind, Action::Update, &patch)
+            .map_err(|w| TogetherError::Invalid("item", w))?;
+        self.items
+            .update(&as_owner(&share.owner_id), kind, id, &patch)
+            .await
+            .map_err(|e| match e {
+                ItemError::Invalid(m) => TogetherError::Invalid("item", m),
+                ItemError::Backend(d) => TogetherError::Backend(d),
+                _ => TogetherError::NotFound,
+            })?;
+        Ok(JointEdit::Applied {
+            item: self.shared_item(p, kind, id).await?,
+        })
+    }
+
+    /// The person's one-time move to Visible (D-063). Idempotent: once run,
+    /// it only reports. Without a household nothing can be shared yet, so
+    /// nothing is recorded and a later call runs it.
+    pub async fn migrate(&self, p: &Principal) -> Result<privacy::Summary, TogetherError> {
+        if self
+            .repo
+            .privacy_run(&p.user_id)
+            .await
+            .map_err(backend)?
+            .is_some()
+        {
+            return self.privacy_summary(p).await;
+        }
+        let Some(cutoff) = self.repo.privacy_cutoff().await.map_err(backend)? else {
+            return Err(TogetherError::Backend("privacy_cutoff missing".into()));
+        };
+        let Some(h) = self.repo.household(&p.user_id).await.map_err(backend)? else {
+            return Ok(privacy::summarize(None, None, &[]));
+        };
+        let mut candidates = Vec::new();
+        for kind in privacy::MIGRATED {
+            for id in self
+                .repo
+                .unshared(&p.user_id, *kind, cutoff)
+                .await
+                .map_err(backend)?
+            {
+                candidates.push((*kind, id));
+            }
+        }
+        let history = self
+            .repo
+            .owner_proposals(&p.user_id)
+            .await
+            .map_err(backend)?;
+        let items = privacy::plan(&p.user_id, &candidates, &history);
+        let rows: Vec<Share> = items
+            .iter()
+            .filter(|i| i.level == Level::Visible)
+            .map(|i| self.visible_row(&h, &p.user_id, i.kind, &i.item_id))
+            .collect();
+        self.repo
+            .record_privacy_run(&p.user_id, self.now, &items, &rows)
+            .await
+            .map_err(backend)?;
+        self.privacy_summary(p).await
+    }
+
+    pub async fn privacy_summary(&self, p: &Principal) -> Result<privacy::Summary, TogetherError> {
+        let run = self.repo.privacy_run(&p.user_id).await.map_err(backend)?;
+        let items = match run {
+            Some(_) => self.repo.privacy_items(&p.user_id).await.map_err(backend)?,
+            None => Vec::new(),
+        };
+        Ok(privacy::summarize(
+            run.map(|r| r.0),
+            run.and_then(|r| r.1),
+            &items,
+        ))
+    }
+
+    /// Undo the move: items it made Visible and that nobody changed since go
+    /// back to private. Retrying is harmless.
+    pub async fn rollback(&self, p: &Principal) -> Result<privacy::Summary, TogetherError> {
+        Self::interactive(p)?;
+        let Some((ran_at, rolled)) = self.repo.privacy_run(&p.user_id).await.map_err(backend)?
+        else {
+            return Err(TogetherError::NotFound);
+        };
+        if rolled.is_none() {
+            self.repo
+                .rollback_privacy_run(&p.user_id, ran_at, self.now)
+                .await
+                .map_err(backend)?;
+        }
+        self.privacy_summary(p).await
+    }
+
+    /// Make every item of a kind Private or Visible at once. Joint items
+    /// are left alone: leaving joint is the partner's decision too.
+    pub async fn bulk(
+        &self,
+        p: &Principal,
+        kind: Kind,
+        level: Level,
+    ) -> Result<u32, TogetherError> {
+        Self::interactive(p)?;
+        match level {
+            Level::Private => self
+                .repo
+                .delete_visible(&p.user_id, kind)
+                .await
+                .map_err(backend),
+            Level::Visible => {
+                let h = self.household(p).await?;
+                let rows: Vec<Share> = self
+                    .repo
+                    .unshared(&p.user_id, kind, i64::MAX)
+                    .await
+                    .map_err(backend)?
+                    .iter()
+                    .map(|id| self.visible_row(&h, &p.user_id, kind, id))
+                    .collect();
+                self.repo.add_shares(&rows).await.map_err(backend)?;
+                Ok(rows.len() as u32)
+            }
+            Level::Together => Err(TogetherError::Invalid(
+                "level",
+                "items become joint one at a time, with your partner".into(),
+            )),
+        }
     }
 }
 

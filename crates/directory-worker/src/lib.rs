@@ -252,6 +252,19 @@ pub async fn route(req: Request, env: Env) -> Result<Response> {
         .get_async("/api/v1/together/slots", together::find_slots)
         .get_async("/api/v1/together/ledger", together::ledger)
         .post_async("/api/v1/together/settlements", together::settle)
+        .put_async(
+            "/api/v1/together/visibility/:kind/:id",
+            together::set_visibility,
+        )
+        .put_async("/api/v1/together/assign/:kind/:id", together::assign)
+        .patch_async("/api/v1/together/items/:kind/:id", together::edit_joint)
+        .get_async("/api/v1/privacy/migration", together::privacy_summary)
+        .post_async("/api/v1/privacy/migration", together::privacy_migrate)
+        .post_async(
+            "/api/v1/privacy/migration/rollback",
+            together::privacy_rollback,
+        )
+        .post_async("/api/v1/privacy/bulk", together::privacy_bulk)
         // Files: metadata in D1, content streamed via R2
         .get_async("/api/v1/files", files::list)
         .post_async("/api/v1/files", files::upload)

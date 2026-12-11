@@ -80,7 +80,8 @@ impl MessageRepository for D1MessageRepository {
         }
         Ok(stmt(
             &self.db,
-            "SELECT COUNT(*) AS n FROM shares WHERE household_id = ?1 AND kind = ?2 AND item_id = ?3",
+            "SELECT COUNT(*) AS n FROM shares
+              WHERE household_id = ?1 AND kind = ?2 AND item_id = ?3 AND comments = 1",
             &[text(household_id), text(kind.as_str()), text(item_id)],
         )?
         .first::<N>(None)

@@ -5,18 +5,28 @@
 use super::auth::principal;
 use super::shared_budget::SharedBudget;
 use super::{error, error_with, json, read_json};
-use crate::d1::{D1EventRepository, D1FileRepository, D1TaskRepository, D1TogetherRepository};
+use crate::d1::{
+    D1EventRepository, D1FileRepository, D1HabitRepository, D1PreferencesRepository,
+    D1ProjectRepository, D1TaskRepository, D1TogetherRepository,
+};
 use crate::zone::IntlZones;
 use crate::{bindings, entropy::WebCryptoEntropy, try_or_respond};
 use directory_core::calendar::{CalendarError, CalendarService, EventPatch, NewEvent};
 use directory_core::files::{FileError, FileService};
+use directory_core::habits::{
+    HabitError, HabitPatch, HabitRepository, HabitService, NewHabit, MAX_HABITS,
+};
 use directory_core::identity::Principal;
+use directory_core::preferences::PreferencesService;
+use directory_core::projects::{NewProject, ProjectError, ProjectPatch, ProjectService};
 use directory_core::reminders::zone::local_at;
+use directory_core::tasks::Filter as TaskFilter;
 use directory_core::tasks::{NewTask, TaskError, TaskPatch, TaskService};
+use directory_core::together::privacy;
 use directory_core::together::slots::{self, Busy, Person};
 use directory_core::together::{
-    Action, ItemError, Items, Kind, NewProposal, Proposal, TogetherError, TogetherRepository,
-    TogetherService,
+    Action, ItemError, Items, JointEdit, Kind, Level, LevelChange, LevelOutcome, NewProposal,
+    Proposal, TogetherError, TogetherRepository, TogetherService,
 };
 use directory_core::validate;
 use serde::{Deserialize, Serialize};
@@ -46,6 +56,84 @@ impl WorkerItems {
     }
     fn budget(&self) -> std::result::Result<SharedBudget, ItemError> {
         Ok(SharedBudget::new(self.db()?, self.now))
+    }
+
+    /// Every item of a kind the owner has, in one or two queries: Visible
+    /// by default (D-063) means hundreds of rows, and D1 allows ~50 queries.
+    async fn list_all(
+        &self,
+        owner: &Principal,
+        kind: Kind,
+    ) -> std::result::Result<Option<Vec<(String, i64, Value)>>, ItemError> {
+        fn rows<T: Serialize>(
+            all: Vec<T>,
+            key: impl Fn(&T) -> (String, i64),
+        ) -> std::result::Result<Vec<(String, i64, Value)>, ItemError> {
+            all.iter()
+                .map(|t| {
+                    let (id, v) = key(t);
+                    Ok((id, v, to_value(t)?))
+                })
+                .collect()
+        }
+        let e = &WebCryptoEntropy;
+        Ok(Some(match kind {
+            Kind::Task => {
+                let repo = self.tasks()?;
+                let all = TaskService::new(&repo, e, self.now)
+                    .list(owner, TaskFilter::All)
+                    .await
+                    .map_err(task_err)?;
+                rows(all, |t| (t.id.clone(), t.updated_at))?
+            }
+            Kind::Event => {
+                let repo = self.events()?;
+                let all = CalendarService::new(&repo, e, self.now)
+                    .list(owner)
+                    .await
+                    .map_err(event_err)?;
+                rows(all, |t| (t.id.clone(), t.updated_at))?
+            }
+            Kind::Habit => {
+                let all = HabitRepository::list(&self.habits()?, &owner.user_id, MAX_HABITS)
+                    .await
+                    .map_err(ItemError::Backend)?;
+                rows(all, |t| (t.id.clone(), t.updated_at))?
+            }
+            Kind::Project => {
+                let repo = self.projects()?;
+                let all = ProjectService::new(&repo, e, self.now)
+                    .list(owner, true)
+                    .await
+                    .map_err(project_err)?;
+                rows(all, |t| (t.id.clone(), t.updated_at))?
+            }
+            _ => return Ok(None),
+        }))
+    }
+    fn habits(&self) -> std::result::Result<D1HabitRepository, ItemError> {
+        self.db().map(D1HabitRepository::new)
+    }
+    fn projects(&self) -> std::result::Result<D1ProjectRepository, ItemError> {
+        self.db().map(D1ProjectRepository::new)
+    }
+}
+
+fn habit_err(e: HabitError) -> ItemError {
+    match e {
+        HabitError::Invalid(f, w) => ItemError::Invalid(format!("{f}: {w}")),
+        HabitError::Exists => ItemError::Exists,
+        HabitError::NotFound => ItemError::NotFound,
+        HabitError::Backend(d) => ItemError::Backend(d),
+    }
+}
+
+fn project_err(e: ProjectError) -> ItemError {
+    match e {
+        ProjectError::Invalid(f, w) => ItemError::Invalid(format!("{f}: {w}")),
+        ProjectError::Exists => ItemError::Exists,
+        ProjectError::NotFound => ItemError::NotFound,
+        ProjectError::Backend(d) => ItemError::Backend(d),
     }
 }
 
@@ -116,6 +204,28 @@ impl Items for WorkerItems {
                     Err(_) => return Err(ItemError::Backend("files".into())),
                 }
             }
+            Kind::Habit => {
+                let repo = self.habits()?;
+                match HabitService::new(&repo, &WebCryptoEntropy, self.now)
+                    .get(owner, id)
+                    .await
+                {
+                    Ok(h) => Some((h.updated_at, to_value(&h)?)),
+                    Err(HabitError::NotFound) => None,
+                    Err(e) => return Err(habit_err(e)),
+                }
+            }
+            Kind::Project => {
+                let repo = self.projects()?;
+                match ProjectService::new(&repo, &WebCryptoEntropy, self.now)
+                    .get(owner, id)
+                    .await
+                {
+                    Ok(p) => Some((p.updated_at, to_value(&p)?)),
+                    Err(ProjectError::NotFound) => None,
+                    Err(e) => return Err(project_err(e)),
+                }
+            }
             _ => return self.budget()?.load(owner, kind, id).await,
         };
         Ok(found)
@@ -127,7 +237,17 @@ impl Items for WorkerItems {
         kind: Kind,
         ids: &[String],
     ) -> std::result::Result<Vec<(String, i64, Value)>, ItemError> {
-        // shortcut: one lookup per item; a household shares tens, not thousands.
+        if ids.len() > 4 {
+            if let Some(all) = self.list_all(owner, kind).await? {
+                let want: std::collections::HashSet<&str> =
+                    ids.iter().map(String::as_str).collect();
+                return Ok(all
+                    .into_iter()
+                    .filter(|(id, _, _)| want.contains(id.as_str()))
+                    .collect());
+            }
+        }
+        // shortcut: one lookup per item for few items and budget kinds; bulk-load budget rows if a household shares hundreds.
         let mut out = Vec::new();
         for id in ids {
             if let Some((v, item)) = self.load(owner, kind, id).await? {
@@ -143,6 +263,10 @@ impl Items for WorkerItems {
             (Kind::Task, _) => shape::<TaskPatch>(item).map(|_| ()),
             (Kind::Event, Action::Create) => shape::<NewEvent>(item).map(|_| ()),
             (Kind::Event, _) => shape::<EventPatch>(item).map(|_| ()),
+            (Kind::Habit, Action::Create) => shape::<NewHabit>(item).map(|_| ()),
+            (Kind::Habit, _) => shape::<HabitPatch>(item).map(|_| ()),
+            (Kind::Project, Action::Create) => shape::<NewProject>(item).map(|_| ()),
+            (Kind::Project, _) => shape::<ProjectPatch>(item).map(|_| ()),
             _ => SharedBudget::check(kind, action, item),
         };
         r.map_err(|e| match e {
@@ -179,6 +303,26 @@ impl Items for WorkerItems {
                     .map(|_| ())
                     .map_err(event_err)
             }
+            Kind::Habit => {
+                let mut h: NewHabit = shape(input)?;
+                h.id = Some(id.to_owned());
+                let repo = self.habits()?;
+                HabitService::new(&repo, &WebCryptoEntropy, self.now)
+                    .create(owner, h)
+                    .await
+                    .map(|_| ())
+                    .map_err(habit_err)
+            }
+            Kind::Project => {
+                let mut p: NewProject = shape(input)?;
+                p.id = Some(id.to_owned());
+                let repo = self.projects()?;
+                ProjectService::new(&repo, &WebCryptoEntropy, self.now)
+                    .create(owner, p)
+                    .await
+                    .map(|_| ())
+                    .map_err(project_err)
+            }
             _ => self.budget()?.create(owner, kind, id, input).await,
         }
     }
@@ -207,6 +351,22 @@ impl Items for WorkerItems {
                     .map(|_| ())
                     .map_err(event_err)
             }
+            Kind::Habit => {
+                let repo = self.habits()?;
+                HabitService::new(&repo, &WebCryptoEntropy, self.now)
+                    .update(owner, id, shape(patch)?)
+                    .await
+                    .map(|_| ())
+                    .map_err(habit_err)
+            }
+            Kind::Project => {
+                let repo = self.projects()?;
+                ProjectService::new(&repo, &WebCryptoEntropy, self.now)
+                    .update(owner, id, shape(patch)?)
+                    .await
+                    .map(|_| ())
+                    .map_err(project_err)
+            }
             _ => self.budget()?.update(owner, kind, id, patch).await,
         }
     }
@@ -231,6 +391,20 @@ impl Items for WorkerItems {
                     .delete(owner, id)
                     .await
                     .map_err(event_err)
+            }
+            Kind::Habit => {
+                let repo = self.habits()?;
+                HabitService::new(&repo, &WebCryptoEntropy, self.now)
+                    .delete(owner, id)
+                    .await
+                    .map_err(habit_err)
+            }
+            Kind::Project => {
+                let repo = self.projects()?;
+                ProjectService::new(&repo, &WebCryptoEntropy, self.now)
+                    .delete(owner, id)
+                    .await
+                    .map_err(project_err)
             }
             _ => self.budget()?.delete(owner, kind, id).await,
         }
@@ -603,10 +777,15 @@ pub async fn mine(req: Request, rc: RouteContext<()>) -> Result<Response> {
     }
 }
 
-/// Whether an item is shared (for routes that can't become a proposal).
+/// Whether an item is joint (for routes that can't become a proposal).
 pub async fn is_shared(env: &worker::Env, kind: Kind, id: &str) -> Result<bool> {
     let repo = D1TogetherRepository::new(env.d1(bindings::DB)?);
-    Ok(repo.share(kind, id).await.ok().flatten().is_some())
+    Ok(repo
+        .share(kind, id)
+        .await
+        .ok()
+        .flatten()
+        .is_some_and(|s| s.level == Level::Together))
 }
 
 /// `GET /api/v1/together/ledger`: shared splits, settlements, and the balance (D-053).
@@ -627,5 +806,151 @@ pub async fn settle(mut req: Request, rc: RouteContext<()>) -> Result<Response> 
     match c.service().settle(&c.principal, input).await {
         Ok(s) => json(201, &s),
         Err(e) => together_error(e),
+    }
+}
+
+fn kind_param(rc: &RouteContext<()>) -> Result<std::result::Result<Kind, Response>> {
+    match rc.param("kind").and_then(|k| Kind::parse(k)) {
+        Some(k) => Ok(Ok(k)),
+        None => error_with(400, "invalid_input", "kind: unknown").map(Err),
+    }
+}
+
+fn level_outcome(r: std::result::Result<LevelOutcome, TogetherError>) -> Result<Response> {
+    match r {
+        Ok(o @ LevelOutcome::Applied { .. }) => json(200, &o),
+        Ok(o @ LevelOutcome::Proposed { .. }) => json(202, &o),
+        Err(e) => together_error(e),
+    }
+}
+
+/// `PUT /api/v1/together/visibility/:kind/:id`: the owner sets Private,
+/// Visible or Together (D-063). `202` when the partner must agree.
+pub async fn set_visibility(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let kind = try_or_respond!(kind_param(&rc)?);
+    let input: LevelChange = try_or_respond!(read_json(&mut req).await?);
+    level_outcome(
+        c.service()
+            .set_level(&c.principal, kind, &id_param(&rc), input)
+            .await,
+    )
+}
+
+#[derive(Deserialize)]
+struct AssignBody {
+    #[serde(default)]
+    assignee_id: Option<String>,
+}
+
+/// `PUT /api/v1/together/assign/:kind/:id`: Mine, Both or Unassigned at
+/// once; handing it to the partner asks them (`202`).
+pub async fn assign(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let kind = try_or_respond!(kind_param(&rc)?);
+    let input: AssignBody = try_or_respond!(read_json(&mut req).await?);
+    level_outcome(
+        c.service()
+            .assign(&c.principal, kind, &id_param(&rc), input.assignee_id)
+            .await,
+    )
+}
+
+/// `PATCH /api/v1/together/items/:kind/:id`: either partner edits a joint
+/// item. Routine changes apply (`200`); commitments and money ask (`202`).
+pub async fn edit_joint(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let kind = try_or_respond!(kind_param(&rc)?);
+    let patch: Value = try_or_respond!(read_json(&mut req).await?);
+    match c
+        .service()
+        .edit_joint(&c.principal, kind, &id_param(&rc), patch)
+        .await
+    {
+        Ok(o @ JointEdit::Applied { .. }) => json(200, &o),
+        Ok(o @ JointEdit::Proposed { .. }) => json(202, &o),
+        Err(e) => together_error(e),
+    }
+}
+
+/// `GET /api/v1/privacy/migration`: what the one-time move did.
+pub async fn privacy_summary(req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    match c.service().privacy_summary(&c.principal).await {
+        Ok(s) => json(200, &s),
+        Err(e) => together_error(e),
+    }
+}
+
+/// `POST /api/v1/privacy/migration`: run the move once (idempotent).
+pub async fn privacy_migrate(req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    match c.service().migrate(&c.principal).await {
+        Ok(s) => json(200, &s),
+        Err(e) => together_error(e),
+    }
+}
+
+/// `POST /api/v1/privacy/migration/rollback`.
+pub async fn privacy_rollback(req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    match c.service().rollback(&c.principal).await {
+        Ok(s) => json(200, &s),
+        Err(e) => together_error(e),
+    }
+}
+
+#[derive(Deserialize)]
+struct BulkBody {
+    kind: Kind,
+    level: Level,
+}
+
+/// `POST /api/v1/privacy/bulk`: every item of a kind Private or Visible.
+pub async fn privacy_bulk(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let input: BulkBody = try_or_respond!(read_json(&mut req).await?);
+    match c
+        .service()
+        .bulk(&c.principal, input.kind, input.level)
+        .await
+    {
+        Ok(n) => json(200, &serde_json::json!({ "changed": n })),
+        Err(e) => together_error(e),
+    }
+}
+
+/// After a module creates an item: give it its level (D-063). The body's
+/// `visibility` wins, then the person's module default, then the system's.
+/// On any failure the item stays private (fail closed).
+pub async fn apply_level(env: &Env, p: &Principal, kind: Kind, id: &str, raw: &Value) {
+    let item = raw
+        .get("visibility")
+        .and_then(Value::as_str)
+        .and_then(Level::parse);
+    let Ok(c) = Ctx::for_principal(env, p.clone()) else {
+        return;
+    };
+    let prefs_repo = D1PreferencesRepository::new(match env.d1(bindings::DB) {
+        Ok(db) => db,
+        Err(_) => return,
+    });
+    let module = PreferencesService::new(&prefs_repo, c.now)
+        .get(p)
+        .await
+        .ok()
+        .and_then(|prefs| prefs.privacy)
+        .unwrap_or_default();
+    // shortcut: the client sends a category's level as `visibility`; resolve categories server-side if a client forgets.
+    let level = privacy::resolve(kind, item, None, &module);
+    if level == Level::Private {
+        return;
+    }
+    let assignee = raw
+        .get("assignee_id")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    if let Err(e) = c.service().after_create(p, kind, id, level, assignee).await {
+        worker::console_error!("visibility for new {}: {e:?}", kind.as_str());
     }
 }

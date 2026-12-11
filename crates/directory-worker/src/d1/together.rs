@@ -2,8 +2,8 @@
 
 use super::{changes, count, err, int, opt_int, opt_text, stmt, text};
 use directory_core::together::{
-    Action, Detail, Household, Kind, Payload, Proposal, Settlement, Share, Status,
-    TogetherRepository,
+    privacy, Action, Completion, Detail, Household, Kind, Level, Payload, Proposal, Settlement,
+    Share, Status, TogetherRepository,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -57,7 +57,7 @@ impl D1TogetherRepository {
 }
 
 const SHARE_COLUMNS: &str =
-    "kind, item_id, owner_id, household_id, omit, detail, assignee_id, shared_at";
+    "kind, item_id, owner_id, household_id, omit, detail, assignee_id, shared_at, level, comments, completion";
 const PROPOSAL_COLUMNS: &str = "id, household_id, proposer_id, recipient_id, action, kind, item_id, owner_id, payload, base_version, status, counter_of, note, result, created_at, decided_at, decided_by";
 
 #[derive(Deserialize)]
@@ -70,6 +70,51 @@ struct ShareRow {
     detail: String,
     assignee_id: Option<String>,
     shared_at: f64,
+    level: String,
+    comments: f64,
+    completion: String,
+}
+
+/// The table holding a kind's items, for the one-time move and bulk.
+fn item_table(kind: Kind) -> Option<&'static str> {
+    Some(match kind {
+        Kind::Event => "events",
+        Kind::Task => "tasks",
+        Kind::Habit => "habits",
+        Kind::Project => "projects",
+        Kind::BudgetGoal => "budget_goals",
+        _ => return None,
+    })
+}
+
+impl D1TogetherRepository {
+    fn share_stmt(
+        &self,
+        s: &Share,
+        on_conflict: &str,
+    ) -> Result<worker::D1PreparedStatement, String> {
+        let omit = serde_json::to_string(&s.omit).map_err(|e| e.to_string())?;
+        stmt(
+            &self.db,
+            &format!(
+                "INSERT INTO shares ({SHARE_COLUMNS})
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) {on_conflict}"
+            ),
+            &[
+                text(s.kind.as_str()),
+                text(&s.item_id),
+                text(&s.owner_id),
+                text(&s.household_id),
+                text(&omit),
+                text(s.detail.as_str()),
+                opt_text(s.assignee_id.as_deref()),
+                int(s.shared_at),
+                text(s.level.as_str()),
+                int(s.comments.into()),
+                text(s.completion.as_str()),
+            ],
+        )
+    }
 }
 
 impl TryFrom<ShareRow> for Share {
@@ -78,6 +123,9 @@ impl TryFrom<ShareRow> for Share {
         Ok(Share {
             kind: Kind::parse(&r.kind).ok_or("corrupt share kind")?,
             detail: Detail::parse(&r.detail).ok_or("corrupt share detail")?,
+            level: Level::parse(&r.level).ok_or("corrupt share level")?,
+            comments: r.comments != 0.0,
+            completion: Completion::parse(&r.completion).ok_or("corrupt share completion")?,
             omit: serde_json::from_str(&r.omit).map_err(|e| e.to_string())?,
             item_id: r.item_id,
             owner_id: r.owner_id,
@@ -194,37 +242,234 @@ impl TogetherRepository for D1TogetherRepository {
     async fn count_shares(&self, household_id: &str) -> Result<u32, String> {
         count(
             &self.db,
-            "SELECT COUNT(*) AS n FROM shares WHERE household_id = ?1",
+            "SELECT COUNT(*) AS n FROM shares WHERE household_id = ?1 AND level = 'together'",
             &[text(household_id)],
         )
         .await
     }
 
     async fn put_share(&self, s: &Share) -> Result<(), String> {
-        let omit = serde_json::to_string(&s.omit).map_err(|e| e.to_string())?;
-        let sql = format!(
-            "INSERT INTO shares ({SHARE_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-             ON CONFLICT (kind, item_id) DO UPDATE SET
-               omit = excluded.omit, detail = excluded.detail, assignee_id = excluded.assignee_id"
-        );
-        stmt(
-            &self.db,
-            &sql,
-            &[
-                text(s.kind.as_str()),
-                text(&s.item_id),
-                text(&s.owner_id),
-                text(&s.household_id),
-                text(&omit),
-                text(s.detail.as_str()),
-                opt_text(s.assignee_id.as_deref()),
-                int(s.shared_at),
-            ],
+        self.share_stmt(
+            s,
+            "ON CONFLICT (kind, item_id) DO UPDATE SET
+               omit = excluded.omit, detail = excluded.detail, assignee_id = excluded.assignee_id,
+               level = excluded.level, comments = excluded.comments, completion = excluded.completion",
         )?
         .run()
         .await
         .map_err(err)?;
         Ok(())
+    }
+
+    async fn privacy_cutoff(&self) -> Result<Option<i64>, String> {
+        #[derive(Deserialize)]
+        struct Row {
+            value: String,
+        }
+        Ok(stmt(
+            &self.db,
+            "SELECT value FROM system_meta WHERE key = 'privacy_cutoff'",
+            &[],
+        )?
+        .first::<Row>(None)
+        .await
+        .map_err(err)?
+        .and_then(|r| r.value.parse().ok()))
+    }
+
+    async fn privacy_run(&self, user_id: &str) -> Result<Option<(i64, Option<i64>)>, String> {
+        #[derive(Deserialize)]
+        struct Row {
+            ran_at: f64,
+            rolled_back_at: Option<f64>,
+        }
+        Ok(stmt(
+            &self.db,
+            "SELECT ran_at, rolled_back_at FROM privacy_runs WHERE user_id = ?1",
+            &[text(user_id)],
+        )?
+        .first::<Row>(None)
+        .await
+        .map_err(err)?
+        .map(|r| (r.ran_at as i64, r.rolled_back_at.map(|v| v as i64))))
+    }
+
+    async fn unshared(
+        &self,
+        owner_id: &str,
+        kind: Kind,
+        before: i64,
+    ) -> Result<Vec<String>, String> {
+        #[derive(Deserialize)]
+        struct Row {
+            id: String,
+        }
+        let Some(table) = item_table(kind) else {
+            return Ok(Vec::new());
+        };
+        let top = if kind == Kind::Task {
+            "AND t.parent_id IS NULL"
+        } else {
+            ""
+        };
+        let sql = format!(
+            "SELECT t.id FROM {table} t
+              WHERE t.owner_id = ?1 AND t.created_at < ?2 {top}
+                AND NOT EXISTS (SELECT 1 FROM shares s WHERE s.kind = ?3 AND s.item_id = t.id)"
+        );
+        Ok(stmt(
+            &self.db,
+            &sql,
+            &[text(owner_id), int(before), text(kind.as_str())],
+        )?
+        .all()
+        .await
+        .map_err(err)?
+        .results::<Row>()
+        .map_err(err)?
+        .into_iter()
+        .map(|r| r.id)
+        .collect())
+    }
+
+    async fn owner_proposals(&self, owner_id: &str) -> Result<Vec<Proposal>, String> {
+        let sql = format!(
+            "SELECT {PROPOSAL_COLUMNS} FROM proposals
+              WHERE owner_id = ?1 AND action IN ('share', 'unshare')"
+        );
+        stmt(&self.db, &sql, &[text(owner_id)])?
+            .all()
+            .await
+            .map_err(err)?
+            .results::<ProposalRow>()
+            .map_err(err)?
+            .into_iter()
+            .map(Proposal::try_from)
+            .collect()
+    }
+
+    async fn record_privacy_run(
+        &self,
+        user_id: &str,
+        at: i64,
+        items: &[privacy::RunItem],
+        shares: &[Share],
+    ) -> Result<(), String> {
+        // Rows and items first, the run row last: a run cut short is
+        // finished by the next call, and every insert ignores duplicates.
+        let mut all = Vec::new();
+        for s in shares {
+            all.push(self.share_stmt(s, "ON CONFLICT (kind, item_id) DO NOTHING")?);
+        }
+        for i in items {
+            all.push(stmt(
+                &self.db,
+                "INSERT INTO privacy_run_items (user_id, kind, item_id, outcome, reason)
+                 VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT DO NOTHING",
+                &[
+                    text(user_id),
+                    text(i.kind.as_str()),
+                    text(&i.item_id),
+                    text(i.level.as_str()),
+                    text(&i.reason),
+                ],
+            )?);
+        }
+        for chunk in all.chunks(100) {
+            self.db.batch(chunk.to_vec()).await.map_err(err)?;
+        }
+        stmt(
+            &self.db,
+            "INSERT INTO privacy_runs (user_id, ran_at) VALUES (?1, ?2) ON CONFLICT DO NOTHING",
+            &[text(user_id), int(at)],
+        )?
+        .run()
+        .await
+        .map_err(err)?;
+        Ok(())
+    }
+
+    async fn privacy_items(&self, user_id: &str) -> Result<Vec<privacy::RunItem>, String> {
+        #[derive(Deserialize)]
+        struct Row {
+            kind: String,
+            item_id: String,
+            outcome: String,
+            reason: String,
+        }
+        stmt(
+            &self.db,
+            "SELECT kind, item_id, outcome, reason FROM privacy_run_items WHERE user_id = ?1
+              ORDER BY kind, item_id",
+            &[text(user_id)],
+        )?
+        .all()
+        .await
+        .map_err(err)?
+        .results::<Row>()
+        .map_err(err)?
+        .into_iter()
+        .map(|r| {
+            Ok(privacy::RunItem {
+                kind: Kind::parse(&r.kind).ok_or("corrupt run kind")?,
+                level: Level::parse(&r.outcome).ok_or("corrupt run outcome")?,
+                item_id: r.item_id,
+                reason: r.reason,
+            })
+        })
+        .collect()
+    }
+
+    async fn rollback_privacy_run(
+        &self,
+        user_id: &str,
+        ran_at: i64,
+        at: i64,
+    ) -> Result<u32, String> {
+        let results = self
+            .db
+            .batch(vec![
+                stmt(
+                    &self.db,
+                    "DELETE FROM shares
+                      WHERE owner_id = ?1 AND level = 'visible' AND shared_at = ?2
+                        AND EXISTS (SELECT 1 FROM privacy_run_items r
+                                     WHERE r.user_id = ?1 AND r.outcome = 'visible'
+                                       AND r.kind = shares.kind AND r.item_id = shares.item_id)",
+                    &[text(user_id), int(ran_at)],
+                )?,
+                stmt(
+                    &self.db,
+                    "UPDATE privacy_runs SET rolled_back_at = ?2 WHERE user_id = ?1",
+                    &[text(user_id), int(at)],
+                )?,
+            ])
+            .await
+            .map_err(err)?;
+        Ok(results.first().map_or(0, changes) as u32)
+    }
+
+    async fn add_shares(&self, shares: &[Share]) -> Result<(), String> {
+        let all = shares
+            .iter()
+            .map(|s| self.share_stmt(s, "ON CONFLICT (kind, item_id) DO NOTHING"))
+            .collect::<Result<Vec<_>, _>>()?;
+        for chunk in all.chunks(100) {
+            self.db.batch(chunk.to_vec()).await.map_err(err)?;
+        }
+        Ok(())
+    }
+
+    async fn delete_visible(&self, owner_id: &str, kind: Kind) -> Result<u32, String> {
+        let r = stmt(
+            &self.db,
+            "DELETE FROM shares WHERE owner_id = ?1 AND kind = ?2 AND level = 'visible'",
+            &[text(owner_id), text(kind.as_str())],
+        )?
+        .run()
+        .await
+        .map_err(err)?;
+        Ok(changes(&r) as u32)
     }
 
     async fn delete_share(&self, kind: Kind, item_id: &str) -> Result<(), String> {

@@ -13,6 +13,10 @@ struct Repo {
     proposals: RefCell<Vec<Proposal>>,
     settlements: RefCell<Vec<Settlement>>,
     partner: bool,
+    /// (owner, kind, id, created_at) of items the migration can see.
+    made: RefCell<Vec<(String, Kind, String, i64)>>,
+    runs: RefCell<HashMap<String, (i64, Option<i64>)>>,
+    run_items: RefCell<Vec<(String, privacy::RunItem)>>,
 }
 
 impl TogetherRepository for Repo {
@@ -101,6 +105,108 @@ impl TogetherRepository for Repo {
     }
     async fn settlements(&self, _h: &str) -> Result<Vec<Settlement>, String> {
         Ok(self.settlements.borrow().clone())
+    }
+    async fn privacy_cutoff(&self) -> Result<Option<i64>, String> {
+        Ok(Some(100))
+    }
+    async fn privacy_run(&self, user_id: &str) -> Result<Option<(i64, Option<i64>)>, String> {
+        Ok(self.runs.borrow().get(user_id).copied())
+    }
+    async fn unshared(&self, owner: &str, kind: Kind, before: i64) -> Result<Vec<String>, String> {
+        let shares = self.shares.borrow();
+        Ok(self
+            .made
+            .borrow()
+            .iter()
+            .filter(|(o, k, id, at)| {
+                o == owner
+                    && *k == kind
+                    && *at < before
+                    && !shares.iter().any(|s| s.kind == kind && s.item_id == *id)
+            })
+            .map(|(_, _, id, _)| id.clone())
+            .collect())
+    }
+    async fn owner_proposals(&self, owner: &str) -> Result<Vec<Proposal>, String> {
+        Ok(self
+            .proposals
+            .borrow()
+            .iter()
+            .filter(|p| p.owner_id == owner)
+            .cloned()
+            .collect())
+    }
+    async fn record_privacy_run(
+        &self,
+        user_id: &str,
+        at: i64,
+        items: &[privacy::RunItem],
+        shares: &[Share],
+    ) -> Result<(), String> {
+        self.runs
+            .borrow_mut()
+            .entry(user_id.into())
+            .or_insert((at, None));
+        for i in items {
+            let mut all = self.run_items.borrow_mut();
+            if !all
+                .iter()
+                .any(|(u, x)| u == user_id && x.kind == i.kind && x.item_id == i.item_id)
+            {
+                all.push((user_id.into(), i.clone()));
+            }
+        }
+        self.add_shares(shares).await
+    }
+    async fn privacy_items(&self, user_id: &str) -> Result<Vec<privacy::RunItem>, String> {
+        Ok(self
+            .run_items
+            .borrow()
+            .iter()
+            .filter(|(u, _)| u == user_id)
+            .map(|(_, i)| i.clone())
+            .collect())
+    }
+    async fn rollback_privacy_run(
+        &self,
+        user_id: &str,
+        ran_at: i64,
+        at: i64,
+    ) -> Result<u32, String> {
+        let moved: Vec<(Kind, String)> = self
+            .privacy_items(user_id)
+            .await?
+            .into_iter()
+            .filter(|i| i.level == Level::Visible)
+            .map(|i| (i.kind, i.item_id))
+            .collect();
+        let mut shares = self.shares.borrow_mut();
+        let before = shares.len();
+        shares.retain(|s| {
+            !(s.owner_id == user_id
+                && s.level == Level::Visible
+                && s.shared_at == ran_at
+                && moved.contains(&(s.kind, s.item_id.clone())))
+        });
+        if let Some(r) = self.runs.borrow_mut().get_mut(user_id) {
+            r.1 = Some(at);
+        }
+        Ok((before - shares.len()) as u32)
+    }
+    async fn add_shares(&self, rows: &[Share]) -> Result<(), String> {
+        let mut s = self.shares.borrow_mut();
+        for r in rows {
+            if !s.iter().any(|x| x.kind == r.kind && x.item_id == r.item_id) {
+                s.push(r.clone());
+            }
+        }
+        Ok(())
+    }
+    async fn delete_visible(&self, owner: &str, kind: Kind) -> Result<u32, String> {
+        let mut s = self.shares.borrow_mut();
+        let before = s.len();
+        s.retain(|x| !(x.owner_id == owner && x.kind == kind && x.level == Level::Visible));
+        Ok((before - s.len()) as u32)
     }
 }
 
@@ -252,6 +358,7 @@ fn proposal(action: Action, item_id: Option<&str>, item: Value) -> NewProposal {
         omit: vec![],
         detail: None,
         assignee_id: None,
+        level: None,
         note: String::new(),
     }
 }
@@ -352,19 +459,200 @@ fn edits_to_a_shared_item_wait_for_the_partner_and_check_offs_do_not() {
         )),
         Ok(None)
     );
-    // A rename becomes a proposal; the confirmed item is untouched.
-    let p = block_on(s.intercept(
-        &who("a"),
-        Kind::Task,
-        "t1",
-        Action::Update,
-        json!({ "title": "Big shop" }),
-    ))
-    .unwrap()
-    .unwrap();
-    assert_eq!(w.store.get("a", "t1").unwrap()["title"], "Groceries");
+    // A routine rename of a joint task is immediate too (D-063).
+    assert_eq!(
+        block_on(s.intercept(
+            &who("a"),
+            Kind::Task,
+            "t1",
+            Action::Update,
+            json!({ "title": "Big shop" })
+        )),
+        Ok(None)
+    );
+    // Deleting it is a mutual decision; the item stays until accepted.
+    let p = block_on(s.intercept(&who("a"), Kind::Task, "t1", Action::Delete, Value::Null))
+        .unwrap()
+        .unwrap();
+    assert!(w.store.get("a", "t1").is_some());
     block_on(s.accept(&who("b"), &p.id)).unwrap();
-    assert_eq!(w.store.get("a", "t1").unwrap()["title"], "Big shop");
+    assert!(w.store.get("a", "t1").is_none());
+}
+
+#[test]
+fn moving_an_event_waits_for_the_partner_and_its_notes_do_not() {
+    assert!(needs_approval(
+        Kind::Event,
+        Action::Update,
+        &json!({ "start_time": "10:00" })
+    ));
+    assert!(!needs_approval(
+        Kind::Event,
+        Action::Update,
+        &json!({ "notes": "x" })
+    ));
+    assert!(needs_approval(
+        Kind::BudgetTransaction,
+        Action::Update,
+        &json!({ "amount": 5 })
+    ));
+    assert!(!needs_approval(Kind::Task, Action::Create, &Value::Null));
+    assert!(needs_approval(Kind::Event, Action::Create, &Value::Null));
+}
+
+#[test]
+fn visible_is_immediate_read_only_and_together_is_agreed() {
+    let w = World::new();
+    let s = w.svc(2);
+    let to = |level| LevelChange {
+        level,
+        omit: Some(vec!["notes".into()]),
+        comments: None,
+        completion: None,
+        assignee_id: None,
+    };
+    let out = block_on(s.set_level(&who("a"), Kind::Task, "t1", to(Level::Visible))).unwrap();
+    assert!(matches!(
+        out,
+        LevelOutcome::Applied {
+            level: Level::Visible,
+            ..
+        }
+    ));
+    // The partner reads it without the hidden field, and can't edit it.
+    let seen = block_on(s.shared_item(&who("b"), Kind::Task, "t1")).unwrap();
+    assert_eq!(seen.item.get("notes"), None);
+    assert!(matches!(
+        block_on(s.edit_joint(&who("b"), Kind::Task, "t1", json!({ "title": "x" }))),
+        Err(TogetherError::NotAllowed("not_joint"))
+    ));
+    // The owner's edits to a Visible item never wait.
+    assert_eq!(
+        block_on(s.intercept(
+            &who("a"),
+            Kind::Task,
+            "t1",
+            Action::Update,
+            json!({ "title": "y" })
+        )),
+        Ok(None)
+    );
+    // Becoming joint asks the partner; once accepted, both edit at once.
+    let LevelOutcome::Proposed { proposal: p } =
+        block_on(s.set_level(&who("a"), Kind::Task, "t1", to(Level::Together))).unwrap()
+    else {
+        panic!("joint needs agreement")
+    };
+    block_on(s.accept(&who("b"), &p.id)).unwrap();
+    assert!(matches!(
+        block_on(s.edit_joint(&who("b"), Kind::Task, "t1", json!({ "title": "Ours" }))),
+        Ok(JointEdit::Applied { .. })
+    ));
+    assert_eq!(w.store.get("a", "t1").unwrap()["title"], "Ours");
+    // Back to private is a proposal too, landing on Visible when asked.
+    let LevelOutcome::Proposed { proposal: p } =
+        block_on(s.set_level(&who("a"), Kind::Task, "t1", to(Level::Visible))).unwrap()
+    else {
+        panic!("leaving joint needs agreement")
+    };
+    block_on(s.accept(&who("b"), &p.id)).unwrap();
+    assert_eq!(
+        block_on(w.repo.share(Kind::Task, "t1"))
+            .unwrap()
+            .unwrap()
+            .level,
+        Level::Visible
+    );
+    // Private is immediate and the partner loses it.
+    block_on(s.set_level(&who("a"), Kind::Task, "t1", to(Level::Private))).unwrap();
+    assert_eq!(
+        block_on(s.shared_item(&who("b"), Kind::Task, "t1")),
+        Err(TogetherError::NotFound)
+    );
+}
+
+#[test]
+fn handing_a_joint_task_to_the_partner_asks_them() {
+    let w = World::new();
+    let s = w.svc(2);
+    w.store.put("a", "t3", json!({ "title": "Bins" }));
+    let out = block_on(s.after_create(&who("a"), Kind::Task, "t3", Level::Together, None)).unwrap();
+    assert!(matches!(
+        out,
+        LevelOutcome::Applied {
+            level: Level::Together,
+            ..
+        }
+    ));
+    // Taking it yourself is immediate; giving it to the partner is asked.
+    assert!(matches!(
+        block_on(s.assign(&who("a"), Kind::Task, "t3", Some("a".into()))).unwrap(),
+        LevelOutcome::Applied { .. }
+    ));
+    assert!(matches!(
+        block_on(s.assign(&who("a"), Kind::Task, "t3", Some("b".into()))).unwrap(),
+        LevelOutcome::Proposed { .. }
+    ));
+}
+
+#[test]
+fn the_move_to_visible_is_once_fail_closed_and_undoable() {
+    let w = World::new();
+    let made = |id: &str, at| {
+        w.repo
+            .made
+            .borrow_mut()
+            .push(("a".into(), Kind::Task, id.into(), at));
+        w.store.put("a", id, json!({ "title": id }));
+    };
+    made("old", 10);
+    made("revoked", 10);
+    made("new", 500); // after the cutoff: chosen private by v2 code
+    share_t1(&w); // t1 is joint already: never a candidate
+    w.repo
+        .made
+        .borrow_mut()
+        .push(("a".into(), Kind::Task, "t1".into(), 10));
+    // "revoked" was shared, then unshared.
+    for (action, status) in [
+        (Action::Share, Status::Accepted),
+        (Action::Unshare, Status::Accepted),
+    ] {
+        let p = Proposal {
+            id: format!("p-{}", action.as_str()),
+            household_id: "h".into(),
+            action,
+            kind: Kind::Task,
+            item_id: "revoked".into(),
+            owner_id: "a".into(),
+            proposer_id: "a".into(),
+            recipient_id: "b".into(),
+            status,
+            payload: Payload::default(),
+            base_version: None,
+            note: String::new(),
+            created_at: if action == Action::Share { 1 } else { 2 },
+            decided_at: None,
+            decided_by: None,
+            result: None,
+            counter_of: None,
+        };
+        w.repo.proposals.borrow_mut().push(p);
+    }
+    let s = w.svc(200);
+    let sum = block_on(s.migrate(&who("a"))).unwrap();
+    assert_eq!(sum.visible.get("task"), Some(&1));
+    assert_eq!(sum.exceptions.len(), 1);
+    assert_eq!(sum.exceptions[0].reason, "access_revoked");
+    assert!(block_on(w.repo.share(Kind::Task, "new")).unwrap().is_none());
+    // Idempotent: a second run reports the same and changes nothing.
+    let before = w.repo.shares.borrow().len();
+    assert_eq!(block_on(w.svc(300).migrate(&who("a"))).unwrap(), sum);
+    assert_eq!(w.repo.shares.borrow().len(), before);
+    // Rollback returns "old" to private and leaves the joint t1 alone.
+    block_on(w.svc(400).rollback(&who("a"))).unwrap();
+    assert!(block_on(w.repo.share(Kind::Task, "old")).unwrap().is_none());
+    assert!(block_on(w.repo.share(Kind::Task, "t1")).unwrap().is_some());
 }
 
 #[test]
