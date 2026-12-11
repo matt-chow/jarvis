@@ -432,6 +432,8 @@ function budgetLine(s: SharedItem, currency: string): { title: string; when: str
   return { title: String(i.name ?? "Goal"), when: `${money(i.saved)} of ${money(i.target)}${by}` };
 }
 
+const MARK: Partial<Record<string, string>> = { habit: "HAB", project: "PRJ", note: "NOTE", reminder: "REM", journal: "JRNL", inbox: "INBX" };
+
 function SharedRow({
   s,
   me,
@@ -456,7 +458,7 @@ function SharedRow({
   const item = s.item;
   const isBudget = s.kind.startsWith("budget_");
   const line = isBudget ? budgetLine(s, currency) : undefined;
-  const title = line?.title ?? (typeof item.title === "string" ? item.title : typeof item.name === "string" ? item.name : "(untitled)");
+  const title = line?.title ?? (typeof item.title === "string" ? item.title : typeof item.name === "string" ? item.name : typeof item.text === "string" ? item.text : typeof item.date === "string" ? `Journal ${item.date}` : "(untitled)");
   const done = item.status === "done";
   const joint = s.level === "together";
   const each = s.completion === "each";
@@ -487,7 +489,7 @@ function SharedRow({
           {done ? "DONE" : "TASK"}
         </span>
       ) : (
-        <span aria-hidden className="font-mono text-xs text-muted">{isBudget ? "$" : s.kind === "habit" ? "HAB" : "EVT"}</span>
+        <span aria-hidden className="font-mono text-xs text-muted">{isBudget ? "$" : (MARK[s.kind] ?? "EVT")}</span>
       )}
       <span className={`flex-1 ${done ? "text-muted line-through" : ""}`}>
         {title}

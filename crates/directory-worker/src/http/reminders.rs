@@ -87,7 +87,17 @@ pub async fn create(mut req: Request, rc: RouteContext<()>) -> Result<Response> 
     let c = try_or_respond!(ctx(&req, &rc).await?);
     let input: NewReminder = try_or_respond!(read_json(&mut req).await?);
     match c.service().create(&c.principal, input).await {
-        Ok(r) => json(201, &r),
+        Ok(r) => {
+            super::together::apply_level(
+                &rc.env,
+                &c.principal,
+                directory_core::together::Kind::Reminder,
+                &r.id,
+                &serde_json::Value::Null,
+            )
+            .await;
+            json(201, &r)
+        }
         Err(e) => reminder_error(e),
     }
 }

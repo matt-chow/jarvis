@@ -20,6 +20,9 @@ const LEVELS: readonly [Level, string][] = [
   ["together", "Together"],
 ];
 
+// Personal kinds the partner may read but never co-own (core `Kind::joinable`).
+const VISIBLE_ONLY: ReadonlySet<ShareKind> = new Set(["note", "reminder", "journal", "inbox"]);
+
 /** `summary`: a field the partner can be shown without (habits: the days, keeping the streak). */
 export function ShareControl({ kind, id, summary }: { kind: ShareKind; id: string; summary?: { field: string; label: string } }) {
   const online = useOnline();
@@ -63,7 +66,7 @@ export function ShareControl({ kind, id, summary }: { kind: ShareKind; id: strin
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <span role="radiogroup" aria-label="Who sees this" className="inline-flex overflow-hidden rounded-lg border-2 border-edge text-xs">
-        {LEVELS.map(([l, label]) => (
+        {LEVELS.filter(([l]) => l !== "together" || !VISIBLE_ONLY.has(kind)).map(([l, label]) => (
           <button
             key={l}
             type="button"

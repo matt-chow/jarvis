@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ModuleProps } from "../App";
 import { ConflictBanner } from "../components/ConflictBanner";
 import { LinkedSection } from "../components/LinkedSection";
+import { ShareControl } from "../components/ShareControl";
 import { Button, Panel, inputClass } from "../components/ui";
 import { SAVE_STATUS_TEXT, useAutosaveDoc } from "../hooks/useAutosaveDoc";
 import { useCachedList } from "../hooks/useCachedList";
@@ -205,6 +206,9 @@ function NoteEditor(props: {
       <WikiSection id={id} body={editor.fields.body} notes={state.notes ?? []} online={props.online} onOpen={props.onOpen} onCreate={props.onCreate} />
       <div className="mt-3">
         <LinkedSection entity={{ kind: "note", id }} />
+      </div>
+      <div className="mt-3 flex items-center gap-2 text-xs text-muted">
+        who sees it <ShareControl kind="note" id={id} />
       </div>
       <div className="mt-3 flex items-center justify-between">
         <span className="font-mono text-[11px] text-muted">created {formatDate(note.created_at)}</span>

@@ -1279,6 +1279,13 @@ async function local() {
       expect((await api.req("PUT", `${t}/visibility/habit/${habit.json.id}`, { body: { level: "visible", omit: ["checkins"] } })).status === 200, "streak only");
       const brief = await seenHabit();
       expect(brief && !("checkins" in brief.item) && typeof brief.item.streak === "number", `habit summary → ${JSON.stringify(brief)}`);
+      // A note can be Visible (read-only for the partner) but never joint.
+      const memo = await api.req("POST", "/api/v1/notes", { body: { title: "Gift ideas", body: "scarf" } });
+      expect((await api.req("PUT", `${t}/visibility/note/${memo.json.id}`, { body: { level: "visible" } })).status === 200, "note visible");
+      const seenNote = (await partner.req("GET", t)).json.shared.find((s) => s.item_id === memo.json.id);
+      expect(seenNote?.item.body === "scarf", `partner reads note → ${JSON.stringify(seenNote)}`);
+      const joinNote = await api.req("POST", `${t}/proposals`, { body: { action: "share", kind: "note", item_id: memo.json.id } });
+      expect(joinNote.status === 403, `note never joint → ${joinNote.status} ${joinNote.text}`);
       // A new shared event, created once on acceptance; busy time has no titles.
       await api.req("POST", "/api/v1/events", { body: { title: "Private dentist", start_date: "2031-03-04", start_time: "10:00", end_time: "11:00", timezone: "UTC", visibility: "private" } });
       const ev = await partner.req("POST", `${t}/proposals`, { body: { action: "create", kind: "event", item: { title: "Dinner", start_date: "2031-03-04", start_time: "19:00", end_time: "21:00" } } });

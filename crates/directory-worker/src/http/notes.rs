@@ -69,7 +69,17 @@ pub async fn create(mut req: Request, rc: RouteContext<()>) -> Result<Response> 
     let c = try_or_respond!(ctx(&req, &rc).await?);
     let input: NewNote = try_or_respond!(read_json_limited(&mut req, NOTE_JSON_BYTES).await?);
     match c.service().create(&c.principal, input).await {
-        Ok(n) => json(201, &n),
+        Ok(n) => {
+            super::together::apply_level(
+                &rc.env,
+                &c.principal,
+                directory_core::together::Kind::Note,
+                &n.id,
+                &serde_json::Value::Null,
+            )
+            .await;
+            json(201, &n)
+        }
         Err(e) => note_error(e),
     }
 }

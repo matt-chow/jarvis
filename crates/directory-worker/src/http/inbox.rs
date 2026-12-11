@@ -65,7 +65,17 @@ pub async fn capture(mut req: Request, rc: RouteContext<()>) -> Result<Response>
     let c = try_or_respond!(ctx(&req, &rc).await?);
     let input: Capture = try_or_respond!(read_json(&mut req).await?);
     match c.service().capture(&c.principal, input).await {
-        Ok(item) => json(201, &item),
+        Ok(item) => {
+            super::together::apply_level(
+                &rc.env,
+                &c.principal,
+                directory_core::together::Kind::Inbox,
+                &item.id,
+                &serde_json::Value::Null,
+            )
+            .await;
+            json(201, &item)
+        }
         Err(e) => inbox_error(e),
     }
 }

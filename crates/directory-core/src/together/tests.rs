@@ -1033,3 +1033,25 @@ fn a_summary_habit_shows_its_streak_not_its_days() {
     let shared = block_on(w.svc(2).shared_items(&who("b"))).unwrap();
     assert_eq!(shared[0].item, json!({ "name": "Run", "streak": 4 }));
 }
+
+#[test]
+fn notes_can_be_visible_but_never_joint() {
+    let w = World::new();
+    let s = w.svc(2);
+    w.store
+        .put("a", "n1", json!({ "title": "Gift ideas", "body": "…" }));
+    let out = block_on(s.after_create(&who("a"), Kind::Note, "n1", Level::Together, None)).unwrap();
+    assert!(matches!(
+        out,
+        LevelOutcome::Applied {
+            level: Level::Visible,
+            ..
+        }
+    ));
+    let mut join = proposal(Action::Share, Some("n1"), Value::Null);
+    join.kind = Kind::Note;
+    assert!(matches!(
+        block_on(s.propose(&who("a"), join)),
+        Err(TogetherError::NotAllowed("visible_only"))
+    ));
+}

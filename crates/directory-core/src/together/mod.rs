@@ -107,7 +107,19 @@ impl Kind {
     /// Kinds whose content the partners change through proposals (files are
     /// shared or unshared only).
     pub fn editable(self) -> bool {
-        self != Self::File
+        !matches!(
+            self,
+            Self::File | Self::Note | Self::Reminder | Self::Journal | Self::Inbox
+        )
+    }
+
+    /// Kinds that can be joint. Notes, reminders, journal and inbox are
+    /// personal: the partner may read them (Visible), never co-own them.
+    pub fn joinable(self) -> bool {
+        !matches!(
+            self,
+            Self::Note | Self::Reminder | Self::Journal | Self::Inbox
+        )
     }
 
     /// Kinds that can be proposed as new shared items.
@@ -801,6 +813,9 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
                 let item_id = input
                     .item_id
                     .ok_or(TogetherError::Invalid("item_id", "required".into()))?;
+                if !input.kind.joinable() {
+                    return Err(TogetherError::NotAllowed("visible_only"));
+                }
                 // Joint is the only level the partner agrees to; Visible is
                 // the owner's own choice (`set_level`).
                 if self
@@ -1738,6 +1753,9 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
         match level {
             Level::Private => Ok(LevelOutcome::Applied { level, share: None }),
             Level::Visible => self.set_level(p, kind, id, change(Level::Visible)).await,
+            Level::Together if !kind.joinable() => {
+                self.set_level(p, kind, id, change(Level::Visible)).await
+            }
             Level::Together if needs_approval(kind, Action::Create, &Value::Null) => {
                 self.set_level(p, kind, id, change(Level::Together)).await
             }

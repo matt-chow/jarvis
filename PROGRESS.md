@@ -218,6 +218,16 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M2 slice 4: personal kinds are Visible-only (D-063)
+- Notes, reminders, journal entries and inbox items can be Visible: the
+  partner reads them on the Together screen, never edits them. Core
+  `Kind::joinable` refuses Together (`403 visible_only`); asking for Together
+  on create falls back to Visible. New notes, reminders and inbox items take
+  the module default level. Notes have the who-sees-it picker (Together
+  hidden for these kinds). Smoke: Visible note read by the partner, a joint
+  note refused. Not done: the picker in Reminders, Journal and Inbox
+  screens; journal entries have no create hook (PUT is an upsert).
+
 ### 2026-12-11 — Together v2, M2 slice 3: recurring splits (D-063)
 - Migration 0038 (schema v38): a recurring expense can carry the partner's
   share; each posted occurrence is split. A split expense (one-off or posted)

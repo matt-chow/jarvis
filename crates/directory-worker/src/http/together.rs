@@ -6,8 +6,9 @@ use super::auth::principal;
 use super::shared_budget::SharedBudget;
 use super::{error, error_with, json, read_json};
 use crate::d1::{
-    D1EventRepository, D1FileRepository, D1HabitRepository, D1PreferencesRepository,
-    D1ProjectRepository, D1TaskRepository, D1TogetherRepository,
+    D1EventRepository, D1FileRepository, D1HabitRepository, D1InboxRepository, D1JournalRepository,
+    D1NoteRepository, D1PreferencesRepository, D1ProjectRepository, D1ReminderRepository,
+    D1TaskRepository, D1TogetherRepository,
 };
 use crate::zone::IntlZones;
 use crate::{bindings, entropy::WebCryptoEntropy, try_or_respond};
@@ -15,9 +16,13 @@ use directory_core::calendar::{CalendarError, CalendarService, EventPatch, NewEv
 use directory_core::files::{FileError, FileService};
 use directory_core::habits::{HabitError, HabitPatch, HabitService, NewHabit};
 use directory_core::identity::Principal;
+use directory_core::inbox::InboxService;
+use directory_core::journal::{JournalError, JournalService};
+use directory_core::notes::{NoteError, NoteService};
 use directory_core::preferences::PreferencesService;
 use directory_core::projects::{NewProject, ProjectError, ProjectPatch, ProjectService};
 use directory_core::reminders::zone::local_at;
+use directory_core::reminders::{ReminderError, ReminderService};
 use directory_core::tasks::Filter as TaskFilter;
 use directory_core::tasks::{NewTask, TaskError, TaskPatch, TaskService};
 use directory_core::together::privacy;
@@ -231,6 +236,48 @@ impl Items for WorkerItems {
                     Err(ProjectError::NotFound) => None,
                     Err(e) => return Err(project_err(e)),
                 }
+            }
+            // Visible only (read by the partner, never edited): D-063.
+            Kind::Note => {
+                let repo = D1NoteRepository::new(self.db()?);
+                match NoteService::new(&repo, &WebCryptoEntropy, self.now)
+                    .get(owner, id)
+                    .await
+                {
+                    Ok(n) => Some((n.updated_at, to_value(&n)?)),
+                    Err(NoteError::NotFound) => None,
+                    Err(_) => return Err(ItemError::Backend("notes".into())),
+                }
+            }
+            Kind::Journal => {
+                let repo = D1JournalRepository::new(self.db()?);
+                match JournalService::new(&repo, self.now).get(owner, id).await {
+                    Ok(e) => Some((e.updated_at, to_value(&e)?)),
+                    Err(JournalError::NotFound) => None,
+                    Err(_) => return Err(ItemError::Backend("journal".into())),
+                }
+            }
+            Kind::Reminder => {
+                let repo = D1ReminderRepository::new(self.db()?);
+                match ReminderService::new(&repo, &WebCryptoEntropy, &IntlZones, self.now)
+                    .get(owner, id)
+                    .await
+                {
+                    Ok(r) => Some((r.updated_at, to_value(&r)?)),
+                    Err(ReminderError::NotFound) => None,
+                    Err(_) => return Err(ItemError::Backend("reminders".into())),
+                }
+            }
+            Kind::Inbox => {
+                let repo = D1InboxRepository::new(self.db()?);
+                InboxService::new(&repo, &WebCryptoEntropy, self.now)
+                    .list(owner)
+                    .await
+                    .map_err(|_| ItemError::Backend("inbox".into()))?
+                    .into_iter()
+                    .find(|i| i.id == id)
+                    .map(|i| to_value(&i).map(|v| (i.created_at, v)))
+                    .transpose()?
             }
             _ => return self.budget()?.load(owner, kind, id).await,
         };
