@@ -217,6 +217,20 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 ---
 
 ## Log
+### 2026-12-11 — Together v2, M7: assistants, music, quotas (D-063)
+- MCP knows the three contexts: `visibility` (private/visible/together) on
+  create_task and create_event, and the instructions say never to reveal a
+  partner's private items and that it has no chat access. Core oauth test and
+  smoke: assistant tokens are refused on messages, jar writes and rhythm writes.
+- Mini-player: what's playing shows above the phone tab bar (bottom right on a
+  computer) everywhere but Music, with transport and stop.
+- Solo switching: joining Listen Together pauses your own music instead of
+  clearing it; "Back to my music" resumes it; playing your own music again
+  leaves the shared session on this device.
+- Quota: 200 partner writes (chat sends, proposals, jar adds) per person per
+  10 minutes, 429 `rate_limited` with Retry-After; fails open like sign-in.
+- Checks: core clippy, worker clippy (wasm), web typecheck, smoke passes.
+
 
 ### 2026-12-11 — Together v2, M6: Date Jar, invitations, timeline, weekend (D-063)
 - Migration 0040 (schema v40): `together_jar`, one JSON row per idea or

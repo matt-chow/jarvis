@@ -81,6 +81,9 @@ pub async fn list(req: Request, rc: RouteContext<()>) -> Result<Response> {
 /// (best effort; the cron retries).
 pub async fn send(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
+    if let Some(r) = super::together::over_quota(&rc.env, &c.principal.user_id, c.now).await? {
+        return Ok(r);
+    }
     let input: NewMessage = try_or_respond!(read_json(&mut req).await?);
     let (m, created) = match c.service().send(&c.principal, input).await {
         Ok(r) => r,

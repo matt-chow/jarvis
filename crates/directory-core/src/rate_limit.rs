@@ -14,6 +14,13 @@ pub const AUTH_POLICY: Policy = Policy {
     window_ms: 10 * 60 * 1000,
 };
 
+/// Partner writes (chat, proposals, the jar), per person (D-063, M7): far
+/// above a person's pace, low enough to stop a runaway script or assistant.
+pub const TOGETHER_POLICY: Policy = Policy {
+    max: 200,
+    window_ms: 10 * 60 * 1000,
+};
+
 /// Atomic counter storage.
 pub trait RateLimitStore {
     /// Increment the counter for `(key, window_start)` and return the new count.

@@ -607,6 +607,9 @@ pub async fn overview(req: Request, rc: RouteContext<()>) -> Result<Response> {
 
 pub async fn propose(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
+    if let Some(r) = over_quota(&rc.env, &c.principal.user_id, c.now).await? {
+        return Ok(r);
+    }
     let input: NewProposal = try_or_respond!(read_json(&mut req).await?);
     match c.service().propose(&c.principal, input).await {
         Ok(p) => json(201, &p),
@@ -1206,6 +1209,9 @@ pub async fn jar(req: Request, rc: RouteContext<()>) -> Result<Response> {
 /// `POST /api/v1/together/jar`: an idea for the jar, or a memory for the timeline.
 pub async fn add_to_jar(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
+    if let Some(r) = over_quota(&rc.env, &c.principal.user_id, c.now).await? {
+        return Ok(r);
+    }
     let input: NewJarItem = try_or_respond!(read_json(&mut req).await?);
     let h = match c.service().household(&c.principal).await {
         Ok(h) => h,
@@ -1303,4 +1309,24 @@ pub async fn jar_delete(req: Request, rc: RouteContext<()>) -> Result<Response> 
         return error(502, "backend_unavailable");
     }
     Response::empty().map(|r| r.with_status(204))
+}
+
+/// `Some(429)` once a person passes the partner-write quota (D-063, M7).
+/// Fails open if the counter store is down, like sign-in's limit.
+pub async fn over_quota(env: &worker::Env, user_id: &str, now: i64) -> Result<Option<Response>> {
+    use directory_core::rate_limit::{check, Decision, TOGETHER_POLICY};
+    let store = crate::d1::D1RateLimitStore::new(env.d1(bindings::DB)?);
+    match check(&store, TOGETHER_POLICY, &format!("together:{user_id}"), now).await {
+        Ok(Decision::Limited { retry_after_secs }) => {
+            let mut resp = error(429, "rate_limited")?;
+            resp.headers_mut()
+                .set("Retry-After", &retry_after_secs.to_string())?;
+            Ok(Some(resp))
+        }
+        Ok(Decision::Allowed) => Ok(None),
+        Err(e) => {
+            worker::console_error!("together quota store error: {e}");
+            Ok(None)
+        }
+    }
 }

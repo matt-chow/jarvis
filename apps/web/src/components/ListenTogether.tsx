@@ -30,6 +30,15 @@ export function ListenTogether({
   const [session, setSession] = useState<ListenSession>();
   const offset = useRef(0);
   const [joined, setJoined] = useState(false);
+  const soloPaused = useRef(false);
+  // Playing your own music again (say from the mini-player) leaves the shared session on this device.
+  useEffect(() => {
+    if (player.playing && joined) {
+      audio.current?.pause();
+      setJoined(false);
+      soloPaused.current = false;
+    }
+  }, [player.playing]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [pick, setPick] = useState("");
@@ -146,7 +155,9 @@ export function ListenTogether({
                 <Button
                   variant="primary"
                   onClick={() => {
-                    player.stop();
+                    // Solo switching (D-063, M7): pause your own music, keep its queue.
+                    soloPaused.current = player.playing;
+                    if (player.playing) player.toggle();
                     setJoined(true);
                   }}
                 >
@@ -157,9 +168,11 @@ export function ListenTogether({
                   onClick={() => {
                     audio.current?.pause();
                     setJoined(false);
+                    if (soloPaused.current && player.current) player.toggle();
+                    soloPaused.current = false;
                   }}
                 >
-                  Stop listening here
+                  {soloPaused.current ? "Back to my music" : "Stop listening here"}
                 </Button>
               )}
               <Button disabled={busy} onClick={() => void change(session.playing ? { playing: false, position_ms: joined ? here() : undefined } : { playing: true })}>

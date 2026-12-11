@@ -292,6 +292,12 @@ fn assistants_reach_only_planner_routes_and_never_approve() {
         ("GET", "/api/v1/preferences"),
         ("PUT", "/api/v1/budget/transactions/x"),
         ("POST", "/api/v1/together/settlements"),
+        // No chat or comments for assistants, read or write (D-063, M7).
+        ("GET", "/api/v1/messages"),
+        ("GET", "/api/v1/messages/unread"),
+        ("POST", "/api/v1/messages"),
+        ("POST", "/api/v1/together/jar/j1"),
+        ("PUT", "/api/v1/together/rhythm"),
     ] {
         assert!(!ok(AssistantWrite, verb, path), "{verb} {path}");
     }

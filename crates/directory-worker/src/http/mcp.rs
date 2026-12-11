@@ -36,6 +36,11 @@ fn none() -> Value {
 
 const DATE: &str = "YYYY-MM-DD";
 
+/// The three contexts (D-063). Leave it out to use the person's default.
+fn visibility() -> Value {
+    j!({"type": "string", "enum": ["private", "visible", "together"], "description": "private: only me; visible: my partner can see it; together: we both own it (a joint event waits for my partner's approval)."})
+}
+
 fn tools() -> Vec<Tool> {
     use Method::*;
     vec![
@@ -132,7 +137,8 @@ fn tools() -> Vec<Tool> {
                 "priority": {"type": "string", "enum": ["none", "low", "medium", "high"]},
                 "due_date": {"type": "string", "description": DATE},
                 "estimate_minutes": {"type": "integer"},
-                "project_id": {"type": "string"}
+                "project_id": {"type": "string"},
+                "visibility": visibility()
             }),
             required: &["title"],
         },
@@ -165,7 +171,8 @@ fn tools() -> Vec<Tool> {
                 "start_time": {"type": "string", "description": "HH:MM"},
                 "end_time": {"type": "string", "description": "HH:MM"},
                 "location": {"type": "string"},
-                "notes": {"type": "string"}
+                "notes": {"type": "string"},
+                "visibility": visibility()
             }),
             required: &["title", "start_date"],
         },
@@ -308,7 +315,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
                     "protocolVersion": version,
                     "capabilities": {"tools": {"listChanged": false}},
                     "serverInfo": {"name": "Directory", "version": env!("CARGO_PKG_VERSION")},
-                    "instructions": "Directory is a private planner shared by two partners. Use these tools to read and change the signed-in partner's tasks, events, reminders, notes, and budget. Dates are YYYY-MM-DD and times HH:MM in their zone. Changes to shared items, and anything proposed to the partner, wait for the partner's approval in Directory; say so instead of claiming they are done. You cannot approve on anyone's behalf.",
+                    "instructions": "Directory is a private planner shared by two partners. Use these tools to read and change the signed-in partner's tasks, events, reminders, notes, and budget. Dates are YYYY-MM-DD and times HH:MM in their zone. Every item is private (only them), visible (their partner can see it) or together (both own it); respect that and never reveal a partner's private items. You have no access to the partners' chat or comments. Changes to shared items, and anything proposed to the partner, wait for the partner's approval in Directory; say so instead of claiming they are done. You cannot approve on anyone's behalf.",
                 }),
             )
         }

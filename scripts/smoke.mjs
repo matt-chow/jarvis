@@ -1477,6 +1477,9 @@ async function local() {
       expect(restWrite.status === 403, `read-only REST write → ${restWrite.status}`);
 
       const rw = await connect(["read", "write"]);
+      const rwTools = (await rpc(rw.access_token, "tools/list")).body.result.tools;
+      expect(rwTools.find((t) => t.name === "create_event")?.inputSchema?.properties?.visibility?.enum?.join() === "private,visible,together", "MCP knows the three contexts");
+      expect(/no access to the partners' chat/.test(init.body.result.instructions), "MCP told it has no chat access");
       const made = await rpc(rw.access_token, "tools/call", { name: "create_task", arguments: { title: "From Claude smoke" } });
       expect(made.body.result.isError === false, JSON.stringify(made.body));
       const madeId = JSON.parse(made.body.result.content[0].text).id;

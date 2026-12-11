@@ -238,3 +238,23 @@ function PlayerBar({ player }: { player: PlayerApi }) {
     </div>
   );
 }
+
+/** The mini-player (D-063, M7): what's playing, everywhere but Music. Above the phone tab bar. */
+export function MiniPlayer() {
+  const player = usePlayer();
+  if (!player.current) return null;
+  return (
+    <section
+      aria-label="Now playing"
+      className="fixed inset-x-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 rounded-lg border-2 border-edge bg-panel p-1.5 shadow-[var(--hard)] lg:inset-x-auto lg:right-4 lg:bottom-4 lg:w-96"
+    >
+      <a href="#/music" className="min-w-0 flex-1 truncate px-1.5 text-sm font-semibold hover:underline">
+        {trackTitle(player.current.name)}
+      </a>
+      <Transport player={player} />
+      <button type="button" className="press grid size-9 place-items-center rounded-full text-muted hover:bg-sunken" aria-label="Stop and close the player" onClick={player.stop}>
+        <Icon name="close" size={16} />
+      </button>
+    </section>
+  );
+}
