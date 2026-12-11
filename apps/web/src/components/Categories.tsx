@@ -1,3 +1,4 @@
+import { LevelSelect } from "./LevelSelect";
 import { useRef, useState, type FormEvent } from "react";
 import type { CategoriesState } from "../hooks/useCategories";
 import { MAX_NAME, MAX_PER_ITEM, PALETTE, categoryTree, nameProblem, type Category, type CategoryItem } from "../lib/categories";
@@ -318,6 +319,16 @@ function CategoryRow(props: {
           />
           {problem && <p className="text-xs text-bad">{problem}</p>}
           <Swatches value={category.color} disabled={disabled} onChange={(color) => void state.update(category.id, { color })} label={`Colour of ${category.name}`} />
+          <label className="flex items-center gap-2 text-xs text-muted">
+            New items here start as
+            <LevelSelect
+              value={category.visibility ?? ""}
+              onChange={(v) => void state.update(category.id, { visibility: v || null })}
+              label={`Who sees new items in ${category.name}`}
+              className={`${inputClass} min-w-0 flex-1`}
+              defaultLabel="The module default"
+            />
+          </label>
           {props.hasChildren ? (
             <p className="text-xs text-muted">Has subcategories, so it stays at the top level.</p>
           ) : (

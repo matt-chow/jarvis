@@ -4,6 +4,7 @@
 
 use crate::entropy::{is_id, new_id, Entropy};
 use crate::identity::Principal;
+use crate::together::Level;
 use crate::validate;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -27,6 +28,9 @@ pub struct Category {
     pub icon: Option<String>,
     /// The top-level category this one sits under (D-061); one level only.
     pub parent_id: Option<String>,
+    /// Who sees new items filed here (D-063); `None` uses the module default.
+    #[serde(default)]
+    pub visibility: Option<Level>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -43,6 +47,8 @@ pub struct NewCategory {
     pub icon: Option<String>,
     #[serde(default)]
     pub parent_id: Option<String>,
+    #[serde(default)]
+    pub visibility: Option<Level>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -57,6 +63,9 @@ pub struct CategoryPatch {
     /// `null` moves it to the top level.
     #[serde(default, deserialize_with = "validate::double_option")]
     pub parent_id: Option<Option<String>>,
+    /// `null` goes back to the module default.
+    #[serde(default, deserialize_with = "validate::double_option")]
+    pub visibility: Option<Option<Level>>,
 }
 
 /// One task's category, as listed with the categories.
@@ -252,6 +261,7 @@ impl<'a, R: CategoryRepository, E: Entropy + ?Sized> CategoryService<'a, R, E> {
             name: name(&input.name)?,
             color: color(input.color.as_deref().unwrap_or(DEFAULT_COLOR))?,
             icon: icon(input.icon)?,
+            visibility: input.visibility,
             created_at: self.now,
             updated_at: self.now,
         };
@@ -288,6 +298,9 @@ impl<'a, R: CategoryRepository, E: Entropy + ?Sized> CategoryService<'a, R, E> {
         }
         if let Some(i) = patch.icon {
             c.icon = icon(i)?;
+        }
+        if let Some(v) = patch.visibility {
+            c.visibility = v;
         }
         if let Some(parent_id) = patch.parent_id {
             let all = self.repo.list(&p.user_id).await.map_err(backend)?;
@@ -476,6 +489,7 @@ mod tests {
                 icon: Some("📚".into()),
                 id: None,
                 parent_id: None,
+                visibility: None,
             },
         ))
         .unwrap();
@@ -543,6 +557,7 @@ mod tests {
             color: Some("#00FF00".into()),
             icon: Some(None),
             parent_id: None,
+            visibility: None,
         };
         let a2 = block_on(s.update(&p, &a.id, patch)).unwrap();
         assert_eq!(
@@ -653,6 +668,7 @@ mod tests {
                 color: DEFAULT_COLOR.into(),
                 icon: None,
                 parent_id: None,
+                visibility: None,
                 created_at: 0,
                 updated_at: 0,
             })

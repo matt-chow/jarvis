@@ -1,4 +1,5 @@
 /** Task types and pure presentation helpers (no I/O). */
+import type { Level } from "./api";
 import type { Repeat } from "./calendar";
 
 export type TaskStatus = "todo" | "in_progress" | "done" | "cancelled";
@@ -36,6 +37,8 @@ export interface NewTask {
   estimate_minutes?: number | null;
   repeat?: Repeat;
   repeat_until?: string | null;
+  /** Who sees it (D-063); omitted = the category or module default. */
+  visibility?: Level;
 }
 
 /** Fields omitted are unchanged; `due_date: null` clears. */

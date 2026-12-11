@@ -136,3 +136,14 @@ export function levelMessage(code: string): string {
   if (code === "exists") return "A request for this is already waiting.";
   return "Couldn't change who sees this. Try again.";
 }
+
+/** A new item's level from its categories: the first one (or its parent) that sets one. */
+export function categoryLevel(ids: readonly string[], categories: readonly { id: string; parent_id?: string | null; visibility?: Level | null }[] | undefined): Level | undefined {
+  const byId = new Map((categories ?? []).map((c) => [c.id, c]));
+  for (const id of ids) {
+    const c = byId.get(id);
+    const v = c?.visibility ?? (c?.parent_id ? byId.get(c.parent_id)?.visibility : undefined);
+    if (v) return v;
+  }
+  return undefined;
+}

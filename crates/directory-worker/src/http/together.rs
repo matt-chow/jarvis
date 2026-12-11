@@ -941,7 +941,7 @@ pub async fn apply_level(env: &Env, p: &Principal, kind: Kind, id: &str, raw: &V
         .ok()
         .and_then(|prefs| prefs.privacy)
         .unwrap_or_default();
-    // shortcut: the client sends a category's level as `visibility`; resolve categories server-side if a client forgets.
+    // Categories are attached after create, so the client sends a category's level as `visibility`.
     let level = privacy::resolve(kind, item, None, &module);
     if level == Level::Private {
         return;

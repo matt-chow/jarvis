@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Proposal, SharedItem, TogetherOverview } from "./api";
-import { defaultLevel, describeProposal, eventFromSlot, inbox, levelMessage, togetherMessage } from "./together";
+import { categoryLevel, defaultLevel, describeProposal, eventFromSlot, inbox, levelMessage, togetherMessage } from "./together";
 
 const p = (over: Partial<Proposal>): Proposal => ({
   id: "p",
@@ -87,5 +87,18 @@ describe("visibility levels (D-063)", () => {
   it("names the errors a person can act on", () => {
     expect(levelMessage("no_partner")).toBe("Invite a partner first.");
     expect(levelMessage("weird")).toMatch(/Try again/);
+  });
+});
+
+describe("category levels (D-063)", () => {
+  const cats = [
+    { id: "home", visibility: "together" as const },
+    { id: "garden", parent_id: "home" },
+    { id: "me", visibility: null },
+  ];
+  it("takes the category's level, else its parent's, else none", () => {
+    expect(categoryLevel(["garden"], cats)).toBe("together");
+    expect(categoryLevel(["me"], cats)).toBeUndefined();
+    expect(categoryLevel([], undefined)).toBeUndefined();
   });
 });

@@ -810,6 +810,7 @@ impl<'a, R: JarvisRepository, E: Entropy + ?Sized> JarvisService<'a, R, E> {
                     color: None,
                     icon: None,
                     parent_id: None,
+                    visibility: None,
                 };
                 match CategoryService::new(t.categories(), self.entropy, self.now)
                     .create(p, input)
@@ -982,6 +983,7 @@ impl<'a, R: JarvisRepository, E: Entropy + ?Sized> JarvisService<'a, R, E> {
                         color: None,
                         icon: None,
                         parent_id: None,
+                        visibility: None,
                     };
                     match cats.create(p, input).await {
                         Ok(c) => {

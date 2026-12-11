@@ -2,6 +2,7 @@
 
 use super::{changes, err, int, opt_text, stmt, text};
 use directory_core::categories::{Assignment, Category, CategoryRepository};
+use directory_core::together::Level;
 use serde::Deserialize;
 use worker::D1Database;
 
@@ -15,7 +16,8 @@ impl D1CategoryRepository {
     }
 }
 
-const COLUMNS: &str = "id, owner_id, name, color, icon, parent_id, created_at, updated_at";
+const COLUMNS: &str =
+    "id, owner_id, name, color, icon, parent_id, created_at, updated_at, visibility";
 
 #[derive(Deserialize)]
 struct Row {
@@ -27,6 +29,7 @@ struct Row {
     parent_id: Option<String>,
     created_at: f64,
     updated_at: f64,
+    visibility: Option<String>,
 }
 
 impl From<Row> for Category {
@@ -40,6 +43,7 @@ impl From<Row> for Category {
             parent_id: r.parent_id,
             created_at: r.created_at as i64,
             updated_at: r.updated_at as i64,
+            visibility: r.visibility.as_deref().and_then(Level::parse),
         }
     }
 }
@@ -76,8 +80,9 @@ impl CategoryRepository for D1CategoryRepository {
     }
 
     async fn insert(&self, c: &Category) -> Result<(), String> {
-        let sql =
-            format!("INSERT INTO categories ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)");
+        let sql = format!(
+            "INSERT INTO categories ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+        );
         stmt(
             &self.db,
             &sql,
@@ -90,6 +95,7 @@ impl CategoryRepository for D1CategoryRepository {
                 opt_text(c.parent_id.as_deref()),
                 int(c.created_at),
                 int(c.updated_at),
+                opt_text(c.visibility.map(Level::as_str)),
             ],
         )?
         .run()
@@ -101,7 +107,7 @@ impl CategoryRepository for D1CategoryRepository {
     async fn update(&self, c: &Category) -> Result<bool, String> {
         let r = stmt(
             &self.db,
-            "UPDATE categories SET name = ?3, color = ?4, icon = ?5, updated_at = ?6, parent_id = ?7
+            "UPDATE categories SET name = ?3, color = ?4, icon = ?5, updated_at = ?6, parent_id = ?7, visibility = ?8
               WHERE owner_id = ?1 AND id = ?2",
             &[
                 text(&c.owner_id),
@@ -111,6 +117,7 @@ impl CategoryRepository for D1CategoryRepository {
                 opt_text(c.icon.as_deref()),
                 int(c.updated_at),
                 opt_text(c.parent_id.as_deref()),
+                opt_text(c.visibility.map(Level::as_str)),
             ],
         )?
         .run()

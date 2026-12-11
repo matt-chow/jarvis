@@ -3,6 +3,8 @@ import { TASKS_CHANGED_EVENT, useTasks } from "../hooks/useTasks";
 import { parseEstimate, PRIORITY_LABELS, type TaskPriority } from "../lib/tasks";
 import { Icon } from "./icons";
 import { Button, inputClass } from "./ui";
+import { LevelSelect } from "./LevelSelect";
+import type { Level } from "../lib/api";
 
 /**
  * Global quick capture for tasks (D-047): a header button on every screen,
@@ -61,6 +63,7 @@ function QuickTaskForm({ online, onDone }: { online: boolean; onDone: () => void
   const [due, setDue] = useState("");
   const [estimate, setEstimate] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("none");
+  const [level, setLevel] = useState<Level | "">("");
   const [busy, setBusy] = useState(false);
   const estimateValue = parseEstimate(estimate);
   const invalid = !title.trim() || estimateValue === undefined;
@@ -69,7 +72,7 @@ function QuickTaskForm({ online, onDone }: { online: boolean; onDone: () => void
     e.preventDefault();
     if (invalid) return;
     setBusy(true);
-    const made = await tasks.create({ title, due_date: due || null, estimate_minutes: estimateValue ?? null, priority });
+    const made = await tasks.create({ title, due_date: due || null, estimate_minutes: estimateValue ?? null, priority, visibility: level || undefined });
     setBusy(false);
     if (!made) return;
     window.dispatchEvent(new Event(TASKS_CHANGED_EVENT));
@@ -109,6 +112,10 @@ function QuickTaskForm({ online, onDone }: { online: boolean; onDone: () => void
           </select>
         </label>
       </div>
+      <label className="flex min-w-0 flex-col gap-1">
+        <span className="label">who sees it</span>
+        <LevelSelect value={level} onChange={setLevel} label="Who sees it" className={inputClass} defaultLabel="Default for Tasks" />
+      </label>
       {tasks.error && (
         <p role="alert" className="text-sm text-bad">
           {tasks.error}

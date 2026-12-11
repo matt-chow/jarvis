@@ -238,9 +238,10 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
   (replaces the Private/Shared marker), Settings › Privacy (module defaults,
   change-all, the move summary with its exceptions, undo), and the app calls
   the move once signed in. Checks: web typecheck, `lib` tests (240).
-- Not yet: selectors in quick capture and context menus,
-  category-level defaults (the `categories.visibility` column exists; nothing
-  reads it yet).
+- Quick task and New task have a "who sees it" picker; a category can set the
+  level for new items filed in it (Categories manager), which the client sends
+  as `visibility` (categories are attached after create). Smoke passed.
+- Not yet: a picker in context menus (the details selector covers it).
 
 ### 2026-12-10 — Categories module replaces Projects (D-062)
 

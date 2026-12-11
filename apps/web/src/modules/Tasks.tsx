@@ -7,6 +7,7 @@ import { useCategories, type CategoriesState } from "../hooks/useCategories";
 import { NO_CATEGORY, groupByCategory, matchesCategory, taskCategories, type Category } from "../lib/categories";
 import { Button, Panel, PriorityTag, inputClass } from "../components/ui";
 import { ShareControl } from "../components/ShareControl";
+import { LevelSelect } from "../components/LevelSelect";
 import { describeError } from "../hooks/useCachedList";
 import { useHashParam } from "../hooks/useHashParam";
 import { reportIfUnauthorized } from "../hooks/useSession";
@@ -14,7 +15,8 @@ import { useTasks, type TasksState } from "../hooks/useTasks";
 import { useBlocks } from "../hooks/useBlocks";
 import { allocationLabel, allocations, atRisk, type Allocation } from "../lib/planner";
 import { REPEAT_LABELS, type Repeat } from "../lib/calendar";
-import { api } from "../lib/api";
+import { api, type Level } from "../lib/api";
+import { categoryLevel } from "../lib/together";
 import {
   PRIORITY_LABELS,
   STATUS_LABELS,
@@ -428,6 +430,7 @@ function NewTaskPanel(props: { title: string; state: TasksState; cats: Categorie
   const [repeat, setRepeat] = useState<Repeat>("none");
   const [notes, setNotes] = useState("");
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
+  const [level, setLevel] = useState<Level | "">("");
   const [busy, setBusy] = useState(false);
 
   const add = async () => {
@@ -440,6 +443,7 @@ function NewTaskPanel(props: { title: string; state: TasksState; cats: Categorie
       due_date: due || null,
       estimate_minutes: estimateValue,
       repeat: due ? repeat : "none",
+      visibility: level || categoryLevel(categoryIds, cats.categories),
     });
     if (created && categoryIds.length) await cats.setTask(created.id, categoryIds);
     setBusy(false);
@@ -506,6 +510,10 @@ function NewTaskPanel(props: { title: string; state: TasksState; cats: Categorie
             ))}
           </select>
           {!due && <span className="text-xs text-muted">Set a due date to make it repeat.</span>}
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="label">who sees it</span>
+          <LevelSelect value={level} onChange={setLevel} label="Who sees it" className={inputClass} defaultLabel="Default for its category or Tasks" />
         </label>
         <label className="flex flex-col gap-1">
           <span className="label">notes</span>

@@ -3,6 +3,7 @@
  * colour, and an optional icon. Independent of projects; an item can carry
  * several. Deleting one removes only its assignments.
  */
+import type { Level } from "./api";
 
 export interface Category {
   id: string;
@@ -12,6 +13,8 @@ export interface Category {
   icon: string | null;
   /** The top-level category this one sits under (D-061); one level only. */
   parent_id?: string | null;
+  /** Who sees new items filed here (D-063); null = the module default. */
+  visibility?: Level | null;
   created_at: number;
   updated_at: number;
 }
@@ -31,6 +34,7 @@ export interface CategoryPatch {
   icon?: string | null;
   /** `null` moves it to the top level. */
   parent_id?: string | null;
+  visibility?: Level | null;
 }
 
 export interface Assignment {

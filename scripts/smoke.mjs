@@ -319,6 +319,10 @@ async function local() {
 
       const renamed = await api.req("PATCH", `/api/v1/categories/${important.id}`, { body: { name: "Urgent", icon: "⚡" } });
       expect(renamed.status === 200 && renamed.json.name === "Urgent" && renamed.json.icon === "⚡", `rename → ${renamed.text}`);
+      const level = await api.req("PATCH", `/api/v1/categories/${important.id}`, { body: { visibility: "private" } });
+      expect(level.status === 200 && level.json.visibility === "private", `category level → ${level.text}`);
+      expect((await api.req("PATCH", `/api/v1/categories/${important.id}`, { body: { visibility: "loud" } })).status === 400, "unknown level refused");
+      expect((await api.req("PATCH", `/api/v1/categories/${important.id}`, { body: { visibility: null } })).json.visibility === null, "back to the module default");
       expect((await api.req("PATCH", `/api/v1/categories/${important.id}`, { body: { name: "SCHOOL" } })).status === 400, "rename to a used name");
 
       expect((await api.req("DELETE", `/api/v1/categories/${school.json.id}`)).status === 204, "delete");
