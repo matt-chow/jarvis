@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import type { ModuleProps } from "../App";
 import { Icon } from "../components/icons";
 import { Button, Panel, inputClass } from "../components/ui";
+import { ShareControl } from "../components/ShareControl";
 import { useHabits, type HabitsState } from "../hooks/useHabits";
 import { EVERY_DAY, MILESTONES, WEEKDAY_LETTERS, WEEKDAY_NAMES, completion, dayState, describeDays, gridWeeks, lastDays, weekday, type DayState, type HabitView } from "../lib/habits";
 import { longDate } from "../lib/journal";
@@ -274,6 +275,10 @@ function HabitEditor({ habit, state, onDone }: { habit: HabitView; state: Habits
         <span className="label">Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} className={inputClass} />
       </label>
+      <div className="flex flex-col gap-1">
+        <span className="label">who sees it</span>
+        <ShareControl kind="habit" id={habit.id} summary={{ field: "checkins", label: "Streak only" }} />
+      </div>
       <DayPicker value={days} onChange={setDays} />
       <div className="flex flex-wrap items-center gap-1.5 pt-1">
         <Button type="submit" variant="primary" className={small} disabled={!changed || !name.trim() || days.length === 0}>

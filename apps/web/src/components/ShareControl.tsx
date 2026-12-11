@@ -20,28 +20,36 @@ const LEVELS: readonly [Level, string][] = [
   ["together", "Together"],
 ];
 
-export function ShareControl({ kind, id }: { kind: ShareKind; id: string }) {
+/** `summary`: a field the partner can be shown without (habits: the days, keeping the streak). */
+export function ShareControl({ kind, id, summary }: { kind: ShareKind; id: string; summary?: { field: string; label: string } }) {
   const online = useOnline();
   const [level, setLevel] = useState<Level>();
+  const [omit, setOmit] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string>();
   useEffect(() => {
     if (!online) return;
     let live = true;
-    void shares().then((list) => live && setLevel(list.find((s) => s.kind === kind && s.item_id === id)?.level ?? "private"));
+    void shares().then((list) => {
+      const s = list.find((s) => s.kind === kind && s.item_id === id);
+      if (!live) return;
+      setLevel(s?.level ?? "private");
+      setOmit(s?.omit ?? []);
+    });
     return () => {
       live = false;
     };
   }, [kind, id, online]);
   if (level === undefined) return null;
 
-  const choose = async (next: Level) => {
-    if (next === level || busy) return;
+  const choose = async (next: Level, nextOmit?: string[]) => {
+    if ((next === level && !nextOmit) || busy) return;
     setBusy(true);
     setNote(undefined);
     try {
-      const out = await api.setVisibility(kind, id, { level: next });
+      const out = await api.setVisibility(kind, id, { level: next, omit: nextOmit });
       cache = undefined;
+      if (nextOmit && out.status === "applied") setOmit(nextOmit);
       if (out.status === "applied") setLevel(out.level);
       else setNote(next === "together" ? "Asked your partner to make this joint." : "Asked your partner to end the joint item.");
     } catch (e) {
@@ -69,6 +77,18 @@ export function ShareControl({ kind, id }: { kind: ShareKind; id: string }) {
           </button>
         ))}
       </span>
+      {level !== "private" && summary && (
+        <label className="inline-flex items-center gap-1.5 text-xs text-muted">
+          <input
+            type="checkbox"
+            className="size-4 accent-[var(--color-accent)]"
+            checked={omit.includes(summary.field)}
+            disabled={busy}
+            onChange={(e) => void choose(level, e.target.checked ? [...omit, summary.field] : omit.filter((f) => f !== summary.field))}
+          />
+          {summary.label}
+        </label>
+      )}
       {level !== "private" && (
         <a href={`#/together?thread=${kind}:${encodeURIComponent(id)}`} className="text-xs text-link underline">
           Comments

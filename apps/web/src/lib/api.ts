@@ -463,7 +463,7 @@ export class Api {
 
   // ---- Together (D-052) ----
   together = () => this.call<TogetherOverview>("GET", "/api/v1/together");
-  setVisibility = (kind: ShareKind, id: string, change: { level: Level; comments?: boolean; completion?: Share["completion"] }) =>
+  setVisibility = (kind: ShareKind, id: string, change: { level: Level; comments?: boolean; completion?: Share["completion"]; omit?: string[] }) =>
     this.call<LevelOutcome>("PUT", `/api/v1/together/visibility/${kind}/${encodeURIComponent(id)}`, change);
   privacy = () => this.call<PrivacySummary>("GET", "/api/v1/privacy/migration");
   migratePrivacy = () => this.call<PrivacySummary>("POST", "/api/v1/privacy/migration");

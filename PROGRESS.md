@@ -218,6 +218,15 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M2 slice 2: shared habits (D-063)
+- A Visible or joint habit shows the partner its streak and the last 30 days
+  of check-ins (progress); "Streak only" in the habit editor leaves the days
+  out (summary, `omit: ["checkins"]`; `detail: summary` works for habits too).
+  The Together screen lists habits with their streak.
+- shortcut: the partner view counts days in UTC.
+- Checks: core tests, clippy (core and wasm), web typecheck, `lib` tests,
+  smoke (all passed).
+
 ### 2026-12-11 — Together v2, M2 slice 1: joint tasks (D-063)
 - Per-person completion: with `completion = each` every partner checks off
   their own part (`task_completions`); the task closes when both have, and

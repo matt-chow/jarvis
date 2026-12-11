@@ -1269,6 +1269,16 @@ async function local() {
       // Taking it yourself applies; handing it to the partner asks them.
       expect((await api.req("PUT", `${t}/assign/task/${tid}`, { body: { assignee_id: "both" } })).status === 200, "assign both");
       expect((await partner.req("PUT", `${t}/assign/task/${tid}`, { body: { assignee_id: "nobody" } })).status === 400, "unknown assignee refused");
+      // A Visible habit shows its progress; "streak only" hides the days.
+      const habit = await api.req("POST", "/api/v1/habits", { body: { name: "Stretch", days: [0, 1, 2, 3, 4, 5, 6] } });
+      await api.req("PUT", `/api/v1/habits/${habit.json.id}/checkins/${new Date().toISOString().slice(0, 10)}`);
+      const seenHabit = async () => (await partner.req("GET", t)).json.shared.find((s) => s.item_id === habit.json.id);
+      expect((await api.req("PUT", `${t}/visibility/habit/${habit.json.id}`, { body: { level: "visible", omit: [] } })).status === 200, "habit visible");
+      const full = await seenHabit();
+      expect(full?.item.checkins?.length === 1 && full.item.streak >= 1, `habit progress → ${JSON.stringify(full)}`);
+      expect((await api.req("PUT", `${t}/visibility/habit/${habit.json.id}`, { body: { level: "visible", omit: ["checkins"] } })).status === 200, "streak only");
+      const brief = await seenHabit();
+      expect(brief && !("checkins" in brief.item) && typeof brief.item.streak === "number", `habit summary → ${JSON.stringify(brief)}`);
       // A new shared event, created once on acceptance; busy time has no titles.
       await api.req("POST", "/api/v1/events", { body: { title: "Private dentist", start_date: "2031-03-04", start_time: "10:00", end_time: "11:00", timezone: "UTC", visibility: "private" } });
       const ev = await partner.req("POST", `${t}/proposals`, { body: { action: "create", kind: "event", item: { title: "Dinner", start_date: "2031-03-04", start_time: "19:00", end_time: "21:00" } } });

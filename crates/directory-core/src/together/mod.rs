@@ -96,6 +96,8 @@ impl Kind {
             Self::BudgetTransaction => &["note", "payee"],
             // A summary category leaves its transactions out.
             Self::BudgetCategory => &["transactions"],
+            // A summary habit shows its streak, not the days.
+            Self::Habit => &["checkins"],
             Self::Project => &["description"],
             Self::Reminder => &["notes"],
             _ => &[],
@@ -722,10 +724,12 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
 
     fn check_detail(kind: Kind, d: Option<Detail>) -> Result<Option<Detail>, TogetherError> {
         match d {
-            Some(Detail::Summary) if kind != Kind::BudgetCategory => Err(TogetherError::Invalid(
-                "detail",
-                "summary is for budget categories".into(),
-            )),
+            Some(Detail::Summary) if !matches!(kind, Kind::BudgetCategory | Kind::Habit) => {
+                Err(TogetherError::Invalid(
+                    "detail",
+                    "summary is for budget categories and habits".into(),
+                ))
+            }
             d => Ok(d),
         }
     }
@@ -751,8 +755,13 @@ impl<'a, R: TogetherRepository, I: Items, E: Entropy + ?Sized> TogetherService<'
         };
         let mut omit = Self::check_omit(input.kind, &input.omit)?;
         let detail = Self::check_detail(input.kind, input.detail)?;
-        if detail == Some(Detail::Summary) && !omit.iter().any(|f| f == "transactions") {
-            omit.push("transactions".into());
+        // A summary leaves out the kind's only omittable field (transactions, check-ins).
+        if detail == Some(Detail::Summary) {
+            for f in input.kind.omittable() {
+                if !omit.iter().any(|o| o == f) {
+                    omit.push((*f).into());
+                }
+            }
         }
         Self::check_assignee(&h, input.kind, &input.assignee_id)?;
         let mut payload = Payload {

@@ -13,9 +13,7 @@ use crate::zone::IntlZones;
 use crate::{bindings, entropy::WebCryptoEntropy, try_or_respond};
 use directory_core::calendar::{CalendarError, CalendarService, EventPatch, NewEvent};
 use directory_core::files::{FileError, FileService};
-use directory_core::habits::{
-    HabitError, HabitPatch, HabitRepository, HabitService, NewHabit, MAX_HABITS,
-};
+use directory_core::habits::{HabitError, HabitPatch, HabitService, NewHabit};
 use directory_core::identity::Principal;
 use directory_core::preferences::PreferencesService;
 use directory_core::projects::{NewProject, ProjectError, ProjectPatch, ProjectService};
@@ -94,12 +92,9 @@ impl WorkerItems {
                     .map_err(event_err)?;
                 rows(all, |t| (t.id.clone(), t.updated_at))?
             }
-            Kind::Habit => {
-                let all = HabitRepository::list(&self.habits()?, &owner.user_id, MAX_HABITS)
-                    .await
-                    .map_err(ItemError::Backend)?;
-                rows(all, |t| (t.id.clone(), t.updated_at))?
-            }
+            Kind::Habit => rows(self.habit_views(owner).await?, |v| {
+                (v.habit.id.clone(), v.habit.updated_at)
+            })?,
             Kind::Project => {
                 let repo = self.projects()?;
                 let all = ProjectService::new(&repo, e, self.now)
@@ -113,6 +108,19 @@ impl WorkerItems {
     }
     fn habits(&self) -> std::result::Result<D1HabitRepository, ItemError> {
         self.db().map(D1HabitRepository::new)
+    }
+    /// Habits with the last 30 days of check-ins and the streak.
+    // shortcut: "today" is the UTC date, so the newest day can be off by one near midnight; pass the owner's zone if partners notice.
+    async fn habit_views(
+        &self,
+        owner: &Principal,
+    ) -> std::result::Result<Vec<directory_core::habits::HabitView>, ItemError> {
+        let repo = self.habits()?;
+        let today = validate::civil_from_days(self.now.div_euclid(86_400_000));
+        HabitService::new(&repo, &WebCryptoEntropy, self.now)
+            .list(owner, &today, 30)
+            .await
+            .map_err(habit_err)
     }
     fn projects(&self) -> std::result::Result<D1ProjectRepository, ItemError> {
         self.db().map(D1ProjectRepository::new)
@@ -204,17 +212,15 @@ impl Items for WorkerItems {
                     Err(_) => return Err(ItemError::Backend("files".into())),
                 }
             }
-            Kind::Habit => {
-                let repo = self.habits()?;
-                match HabitService::new(&repo, &WebCryptoEntropy, self.now)
-                    .get(owner, id)
-                    .await
-                {
-                    Ok(h) => Some((h.updated_at, to_value(&h)?)),
-                    Err(HabitError::NotFound) => None,
-                    Err(e) => return Err(habit_err(e)),
-                }
-            }
+            Kind::Habit => match self
+                .habit_views(owner)
+                .await?
+                .into_iter()
+                .find(|v| v.habit.id == id)
+            {
+                Some(v) => Some((v.habit.updated_at, to_value(&v)?)),
+                None => None,
+            },
             Kind::Project => {
                 let repo = self.projects()?;
                 match ProjectService::new(&repo, &WebCryptoEntropy, self.now)

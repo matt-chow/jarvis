@@ -456,7 +456,7 @@ function SharedRow({
   const item = s.item;
   const isBudget = s.kind.startsWith("budget_");
   const line = isBudget ? budgetLine(s, currency) : undefined;
-  const title = line?.title ?? (typeof item.title === "string" ? item.title : "(untitled)");
+  const title = line?.title ?? (typeof item.title === "string" ? item.title : typeof item.name === "string" ? item.name : "(untitled)");
   const done = item.status === "done";
   const joint = s.level === "together";
   const each = s.completion === "each";
@@ -464,7 +464,9 @@ function SharedRow({
   const checked = each ? iDid : done;
   const when =
     line?.when ??
-    (s.kind === "event"
+    (s.kind === "habit"
+      ? `${Number(item.streak ?? 0)}-day streak${Array.isArray(item.checkins) ? ` · ${item.checkins.length} of the last 30 days` : ""}`
+      : s.kind === "event"
       ? `${String(item.start_date ?? "")}${item.start_time ? ` ${String(item.start_time)}` : ""}${item.timezone ? ` (${String(item.timezone)})` : ""}`
       : item.due_date
         ? `Due ${String(item.due_date)}`
@@ -485,7 +487,7 @@ function SharedRow({
           {done ? "DONE" : "TASK"}
         </span>
       ) : (
-        <span aria-hidden className="font-mono text-xs text-muted">{isBudget ? "$" : "EVT"}</span>
+        <span aria-hidden className="font-mono text-xs text-muted">{isBudget ? "$" : s.kind === "habit" ? "HAB" : "EVT"}</span>
       )}
       <span className={`flex-1 ${done ? "text-muted line-through" : ""}`}>
         {title}

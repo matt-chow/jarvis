@@ -948,7 +948,7 @@ fn a_summary_category_leaves_its_transactions_out() {
     share_as(&w, "a", Kind::BudgetCategory, "c1", Some(Detail::Summary));
     let shared = block_on(w.svc(2).shared_items(&who("b"))).unwrap();
     assert_eq!(shared[0].item, json!({ "name": "Food", "spent": 9000 }));
-    // Summary is only for categories.
+    // Summary is only for categories and habits.
     let mut bad = proposal(Action::Share, Some("t1"), Value::Null);
     bad.detail = Some(Detail::Summary);
     assert!(block_on(w.svc(2).propose(&who("a"), bad)).is_err());
@@ -1019,4 +1019,17 @@ fn a_per_person_task_closes_when_both_have_checked_it_off() {
         (back.item["status"].as_str(), back.done_by),
         (Some("todo"), vec!["b".to_string()])
     );
+}
+
+#[test]
+fn a_summary_habit_shows_its_streak_not_its_days() {
+    let w = World::new();
+    w.store.put(
+        "a",
+        "h1",
+        json!({ "name": "Run", "streak": 4, "checkins": ["2026-12-10"] }),
+    );
+    share_as(&w, "a", Kind::Habit, "h1", Some(Detail::Summary));
+    let shared = block_on(w.svc(2).shared_items(&who("b"))).unwrap();
+    assert_eq!(shared[0].item, json!({ "name": "Run", "streak": 4 }));
 }
