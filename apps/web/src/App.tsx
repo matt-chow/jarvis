@@ -5,6 +5,7 @@ import { JoinScreen } from "./components/JoinScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon } from "./components/icons";
 import { installGlobalErrorReporting } from "./hooks/reportError";
+import { api } from "./lib/api";
 import { PlayerProvider } from "./components/Player";
 import { QuickTask } from "./components/QuickTask";
 import { ShortcutsDialog } from "./components/shell/ShortcutsDialog";
@@ -108,6 +109,11 @@ export function App() {
   const sw = useServiceWorker();
   const session = useSession(online);
   const sync = useSync(online);
+  // D-063: the one-time move of older items to Visible. The server runs it once per person.
+  const verified = session.status.kind === "signed-in" && session.status.verified;
+  useEffect(() => {
+    if (verified && online) void api.migratePrivacy().catch(() => {});
+  }, [verified, online]);
   const [help, setHelp] = useState(false);
   // `#/join?invite=…` (D-051): the partner join screen, before or instead of sign-in.
   // `#/authorize?…` (D-055): connect Claude or ChatGPT, after the passkey sign-in.

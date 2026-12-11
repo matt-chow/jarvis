@@ -5,6 +5,7 @@ import { AssistantsPanel } from "../components/AssistantsPanel";
 import { AutomationsPanel } from "./AutomationsPanel";
 import { NotificationSettings } from "../components/NotificationSettings";
 import { PartnerPanel } from "../components/PartnerPanel";
+import { PrivacyPanel } from "../components/PrivacyPanel";
 import { Button, Panel } from "../components/ui";
 import { reportIfUnauthorized } from "../hooks/useSession";
 import { localDb } from "../lib/db";
@@ -194,6 +195,10 @@ export function Settings({ online, session }: ModuleProps) {
 
       <div className="lg:col-span-2">
         <PartnerPanel online={online} />
+      </div>
+
+      <div className="lg:col-span-2">
+        <PrivacyPanel online={online} />
       </div>
 
       <Panel

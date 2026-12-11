@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { useOnline } from "../hooks/useOnline";
-import { api, type Share } from "../lib/api";
+import { reportIfUnauthorized } from "../hooks/useSession";
+import { api, ApiError, type Level, type Share, type ShareKind } from "../lib/api";
+import { levelMessage } from "../lib/together";
 
-// Private/Shared marker on a task or event (D-052). Everything starts
-// private; sharing is proposed on the Together screen and the partner accepts.
+// Who sees an item (D-063): Private (only you), Visible (your partner reads
+// it), Together (joint). Private↔Visible applies at once; joining or leaving
+// Together is asked of the partner.
 
 let cache: { at: number; shares: Promise<Share[]> } | undefined;
 const shares = () => {
@@ -11,30 +14,71 @@ const shares = () => {
   return cache.shares;
 };
 
-export function ShareControl({ kind, id }: { kind: "task" | "event"; id: string }) {
+const LEVELS: readonly [Level, string][] = [
+  ["private", "Private"],
+  ["visible", "Visible"],
+  ["together", "Together"],
+];
+
+export function ShareControl({ kind, id }: { kind: ShareKind; id: string }) {
   const online = useOnline();
-  const [shared, setShared] = useState<boolean>();
+  const [level, setLevel] = useState<Level>();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string>();
   useEffect(() => {
     if (!online) return;
     let live = true;
-    void shares().then((list) => live && setShared(list.some((s) => s.kind === kind && s.item_id === id)));
+    void shares().then((list) => live && setLevel(list.find((s) => s.kind === kind && s.item_id === id)?.level ?? "private"));
     return () => {
       live = false;
     };
   }, [kind, id, online]);
-  if (shared === undefined) return null;
-  return shared ? (
+  if (level === undefined) return null;
+
+  const choose = async (next: Level) => {
+    if (next === level || busy) return;
+    setBusy(true);
+    setNote(undefined);
+    try {
+      const out = await api.setVisibility(kind, id, { level: next });
+      cache = undefined;
+      if (out.status === "applied") setLevel(out.level);
+      else setNote(next === "together" ? "Asked your partner to make this joint." : "Asked your partner to end the joint item.");
+    } catch (e) {
+      reportIfUnauthorized(e);
+      setNote(e instanceof ApiError ? levelMessage(e.code) : "Can't reach the server right now.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <a href="#/together" className="inline-flex items-center gap-1.5 rounded-lg border-2 border-edge px-2.5 py-1 text-xs text-link">
-        Shared · changes need your partner
-      </a>
-      <a href={`#/together?thread=${kind}:${encodeURIComponent(id)}`} className="text-xs text-link underline">
-        Comments
-      </a>
+      <span role="radiogroup" aria-label="Who sees this" className="inline-flex overflow-hidden rounded-lg border-2 border-edge text-xs">
+        {LEVELS.map(([l, label]) => (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            aria-checked={level === l}
+            disabled={busy}
+            onClick={() => void choose(l)}
+            className={`min-h-8 px-2.5 ${level === l ? "bg-accent font-bold text-accent-ink" : "bg-panel text-muted hover:text-ink"} disabled:opacity-60`}
+          >
+            {label}
+          </button>
+        ))}
+      </span>
+      {level !== "private" && (
+        <a href={`#/together?thread=${kind}:${encodeURIComponent(id)}`} className="text-xs text-link underline">
+          Comments
+        </a>
+      )}
+      {note && (
+        <span role="status" className="text-xs text-muted">
+          {note}
+        </span>
+      )}
     </span>
-  ) : (
-    <a href={`#/together?share=${kind}:${encodeURIComponent(id)}`} className="inline-flex items-center gap-1.5 rounded-lg border-2 border-edge px-2.5 py-1 text-xs text-muted hover:text-ink">
-      Private · share…
-    </a>
   );
 }

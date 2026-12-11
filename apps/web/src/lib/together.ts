@@ -1,6 +1,6 @@
 // Together (D-052): what the partner sees, what waits for whom, and free time
 // in both zones. Pure helpers, unit-tested; the screen is modules/Together.tsx.
-import type { Proposal, SharedItem, Slot, TogetherOverview } from "./api";
+import type { Level, Proposal, ShareKind, SharedItem, Slot, TogetherOverview } from "./api";
 
 export type SharedKind = "task" | "event" | "file" | "budget_category" | "budget_transaction" | "budget_goal";
 
@@ -106,3 +106,33 @@ const MESSAGES: Record<string, string> = {
 };
 
 export const togetherMessage = (code: string): string => MESSAGES[code] ?? `Request failed (${code}).`;
+
+/** Kinds whose new items take a level (D-063), with the system default. */
+export const PRIVACY_MODULES: readonly { kind: ShareKind; label: string; system: Level }[] = [
+  { kind: "event", label: "Calendar", system: "visible" },
+  { kind: "task", label: "Tasks", system: "visible" },
+  { kind: "habit", label: "Habits", system: "visible" },
+  { kind: "budget_goal", label: "Goals", system: "visible" },
+  { kind: "project", label: "Projects", system: "visible" },
+];
+
+/** The level a new item gets: the module preference, else the system default. */
+export const defaultLevel = (kind: ShareKind, prefs: Partial<Record<ShareKind, Level>> | undefined): Level =>
+  prefs?.[kind] ?? PRIVACY_MODULES.find((m) => m.kind === kind)?.system ?? "private";
+
+/** Why the one-time move kept an item private, in words. */
+export const EXCEPTION_REASON: Record<string, string> = {
+  access_revoked: "you stopped sharing it",
+  proposal_pending: "a sharing request is still open",
+  previously_shared: "it was shared before",
+  share_not_accepted: "a share was declined",
+};
+
+/** A visibility error in words. */
+export function levelMessage(code: string): string {
+  if (code === "no_partner") return "Invite a partner first.";
+  if (code === "not_found") return "Only the owner can change this.";
+  if (code === "session_required") return "Sign in on this device to change this.";
+  if (code === "exists") return "A request for this is already waiting.";
+  return "Couldn't change who sees this. Try again.";
+}

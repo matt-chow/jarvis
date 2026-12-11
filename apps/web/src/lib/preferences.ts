@@ -1,5 +1,6 @@
 /** Owner preferences (mirrors directory-core `preferences`). */
 import type { Hours } from "./planner";
+import type { Level, ShareKind } from "./api";
 
 export type WidgetId = "capture" | "today" | "reminders" | "habits" | "notes" | "budget" | "music" | "status" | "modules";
 
@@ -19,6 +20,8 @@ export interface Preferences {
   planner?: Hours;
   /** How JARVIS schedules sessions (D-048). */
   jarvis?: JarvisPrefs;
+  /** Module defaults for new items (D-063); missing kinds use the system default. */
+  privacy?: Partial<Record<ShareKind, Level>>;
 }
 
 /** Mirrors directory-core `preferences::JarvisPrefs`. */
@@ -41,6 +44,7 @@ export interface PreferencesPatch {
   together?: Layout<TogetherWidgetId> | null;
   planner?: Hours | null;
   jarvis?: JarvisPrefs | null;
+  privacy?: Partial<Record<ShareKind, Level>> | null;
 }
 
 export const WIDGETS: readonly { id: WidgetId; label: string; summary: string }[] = [
@@ -74,6 +78,8 @@ export function applyPreferencesPatch(p: Preferences, patch: PreferencesPatch): 
   else if (patch.planner) next.planner = { ...patch.planner, work_days: [...new Set(patch.planner.work_days)].sort((a, b) => a - b) };
   if (patch.jarvis === null) delete next.jarvis;
   else if (patch.jarvis) next.jarvis = patch.jarvis;
+  if (patch.privacy === null) delete next.privacy;
+  else if (patch.privacy) next.privacy = patch.privacy;
   return next;
 }
 

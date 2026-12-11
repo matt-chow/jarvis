@@ -118,7 +118,21 @@ export interface OAuthApproval {
   scopes: AssistantScope[];
 }
 
-export type ShareKind = "task" | "event" | "file" | "budget_category" | "budget_transaction" | "budget_goal";
+export type ShareKind =
+  | "task"
+  | "event"
+  | "file"
+  | "budget_category"
+  | "budget_transaction"
+  | "budget_goal"
+  | "habit"
+  | "project"
+  | "note"
+  | "reminder"
+  | "journal"
+  | "inbox";
+/** D-063: Private = no share row; Visible = the partner reads; Together = joint. */
+export type Level = "private" | "visible" | "together";
 export type ProposalAction = "share" | "unshare" | "create" | "update" | "delete" | "assign";
 export type ProposalStatus = "pending" | "applying" | "accepted" | "declined" | "countered" | "withdrawn" | "stale" | "failed";
 
@@ -130,6 +144,20 @@ export interface Share {
   detail: "full" | "summary";
   assignee_id: string | null;
   shared_at: number;
+  level: Exclude<Level, "private">;
+  comments: boolean;
+  completion: "single" | "each";
+}
+
+/** `PUT together/visibility`: applied now (200) or asked of the partner (202). */
+export type LevelOutcome = { status: "applied"; level: Level; share: Share | null } | { status: "proposed"; proposal: Proposal };
+
+export interface PrivacySummary {
+  ran_at: number | null;
+  rolled_back_at: number | null;
+  /** Items made Visible by the one-time move, per kind. */
+  visible: Record<string, number>;
+  exceptions: { kind: ShareKind; item_id: string; level: Level; reason: string }[];
 }
 
 /** A shared item as the caller may see it: the owner's omitted fields are gone. */
@@ -433,6 +461,13 @@ export class Api {
 
   // ---- Together (D-052) ----
   together = () => this.call<TogetherOverview>("GET", "/api/v1/together");
+  setVisibility = (kind: ShareKind, id: string, change: { level: Level; comments?: boolean }) =>
+    this.call<LevelOutcome>("PUT", `/api/v1/together/visibility/${kind}/${encodeURIComponent(id)}`, change);
+  privacy = () => this.call<PrivacySummary>("GET", "/api/v1/privacy/migration");
+  migratePrivacy = () => this.call<PrivacySummary>("POST", "/api/v1/privacy/migration");
+  rollbackPrivacy = () => this.call<PrivacySummary>("POST", "/api/v1/privacy/migration/rollback");
+  bulkPrivacy = (kind: ShareKind, level: Exclude<Level, "together">) =>
+    this.call<{ changed: number }>("POST", "/api/v1/privacy/bulk", { kind, level });
   myShares = async () => (await this.call<{ shares: Share[] }>("GET", "/api/v1/together/shares")).shares;
   propose = (p: NewProposal) => this.call<Proposal>("POST", "/api/v1/together/proposals", p);
   decideProposal = (id: string, verb: "accept" | "decline" | "withdraw") =>

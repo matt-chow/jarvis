@@ -234,7 +234,11 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
   `privacy/bulk`. Comments need `comments = 1`.
 - Checks: core tests (261) and clippy (core, worker wasm); `npm run smoke`
   all passed (new Visible/Together/migration steps).
-- Not yet: the UI (selectors, Settings › Privacy, boot-time migration call),
+- UI: a Private/Visible/Together selector in task and event details
+  (replaces the Private/Shared marker), Settings › Privacy (module defaults,
+  change-all, the move summary with its exceptions, undo), and the app calls
+  the move once signed in. Checks: web typecheck, `lib` tests (240).
+- Not yet: selectors in quick capture and context menus,
   category-level defaults on the server (client resolves them).
 
 ### 2026-12-10 — Categories module replaces Projects (D-062)

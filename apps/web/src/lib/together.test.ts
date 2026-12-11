@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Proposal, SharedItem, TogetherOverview } from "./api";
-import { describeProposal, eventFromSlot, inbox, togetherMessage } from "./together";
+import { defaultLevel, describeProposal, eventFromSlot, inbox, levelMessage, togetherMessage } from "./together";
 
 const p = (over: Partial<Proposal>): Proposal => ({
   id: "p",
@@ -23,7 +23,7 @@ const p = (over: Partial<Proposal>): Proposal => ({
 });
 
 const shared: SharedItem[] = [
-  { kind: "task", item_id: "t1", owner_id: "a", omit: [], detail: "full", assignee_id: null, shared_at: 1, version: 1, item: { title: "Groceries" }, mine: true },
+  { kind: "task", item_id: "t1", owner_id: "a", omit: [], detail: "full", assignee_id: null, shared_at: 1, level: "together", comments: true, completion: "single", version: 1, item: { title: "Groceries" }, mine: true },
 ];
 
 describe("together (D-052)", () => {
@@ -74,5 +74,18 @@ describe("together (D-052)", () => {
   it("explains server codes", () => {
     expect(togetherMessage("stale")).toMatch(/changed/);
     expect(togetherMessage("weird")).toBe("Request failed (weird).");
+  });
+});
+
+describe("visibility levels (D-063)", () => {
+  it("uses the module preference, else the system default, else private", () => {
+    expect(defaultLevel("task", undefined)).toBe("visible");
+    expect(defaultLevel("task", { task: "private" })).toBe("private");
+    expect(defaultLevel("budget_transaction", undefined)).toBe("private");
+    expect(defaultLevel("note", { task: "visible" })).toBe("private");
+  });
+  it("names the errors a person can act on", () => {
+    expect(levelMessage("no_partner")).toBe("Invite a partner first.");
+    expect(levelMessage("weird")).toMatch(/Try again/);
   });
 });
