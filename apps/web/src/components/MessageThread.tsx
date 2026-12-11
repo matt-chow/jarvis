@@ -39,6 +39,7 @@ export function MessageThread({
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string>();
   const [draft, setDraft] = useState("");
+  const [tall, setTall] = useState(false);
   const marked = useRef(0);
   const end = useRef<HTMLLIElement>(null);
 
@@ -127,8 +128,20 @@ export function MessageThread({
   const label = thread === CHAT ? `Message ${partnerName}` : "Add a comment";
 
   return (
-    <Panel title={title} actions={thread === CHAT ? undefined : <a className="text-sm text-link underline" href="#/together?thread=chat">Back to chat</a>}>
-      <ol aria-label={title} aria-live="polite" className="flex max-h-96 flex-col gap-2 overflow-y-auto">
+    <Panel
+      title={title}
+      actions={
+        thread === CHAT ? (
+          <button type="button" className="text-sm text-link underline" aria-expanded={tall} onClick={() => setTall(!tall)}>
+            {tall ? "Compact" : "Expand"}
+          </button>
+        ) : (
+          <a className="text-sm text-link underline" href="#/together?thread=chat">Back to chat</a>
+        )
+      }
+    >
+      {/* Compact chat (D-063, M7): a short strip by default, so the dashboard stays in view. */}
+      <ol aria-label={title} aria-live="polite" className={`flex ${tall ? "max-h-96" : "max-h-44"} flex-col gap-2 overflow-y-auto`}>
         {!loaded && online && <li className="text-sm text-muted">Loading…</li>}
         {loaded && messages.length === 0 && pending.length === 0 && !error && (
           <li className="text-sm text-muted">{thread === CHAT ? `No messages yet. Say hi to ${partnerName}.` : "No comments yet."}</li>

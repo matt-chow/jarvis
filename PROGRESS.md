@@ -217,6 +217,15 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 ---
 
 ## Log
+
+### 2026-12-11 — Together v2, M7: compact chat, revocation audit (D-063)
+- The Together chat is a short strip by default (Expand / Compact toggle).
+- Revocation audit: every API response is `no-store`, the service worker
+  never caches `/api/*`, and partner data (shared items, busy times, jar,
+  rhythm, chat) is fetched live and never written to IndexedDB, so unsharing,
+  making an item private or unlinking takes effect on the partner's next load.
+  Assistants: disconnect in Settings revokes the token (D-055).
+
 ### 2026-12-11 — Together v2, M7: assistants, music, quotas (D-063)
 - MCP knows the three contexts: `visibility` (private/visible/together) on
   create_task and create_event, and the instructions say never to reveal a
