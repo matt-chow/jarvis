@@ -1,7 +1,7 @@
 import { Icon } from "../components/icons";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ModuleProps } from "../App";
-import { DayAgenda, EntryForm, ItemDetails, PlannerSettings, ScheduleTask, type EntryKind } from "../components/planner/Details";
+import { AgendaView, DayAgenda, EntryForm, ItemDetails, PlannerSettings, ScheduleTask, type EntryKind } from "../components/planner/Details";
 import { longDay, shortDate } from "../components/planner/format";
 import { MonthView } from "../components/planner/MonthView";
 import { SplitTasks } from "../components/planner/SplitTasks";
@@ -27,7 +27,7 @@ import { durationLabel, fromMinutes, wallClock } from "../lib/time";
 // a tasks pane (D-050, remembered per device); visible hours are remembered
 // per device too.
 
-type View = "month" | "week" | "day";
+type View = "month" | "week" | "day" | "agenda";
 
 type Panel =
   | { kind: "inbox" }
@@ -110,10 +110,10 @@ export function Calendar({ online }: ModuleProps) {
   const deepView = useHashParam("view");
   useEffect(() => {
     if (deepDate && /^\d{4}-\d{2}-\d{2}$/.test(deepDate)) setAnchor(deepDate);
-    if (deepView === "month" || deepView === "week" || deepView === "day") setPrefs({ view: deepView });
+    if (deepView === "month" || deepView === "week" || deepView === "day" || deepView === "agenda") setPrefs({ view: deepView });
   }, [deepDate, deepView]);
 
-  const days = useMemo(() => (view === "day" ? [anchor] : weekDates(anchor)), [view, anchor]);
+  const days = useMemo(() => (view === "day" ? [anchor] : view === "agenda" ? Array.from({ length: 14 }, (_, n) => addDays(anchor, n)) : weekDates(anchor)), [view, anchor]);
   const month = monthOf(anchor);
   const [from, to] = useMemo((): [string, string] => {
     if (view === "month") {
@@ -166,7 +166,7 @@ export function Calendar({ online }: ModuleProps) {
 
   const go = (delta: number) => {
     if (view === "month") setAnchor(`${shiftMonth(month, delta)}-01`);
-    else setAnchor(addDays(anchor, delta * (view === "week" ? 7 : 1)));
+    else setAnchor(addDays(anchor, delta * (view === "agenda" ? 14 : view === "week" ? 7 : 1)));
   };
   const setView = (v: View) => setPrefs({ view: v });
   const openDay = (d: string) => {
@@ -203,7 +203,7 @@ export function Calendar({ online }: ModuleProps) {
     if (placing?.id === t.id) setPlacing(undefined);
     else {
       setPlacing(t);
-      if (view === "month") setView("week");
+      if (view === "month" || view === "agenda") setView("week");
       if (panelOverlays()) setPanel(undefined);
     }
   };
@@ -234,7 +234,7 @@ export function Calendar({ online }: ModuleProps) {
   const failed = !events.events && !blocks.blocks && !loading;
   const offline = !online || events.stale || blocks.stale;
   const error = events.error || blocks.error || tasks.error;
-  const title = view === "month" ? monthLabel(month) : view === "week" ? `${shortDate(days[0])} – ${shortDate(days[6])} ${days[6].slice(0, 4)}` : longDay(anchor);
+  const title = view === "month" ? monthLabel(month) : view !== "day" ? `${shortDate(days[0])} – ${shortDate(days.at(-1)!)} ${days.at(-1)!.slice(0, 4)}` : longDay(anchor);
   const isCurrent = view === "month" ? month === monthOf(today) : days.includes(today);
 
   const panelContent = (): { title: string; body: ReactNode } | undefined => {
@@ -363,7 +363,7 @@ export function Calendar({ online }: ModuleProps) {
           </h2>
         </div>
         <div role="radiogroup" aria-label="Calendar view" className="ml-auto flex rounded-full border-2 border-edge bg-panel p-0.5">
-          {(["month", "week", "day"] as View[]).map((v) => (
+          {(["month", "week", "day", "agenda"] as View[]).map((v) => (
             <button
               key={v}
               type="button"
@@ -520,6 +520,8 @@ export function Calendar({ online }: ModuleProps) {
                 Try again
               </Button>
             </div>
+          ) : view === "agenda" ? (
+            <AgendaView days={days} items={shown} today={today} partner={couple && who.who === "all" ? "Partner" : undefined} onSelect={select} onOpenDay={openDay} />
           ) : view === "month" ? (
             <MonthView
               month={month}
@@ -565,7 +567,7 @@ export function Calendar({ online }: ModuleProps) {
               }
             />
           )}
-          {view !== "month" && (
+          {(view === "week" || view === "day") && (
             <p className="mt-2 text-[11px] text-muted">
               Drag across empty time to create · drag entries to move, their bottom edge to resize · drop tasks from Unscheduled · arrow keys move a focused entry
               (Shift resizes) · Ctrl+Z undoes. Times are in {planner.zone}.

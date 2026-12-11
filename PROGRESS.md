@@ -218,6 +218,14 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M3 slice 4: agenda and side-by-side (D-063)
+- Calendar gains an Agenda view: two weeks from the anchor, only the days
+  that have something, each day opening the day view. With a partner and
+  the All filter, each agenda day shows You and Partner side by side (joint
+  items in both; the partner's private time as anonymous Busy). The day/week
+  help text no longer shows in Month or Agenda. Hideable event fields were
+  already in place (notes, location via `omit`, M1).
+
 ### 2026-12-11 — Together v2, M3 slice 3: Our Rhythm (D-063)
 - Migration 0039 (schema v39): `household_rhythm`, one JSON row per
   household. `GET/PUT /api/v1/together/rhythm`: up to 14 weekly times

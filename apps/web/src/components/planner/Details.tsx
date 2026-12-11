@@ -1,3 +1,4 @@
+import { byWho } from "../../lib/couple";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { Planner, Spot } from "../../hooks/usePlanner";
 import { BLOCK_STATUS_LABELS, type BlockStatus } from "../../lib/blocks";
@@ -792,26 +793,7 @@ export function DayAgenda(props: { date: string; items: CalItem[]; onSelect: (i:
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-base font-semibold">{longDay(props.date)}</h3>
-      {list.length === 0 ? (
-        <p className="text-sm text-muted">Nothing planned.</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {list.map((i) => (
-            <li key={i.key}>
-              <button type="button" onClick={() => props.onSelect(i)} className="w-full rounded-sm px-2 py-1.5 text-left hover:bg-sunken">
-                <span className={`block text-sm ${i.done ? "line-through" : ""}`}>
-                  {itemMark(i)}
-                  {i.title}
-                </span>
-                <span className="font-mono text-[11px] text-muted">
-                  {isTimed(i) ? `${clockLabel(i.start)}–${clockLabel(i.end)} · ` : i.kind === "deadline" ? "due · " : i.kind === "reminder" ? "" : "all day · "}
-                  {itemKindLabel(i)}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {list.length === 0 ? <p className="text-sm text-muted">Nothing planned.</p> : <AgendaRows items={list} onSelect={props.onSelect} />}
       <div className="flex gap-1.5">
         <Button className={small} variant="primary" onClick={props.onNew}>
           + New
@@ -821,6 +803,59 @@ export function DayAgenda(props: { date: string; items: CalItem[]; onSelect: (i:
         </Button>
       </div>
     </div>
+  );
+}
+
+function AgendaRows(props: { items: CalItem[]; onSelect: (i: CalItem) => void }) {
+  return (
+    <ul className="flex flex-col gap-1">
+      {props.items.map((i) => (
+        <li key={i.key}>
+          <button type="button" onClick={() => props.onSelect(i)} className="w-full rounded-sm px-2 py-1.5 text-left hover:bg-sunken">
+            <span className={`block text-sm ${i.done ? "line-through" : ""}`}>
+              {itemMark(i)}
+              {i.title}
+            </span>
+            <span className="font-mono text-[11px] text-muted">
+              {isTimed(i) ? `${clockLabel(i.start)}–${clockLabel(i.end)} · ` : i.kind === "deadline" ? "due · " : i.kind === "reminder" ? "" : "all day · "}
+              {itemKindLabel(i)}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The agenda view (D-063, M3): the days that have something, in order. */
+export function AgendaView(props: { days: string[]; items: CalItem[]; today: string; partner?: string; onSelect: (i: CalItem) => void; onOpenDay: (d: string) => void }) {
+  const byDay = props.days.map((d) => [d, props.items.filter((i) => i.date === d).sort((a, b) => (a.start ?? -1) - (b.start ?? -1))] as const).filter(([, l]) => l.length);
+  if (!byDay.length) return <p className="rounded-lg border-2 border-edge bg-panel p-4 text-sm text-muted">Nothing planned in these two weeks.</p>;
+  return (
+    <ol className="flex flex-col gap-3">
+      {byDay.map(([d, list]) => (
+        <li key={d} className="rounded-lg border-2 border-edge bg-panel p-3">
+          <h3 className="mb-1">
+            <button type="button" onClick={() => props.onOpenDay(d)} className={`text-sm font-semibold hover:underline ${d === props.today ? "text-accent" : ""}`}>
+              {longDay(d)}
+              {d === props.today && " · today"}
+            </button>
+          </h3>
+          {props.partner ? (
+            <div className="grid grid-cols-2 gap-2">
+              {([["You", byWho(list, "me")], [props.partner, byWho(list, "partner")]] as const).map(([name, l]) => (
+                <section key={name} aria-label={name} className="min-w-0">
+                  <p className="label px-2">{name}</p>
+                  {l.length ? <AgendaRows items={l} onSelect={props.onSelect} /> : <p className="px-2 text-xs text-muted">Free</p>}
+                </section>
+              ))}
+            </div>
+          ) : (
+            <AgendaRows items={list} onSelect={props.onSelect} />
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 
