@@ -1092,3 +1092,16 @@ fn scheduled_sessions_block_time_and_skipped_ones_free_it() {
         (9 * 3_600_000, 10 * 3_600_000 + 1_800_000)
     );
 }
+
+#[test]
+fn work_hours_and_buffers_shrink_the_free_time() {
+    let day = crate::validate::days_from_civil("2026-12-10") * 86_400_000; // a Thursday
+    let h = 3_600_000;
+    let work = slots::work_busy(&FakeZones, "UTC", None, "2026-12-10", "2026-12-12");
+    // Thursday and Friday 09–17; Saturday is off.
+    assert_eq!(work.len(), 2);
+    assert_eq!((work[0].start - day, work[0].end - day), (9 * h, 17 * h));
+    let padded = slots::pad(&work[..1], 15);
+    assert_eq!(padded[0].start - day, 9 * h - 900_000);
+    assert_eq!(padded[0].end - day, 17 * h + 900_000);
+}

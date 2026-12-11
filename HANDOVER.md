@@ -1,10 +1,26 @@
 # Handover
 
-Base commit: de0e227
+Base commit: 8c644f4
 From: claude → To: (either; no handoff in progress)
 Updated: 2026-12-11
 
 ## Directory Together v2.0 (owner goal, 2026-12-10; D-063)
+- Status: M1 and M2 are committed and pushed (0e1e0f7, 5efe635, c23ce66,
+  434e256, 532a49f). M3 slice 1 (couple calendar filter, anonymous busy
+  blocks, sessions count as busy) is 8c644f4. Smoke passes at every slice.
+  **Not deployed**: staging needs migrations 0037 and 0038 (schema v38),
+  so take a D1 bookmark first.
+- In progress: M3 (native calendar). Left: Find a Time buffers, preferred
+  windows and work hours; Our Rhythm with an expiring override; an agenda
+  view; side-by-side schedules; hideable fields.
+- Next steps, in the goal's order: finish M3, then M4 couples dashboard,
+  M5 mutual decisions (most of D-052 is already `needs_approval`), M6 Date
+  Jar/rituals/timeline, M7 chat/music/MCP/security, M8 tests, docs, staging.
+- Known gaps: the who-sees-it picker is only in Notes among the personal
+  kinds (not Reminders, Journal, Inbox); journal entries have no create hook.
+- Working tree: clean.
+
+### Earlier (M1 entry, 2026-12-11)
 - Status: M1 (Private/Visible/Together) is committed and pushed: backend
   be703e5 (migration 0037, schema v37), UI de0e227. Smoke passed; core and
   web lib tests pass. **Not deployed**: staging needs migration 0037 first,

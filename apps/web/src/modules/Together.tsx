@@ -688,11 +688,22 @@ function ShareSomething({ budget, shared, partnerName, busy, run }: { budget?: B
   );
 }
 
+// Preferred windows, in each partner's own zone.
+const WINDOWS = {
+  any: { label: "Any time (08–22)" },
+  morning: { label: "Mornings", after: "08:00", before: "12:00" },
+  afternoon: { label: "Afternoons", after: "12:00", before: "17:00" },
+  evening: { label: "Evenings", after: "17:00", before: "22:00" },
+} as const;
+
 function FindTime({ myZone, partnerName, busy, run }: { myZone: string | null; partnerName: string; busy: boolean; run: Run }) {
   const today = localDate();
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(addDays(today, 7));
   const [minutes, setMinutes] = useState(60);
+  const [buffer, setBuffer] = useState(0);
+  const [span, setSpan] = useState<keyof typeof WINDOWS>("any");
+  const [avoidWork, setAvoidWork] = useState(false);
   const [title, setTitle] = useState("");
   const [slots, setSlots] = useState<Slot[]>();
   const [error, setError] = useState<string>();
@@ -700,7 +711,7 @@ function FindTime({ myZone, partnerName, busy, run }: { myZone: string | null; p
   const find = async () => {
     setError(undefined);
     try {
-      setSlots(await api.togetherSlots(from, to, minutes));
+      setSlots(await api.togetherSlots(from, to, minutes, { buffer, ...WINDOWS[span], avoidWork }));
     } catch (e) {
       reportIfUnauthorized(e);
       setError(describe(e));
@@ -734,6 +745,30 @@ function FindTime({ myZone, partnerName, busy, run }: { myZone: string | null; p
             ))}
           </select>
         </label>
+        <label className="flex flex-col gap-1 text-xs text-muted">
+          When
+          <select className={inputClass} value={span} onChange={(e) => setSpan(e.target.value as keyof typeof WINDOWS)}>
+            {Object.entries(WINDOWS).map(([k, w]) => (
+              <option key={k} value={k}>
+                {w.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-muted">
+          Buffer
+          <select className={inputClass} value={buffer} onChange={(e) => setBuffer(Number(e.target.value))}>
+            {[0, 15, 30, 60].map((m) => (
+              <option key={m} value={m}>
+                {m ? `${m} min either side` : "None"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 self-end text-xs text-muted">
+          <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={avoidWork} onChange={(e) => setAvoidWork(e.target.checked)} />
+          Outside work hours
+        </label>
         <div className="sm:col-span-3">
           <Button type="submit" disabled={busy}>
             Find free times
@@ -744,7 +779,7 @@ function FindTime({ myZone, partnerName, busy, run }: { myZone: string | null; p
       {slots && (
         <div className="mt-3 flex flex-col gap-2">
           {slots.length === 0 ? (
-            <p className="text-sm text-muted">No time you're both free (08:00–22:00 in each zone). Try other dates or a shorter length.</p>
+            <p className="text-sm text-muted">No time you're both free in that window. Try other dates, a shorter length or less buffer.</p>
           ) : (
             <>
               <label className="flex flex-col gap-1 text-xs text-muted">

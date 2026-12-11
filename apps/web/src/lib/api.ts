@@ -486,8 +486,15 @@ export class Api {
   settle = (s: { id: string; amount: number; date: string; note: string }) => this.call<Settlement>("POST", "/api/v1/together/settlements", s);
   partnerBusy = (from: string, to: string) =>
     this.call<{ timezone: string; busy: Busy[] }>("GET", `/api/v1/together/busy?${new URLSearchParams({ from, to, minutes: "30" })}`);
-  togetherSlots = async (from: string, to: string, minutes: number) =>
-    (await this.call<{ slots: Slot[] }>("GET", `/api/v1/together/slots?${new URLSearchParams({ from, to, minutes: String(minutes) })}`)).slots;
+  /** Free times for both; `after`/`before` (HH:MM) in each partner's zone, a buffer around busy time, and optionally outside work hours. */
+  togetherSlots = async (from: string, to: string, minutes: number, opts: { buffer?: number; after?: string; before?: string; avoidWork?: boolean } = {}) => {
+    const q = new URLSearchParams({ from, to, minutes: String(minutes) });
+    if (opts.buffer) q.set("buffer", String(opts.buffer));
+    if (opts.after) q.set("after", opts.after);
+    if (opts.before) q.set("before", opts.before);
+    if (opts.avoidWork) q.set("work", "avoid");
+    return (await this.call<{ slots: Slot[] }>("GET", `/api/v1/together/slots?${q}`)).slots;
+  };
 
   // ---- Tasks ----
   tasks = async (filter: TaskFilter = "all") =>

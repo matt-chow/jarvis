@@ -3,6 +3,7 @@
 
 use crate::blocks::{BlockStatus, TimeBlock};
 use crate::calendar::{occurrences, Event};
+use crate::preferences::Planner;
 use crate::reminders::zone::{local_at, local_to_utc, ZoneClock, MINUTE_MS};
 use crate::validate;
 use serde::Serialize;
@@ -239,6 +240,50 @@ pub fn find(
                 .iter()
                 .filter_map(|z| local(clock, z, start))
                 .collect(),
+        })
+        .collect()
+}
+
+/// Busy time widened by a buffer on each side (travel, breathing room).
+pub fn pad(busy: &[Busy], minutes: u32) -> Vec<Busy> {
+    let m = i64::from(minutes) * MINUTE_MS;
+    busy.iter()
+        .map(|b| Busy {
+            start: b.start - m,
+            end: b.end + m,
+            all_day: b.all_day,
+        })
+        .collect()
+}
+
+/// Working hours on working days as busy time (the client's default is
+/// 09:00–17:00, Monday to Friday, when none are set).
+pub fn work_busy(
+    clock: &impl ZoneClock,
+    zone: &str,
+    hours: Option<&Planner>,
+    from: &str,
+    to: &str,
+) -> Vec<Busy> {
+    let (start, end, days) = match hours {
+        Some(h) => (
+            validate::clock(&h.day_start, false).unwrap_or(9 * 60),
+            validate::clock(&h.day_end, true).unwrap_or(17 * 60),
+            h.work_days.clone(),
+        ),
+        None => (9 * 60, 17 * 60, vec![0, 1, 2, 3, 4]),
+    };
+    let n = validate::days_from_civil(to) - validate::days_from_civil(from);
+    (0..=n.clamp(0, MAX_DAYS + 1))
+        .map(|d| validate::add_days(from, d))
+        // 1970-01-01 was a Thursday (3, Monday = 0).
+        .filter(|date| days.contains(&((validate::days_from_civil(date) + 3).rem_euclid(7) as u8)))
+        .filter_map(|date| {
+            Some(Busy {
+                start: local_to_utc(clock, zone, &date, start)?,
+                end: local_to_utc(clock, zone, &date, end)?,
+                all_day: false,
+            })
         })
         .collect()
 }

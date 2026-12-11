@@ -1304,6 +1304,11 @@ async function local() {
       const slots = await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-03-05&minutes=90`);
       expect(slots.status === 200 && slots.json.slots.length > 0 && slots.json.slots[0].local.length === 2, `slots ${slots.text}`);
       expect((await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-06-04`)).status === 400, "range capped");
+      // Evenings only, outside work hours, with a buffer: every slot starts at 17:00 or later in each zone.
+      const eve = await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-03-05&minutes=60&after=17:00&before=22:00&buffer=30&work=avoid`);
+      expect(eve.status === 200 && eve.json.slots.length > 0 && eve.json.slots.every((s) => s.local.every((l) => l.time >= "17:00")), `evening slots ${eve.text}`);
+      expect((await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-03-05&after=20:00&before=09:00`)).status === 400, "window backwards");
+      expect((await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-03-05&buffer=500`)).status === 400, "buffer capped");
 
       // Shared budget (D-053): only what was shared, in the detail chosen.
       const today = new Date().toISOString().slice(0, 10);

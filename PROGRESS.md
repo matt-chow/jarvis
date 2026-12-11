@@ -218,6 +218,14 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M3 slice 2: Find a Time options (D-063)
+- Find a time takes a preferred window (any, mornings, afternoons,
+  evenings; in each partner's own zone), a buffer around busy time (0–120
+  min) and "outside work hours" (each partner's planner hours, 09–17 Mon–Fri
+  when unset). One tap still proposes the slot as a joint event; an empty
+  calendar is never taken as a yes. Core `slots::pad` and
+  `slots::work_busy` (tested); smoke checks evening slots and the 400s.
+
 ### 2026-12-11 — Together v2, M3 slice 1: the couple calendar (D-063)
 - Calendar has a Whose calendar filter (All, Me, Partner, Together) once a
   partner has joined. The partner's Visible and Together events show with

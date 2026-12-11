@@ -810,7 +810,55 @@ pub async fn busy(req: Request, rc: RouteContext<()>) -> Result<Response> {
 pub async fn find_slots(req: Request, rc: RouteContext<()>) -> Result<Response> {
     let c = try_or_respond!(ctx(&req, &rc).await?);
     let r = try_or_respond!(range(&req)?);
-    let both = try_or_respond!(busy_both(&c, &r).await?);
+    let mut both = try_or_respond!(busy_both(&c, &r).await?);
+    let url = req.url()?;
+    let get = |name: &str| {
+        url.query_pairs()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.into_owned())
+    };
+    let buffer = match get("buffer").map(|b| b.parse::<u32>()) {
+        None => 0,
+        Some(Ok(b)) if b <= 120 => b,
+        _ => return error_with(400, "invalid_input", "buffer: 0 to 120 minutes"),
+    };
+    // Preferred window, in each partner's own zone; waking hours by default.
+    let clock = |name: &str, end: bool, default: u32| match get(name) {
+        None => Some(default),
+        Some(t) => validate::clock(&t, end).ok(),
+    };
+    let window = match (
+        clock("after", false, slots::WAKE_START),
+        clock("before", true, slots::WAKE_END),
+    ) {
+        (Some(a), Some(b)) if b > a => (a, b),
+        _ => return error_with(400, "invalid_input", "after, before: HH:MM, after first"),
+    };
+    let avoid_work = get("work").as_deref() == Some("avoid");
+    for (user, zone, busy) in both.iter_mut() {
+        let mut more = slots::pad(busy, buffer);
+        if avoid_work {
+            let hours = match c.items.db() {
+                Ok(db) => PreferencesService::new(&D1PreferencesRepository::new(db), c.now)
+                    .get(&Principal {
+                        user_id: user.clone(),
+                        method: directory_core::identity::AuthMethod::Session,
+                    })
+                    .await
+                    .ok()
+                    .and_then(|p| p.planner),
+                Err(_) => None,
+            };
+            more.extend(slots::work_busy(
+                &IntlZones,
+                zone,
+                hours.as_ref(),
+                &r.from,
+                &r.to,
+            ));
+        }
+        *busy = more;
+    }
     let found = slots::find(
         &IntlZones,
         Person {
@@ -824,7 +872,7 @@ pub async fn find_slots(req: Request, rc: RouteContext<()>) -> Result<Response> 
         &r.from,
         &r.to,
         r.minutes,
-        (slots::WAKE_START, slots::WAKE_END),
+        window,
         c.now,
     );
     json(
