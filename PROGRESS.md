@@ -218,6 +218,15 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M2 slice 3: recurring splits (D-063)
+- Migration 0038 (schema v38): a recurring expense can carry the partner's
+  share; each posted occurrence is split. A split expense (one-off or posted)
+  becomes Visible unless the request chose a level, so the ledger counts it
+  once. Budgets already had selective disclosure (summary categories), unequal
+  splits, goals and settlement by the one owed (D-053).
+- Checks: core tests (263), clippy (core and wasm), web typecheck, budget
+  tests, smoke (all passed). Staging needs 0037 and 0038.
+
 ### 2026-12-11 — Together v2, M2 slice 2: shared habits (D-063)
 - A Visible or joint habit shows the partner its streak and the last 30 days
   of check-ins (progress); "Streak only" in the habit editor leaves the days

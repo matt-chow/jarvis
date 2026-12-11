@@ -77,6 +77,8 @@ export interface Template {
   active: boolean;
   created_at: number;
   updated_at: number;
+  /** The partner's share of each posted expense. */
+  split?: number | null;
 }
 
 export interface BudgetData {
@@ -143,6 +145,7 @@ export interface TemplateInput {
   cadence: Cadence;
   next_date: string;
   active: boolean;
+  split?: number | null;
 }
 
 export interface Inputs {

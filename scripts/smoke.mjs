@@ -1323,6 +1323,12 @@ async function local() {
       expect(paid.status === 201 && paid.json.to_id !== paid.json.from_id, `settle ${paid.status} ${paid.text}`);
       expect((await api.req("POST", `${t}/settlements`, { body: { id: paid.json.id, amount: 3000, date: today, note: "groceries" } })).status === 201, "settle retry-safe");
       expect((await api.req("GET", `${t}/ledger`)).json.balance === 0, "settled");
+      // A recurring split (D-063): each posted occurrence is split and counted once.
+      const rent = await api.req("POST", "/api/v1/budget/templates", { body: { kind: "expense", account_id: acct.json.id, amount: 100000, payee: "Rent", cadence: "monthly", next_date: today, split: 40000 } });
+      expect(rent.status === 201 && rent.json.split === 40000, `recurring split ${rent.text}`);
+      const posted = await api.req("POST", `/api/v1/budget/templates/${rent.json.id}/post`, { body: { id: "d".repeat(32) } });
+      expect(posted.status === 201 && posted.json.transaction.split === 40000, `posted ${posted.text}`);
+      expect((await partner.req("GET", `${t}/ledger`)).json.balance === -40000, "partner owes the share of rent");
 
       // Partner chat and comments (D-057): retry-safe sends, unread, read markers.
       const m = "/api/v1/messages";

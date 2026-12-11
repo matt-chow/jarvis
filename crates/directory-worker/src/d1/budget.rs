@@ -22,7 +22,7 @@ impl D1BudgetRepository {
 const ACCOUNT: &str = "id, owner_id, name, kind, opening_balance, archived, created_at, updated_at";
 const CATEGORY: &str = "id, owner_id, name, kind, color, monthly_budget, created_at, updated_at";
 const TRANSACTION: &str = "id, owner_id, kind, account_id, to_account_id, category_id, amount, date, payee, note, template_id, created_at, updated_at, split, plan";
-const TEMPLATE: &str = "id, owner_id, kind, account_id, to_account_id, category_id, amount, payee, cadence, next_date, anchor_day, active, created_at, updated_at";
+const TEMPLATE: &str = "id, owner_id, kind, account_id, to_account_id, category_id, amount, payee, cadence, next_date, anchor_day, active, created_at, updated_at, split";
 const GOAL: &str = "id, owner_id, name, target, saved, target_date, created_at, updated_at";
 
 fn table(e: Entity) -> (&'static str, &'static str) {
@@ -150,6 +150,7 @@ struct TemplateRow {
     active: f64,
     created_at: f64,
     updated_at: f64,
+    split: Option<f64>,
 }
 
 impl From<TemplateRow> for Template {
@@ -169,6 +170,7 @@ impl From<TemplateRow> for Template {
             active: r.active != 0.0,
             created_at: r.created_at as i64,
             updated_at: r.updated_at as i64,
+            split: r.split.map(|s| s as i64),
         }
     }
 }
@@ -259,6 +261,7 @@ fn values(owner_id: &str, item: &Item) -> Vec<JsValue> {
             flag(t.active),
             int(t.created_at),
             int(t.updated_at),
+            opt_int(t.split),
         ],
         Item::Goal(g) => vec![
             text(&g.id),

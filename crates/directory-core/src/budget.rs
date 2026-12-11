@@ -148,6 +148,9 @@ pub struct Template {
     pub active: bool,
     pub created_at: i64,
     pub updated_at: i64,
+    /// The partner's share of each posted expense (D-063).
+    #[serde(default)]
+    pub split: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -231,6 +234,21 @@ pub struct TemplateInput {
     pub next_date: String,
     #[serde(default = "yes")]
     pub active: bool,
+    #[serde(default)]
+    pub split: Option<i64>,
+}
+
+/// The partner's share: expenses only, between zero and the amount.
+fn split_of(kind: Flow, amount: i64, split: Option<i64>) -> Result<Option<i64>, BudgetError> {
+    match split {
+        Some(_) if kind != Flow::Expense => {
+            Err(BudgetError::Invalid("split", "only expenses are split"))
+        }
+        Some(s) if !(0..=amount).contains(&s) => {
+            Err(BudgetError::Invalid("split", "between zero and the amount"))
+        }
+        s => Ok(s),
+    }
 }
 
 fn yes() -> bool {
@@ -624,15 +642,7 @@ impl<'a, R: BudgetRepository, E: Entropy + ?Sized> BudgetService<'a, R, E> {
             input.category_id.as_deref(),
         )?;
         let amt = amount("amount", input.amount, true)?;
-        let split = match input.split {
-            Some(_) if input.kind != Flow::Expense => {
-                return Err(BudgetError::Invalid("split", "only expenses are split"))
-            }
-            Some(s) if !(0..=amt).contains(&s) => {
-                return Err(BudgetError::Invalid("split", "between zero and the amount"))
-            }
-            s => s,
-        };
+        let split = split_of(input.kind, amt, input.split)?;
         Ok(Transaction {
             id,
             owner_id: p.user_id.clone(),
@@ -672,6 +682,7 @@ impl<'a, R: BudgetRepository, E: Entropy + ?Sized> BudgetService<'a, R, E> {
             return Err(BudgetError::Invalid("cadence", "unknown cadence"));
         }
         let next_date = date("next_date", &input.next_date)?;
+        let amt = amount("amount", input.amount, true)?;
         Ok(Template {
             id,
             owner_id: p.user_id.clone(),
@@ -679,7 +690,7 @@ impl<'a, R: BudgetRepository, E: Entropy + ?Sized> BudgetService<'a, R, E> {
             account_id: input.account_id,
             to_account_id: input.to_account_id,
             category_id: input.category_id,
-            amount: amount("amount", input.amount, true)?,
+            amount: amt,
             payee: payee(&input.payee)?,
             cadence: input.cadence,
             anchor_day: day_of(&next_date),
@@ -687,6 +698,7 @@ impl<'a, R: BudgetRepository, E: Entropy + ?Sized> BudgetService<'a, R, E> {
             active: input.active,
             created_at,
             updated_at: self.now,
+            split: split_of(input.kind, amt, input.split)?,
         })
     }
 
@@ -999,7 +1011,7 @@ impl<'a, R: BudgetRepository, E: Entropy + ?Sized> BudgetService<'a, R, E> {
             date: tpl.next_date.clone(),
             payee: tpl.payee.clone(),
             note: String::new(),
-            split: None,
+            split: tpl.split,
             plan: None,
         };
         let txn = self.transaction(p, &b, txn_id.into(), self.now, Some(tpl.id.clone()), input)?;
@@ -1477,14 +1489,15 @@ mod tests {
                 cadence: "monthly".into(),
                 next_date: "2026-10-31".into(),
                 active: true,
+                split: Some(75_000),
             },
         ))
         .unwrap();
         assert_eq!(rent.anchor_day, 31);
         let (t, tpl) = block_on(s.post(&p, &rent.id, &id(7))).unwrap();
         assert_eq!(
-            (t.date.as_str(), t.amount, t.template_id.as_deref()),
-            ("2026-10-31", 150_000, Some(rent.id.as_str()))
+            (t.date.as_str(), t.amount, t.template_id.as_deref(), t.split),
+            ("2026-10-31", 150_000, Some(rent.id.as_str()), Some(75_000))
         );
         assert_eq!(tpl.next_date, "2026-11-30");
         assert_eq!(
@@ -1512,6 +1525,7 @@ mod tests {
                         cadence: String::new(),
                         next_date: "2026-11-01".into(),
                         active: true,
+                        split: None,
                     }
                 }
             )),

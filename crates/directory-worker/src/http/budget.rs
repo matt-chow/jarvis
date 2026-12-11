@@ -6,7 +6,7 @@ use crate::{bindings, d1::D1BudgetRepository, entropy::WebCryptoEntropy, try_or_
 use directory_core::budget::BudgetRepository;
 use directory_core::budget::{
     AccountInput, BudgetError, BudgetService, CategoryInput, Entity, GoalInput, TemplateInput,
-    TransactionInput,
+    Transaction, TransactionInput,
 };
 use directory_core::identity::Principal;
 use directory_core::together::{Action, Kind};
@@ -117,8 +117,15 @@ pub async fn create(mut req: Request, rc: RouteContext<()>) -> Result<Response> 
             s.create_category(p, i).await.map(|v| json(201, &v))
         }
         Entity::Transaction => {
-            let i: TransactionInput = try_or_respond!(read_json(&mut req).await?);
-            s.create_transaction(p, i).await.map(|v| json(201, &v))
+            let raw: Value = try_or_respond!(read_json(&mut req).await?);
+            let i: TransactionInput = try_or_respond!(parse(raw.clone())?);
+            match s.create_transaction(p, i).await {
+                Ok(t) => {
+                    split_visible(&rc.env, p, &t, &raw).await;
+                    Ok(json(201, &t))
+                }
+                Err(e) => Err(e),
+            }
         }
         Entity::Template => {
             let i: TemplateInput = try_or_respond!(read_json(&mut req).await?);
@@ -242,10 +249,13 @@ pub async fn post(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
         .post(&c.principal, &id_param(&rc), &input.id)
         .await
     {
-        Ok((transaction, template)) => json(
-            201,
-            &body!({ "transaction": transaction, "template": template }),
-        ),
+        Ok((transaction, template)) => {
+            split_visible(&rc.env, &c.principal, &transaction, &Value::Null).await;
+            json(
+                201,
+                &body!({ "transaction": transaction, "template": template }),
+            )
+        }
         Err(e) => budget_error(e),
     }
 }
@@ -287,4 +297,21 @@ async fn owner_view(c: &Ctx, kind: Entity, id: &str, proposed: Response) -> Resu
     }?;
     resp.headers_mut().set("Directory-Proposal", &header)?;
     Ok(resp)
+}
+
+/// A split expense is the partner's business: unless the request chose a
+/// level, it becomes Visible so the shared ledger can count it (D-063).
+async fn split_visible(env: &worker::Env, p: &Principal, t: &Transaction, raw: &Value) {
+    if !t.split.is_some_and(|s| s > 0) {
+        return;
+    }
+    let mut raw = if raw.is_object() {
+        raw.clone()
+    } else {
+        body!({})
+    };
+    if raw.get("visibility").is_none() {
+        raw["visibility"] = "visible".into();
+    }
+    together::apply_level(env, p, Kind::BudgetTransaction, &t.id, &raw).await;
 }

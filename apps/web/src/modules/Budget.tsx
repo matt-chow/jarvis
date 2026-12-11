@@ -554,7 +554,7 @@ function TransactionForm(props: {
     if (share === undefined) return setProblem("Enter your partner's share as a number, like 6.25.");
     if (share !== null && (share < 0 || share > base.amount)) return setProblem("Your partner's share can't be more than the amount.");
     const txn: TransactionInput = { ...base, date, note: note.trim(), split: share, plan: initial && "plan" in initial ? (initial.plan ?? null) : null };
-    const tpl: TemplateInput = { ...base, next_date: date, cadence, active: initial && "active" in initial ? initial.active : true };
+    const tpl: TemplateInput = { ...base, next_date: date, cadence, split: share, active: initial && "active" in initial ? initial.active : true };
     const p = checkTransaction(data, recurring ? tpl : txn);
     if (minor === undefined) return setProblem("Enter the amount as a number, like 12.50.");
     if (p) return setProblem(p);
@@ -642,7 +642,7 @@ function TransactionForm(props: {
             <input className={inputClass} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
         )}
-        {!recurring && kind === "expense" && (
+        {kind === "expense" && (
           <label className={field}>
             Partner's share (shared expense)
             <span className="flex gap-2">
@@ -1025,7 +1025,7 @@ function Recurring({ data, state, today }: { data: BudgetData; state: BudgetStat
   const money = (v: number) => formatMoney(v, data.currency);
   const sorted = [...data.templates].sort((a, b) => Number(b.active) - Number(a.active) || a.next_date.localeCompare(b.next_date));
   const save = (id?: string) => async (i: TemplateInput) =>
-    (await state.save("templates", { kind: i.kind, account_id: i.account_id, to_account_id: i.to_account_id, category_id: i.category_id, amount: i.amount, payee: i.payee, cadence: i.cadence, next_date: i.next_date, active: i.active }, id)) !== undefined && (setEditing(undefined), true);
+    (await state.save("templates", { kind: i.kind, account_id: i.account_id, to_account_id: i.to_account_id, category_id: i.category_id, amount: i.amount, payee: i.payee, cadence: i.cadence, next_date: i.next_date, active: i.active, split: i.split ?? null }, id)) !== undefined && (setEditing(undefined), true);
   return (
     <Panel title={`recurring · ${data.templates.filter((t) => t.active).length} active`} actions={<Button className={small} onClick={() => setEditing("new")}>Add recurring</Button>}>
       <p className="mb-3 max-w-prose text-sm text-muted">Rent, pay, and subscriptions. Each date stays pending until you record it, so the totals only include money that actually moved.</p>
