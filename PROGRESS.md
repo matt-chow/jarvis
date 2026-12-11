@@ -218,6 +218,14 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M8: docs, tests, handover (D-063)
+- docs/ARCHITECTURE.md: the D-063 routes (visibility, assign, joint edits,
+  privacy move and bulk, rhythm, jar, the slot finder's buffer/window/work
+  params, the partner-write quota). docs/DECISIONS.md: D-063 addendum for
+  M3–M7 and known limits. HANDOVER.md: status, owner steps, iPhone checks.
+- Checks: core tests 269, web lib tests (couple, together, preferences),
+  smoke. `npm run ci` and the staging deploy wait for the owner.
+
 ### 2026-12-11 — Together v2, M7: compact chat, revocation audit (D-063)
 - The Together chat is a short strip by default (Expand / Compact toggle).
 - Revocation audit: every API response is `no-store`, the service worker

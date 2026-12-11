@@ -1699,3 +1699,29 @@ mutual decisions only.
 - **Cost.** `load_many` lists a kind in one query when more than four items
   are shared, so Visible-by-default stays inside D1's per-request limit.
   The 2,000 cap counts joint rows only.
+- **Calendar (M3).** One native calendar with All/Me/Partner/Together,
+  day/week/month/agenda, and You/Partner side by side in the agenda. The
+  partner's private time is anonymous busy blocks; only scheduled tasks
+  block time. Find a Time takes buffers, a preferred window and
+  outside-work-hours; it only suggests, and an empty calendar is never
+  consent. Our Rhythm (migration 0039) is one recurring household pattern
+  with a pause that expires by itself. No external calendars.
+- **Dashboard (M4).** The Together dashboard keeps one layout per person
+  (D-054) and adds Ours (joint items only) and Our rhythm.
+- **Mutual decisions (M5).** The D-052 refactor is `needs_approval` above;
+  the audit found nothing else to change.
+- **Date Jar (M6).** One jar per household (migration 0040): ideas, soft
+  invitations that only the invited partner answers and that never book
+  time, and memories on Our Timeline; Our Weekend shows what is planned.
+  No counts, streaks or scores.
+- **Chat, music, assistants (M7).** The chat is compact by default. A
+  mini-player follows you outside Music; joining Listen Together pauses
+  your own music and leaving resumes it. MCP tools take `visibility` and
+  the instructions explain the three levels; assistants never reach chat or
+  comments and can't approve. Chat sends, proposals and jar adds share a
+  per-person quota (200 per 10 minutes, fails open). Partner data is never
+  stored on the device and API responses are `no-store`, so revocation is
+  immediate on the next load.
+- **Known limits.** Rhythm and jar dates use UTC "today"; the Ours widget
+  misses repeating events whose first day is outside the window; the
+  side-by-side column says "Partner", not the name.

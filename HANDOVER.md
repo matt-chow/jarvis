@@ -1,10 +1,35 @@
 # Handover
 
-Base commit: 8c644f4
+Base commit: c8c553c (plus the M8 docs commit on top)
 From: claude → To: (either; no handoff in progress)
 Updated: 2026-12-11
 
-## Directory Together v2.0 (owner goal, 2026-12-10; D-063)
+## Directory Together v2.0, M1–M8 code complete (2026-12-11; D-063)
+- Status: every milestone is committed and pushed: M3 (6943153, dce52b1,
+  6eb847b), M4 73caf0b, M5 audit + M6 4ef2020, M7 6b29ba1 and c8c553c, M8
+  docs (ARCHITECTURE routes, D-063 addendum) in the commit after. Smoke,
+  core tests (269), core/worker clippy and web typecheck pass.
+  **Not deployed**: staging needs migrations 0037–0040 (schema v40).
+- In progress: nothing.
+- Next steps (owner):
+  1. Run `npm run ci` (verify + smoke + browser e2e); not run in this goal
+     because AGENTS.md reserves it for the owner.
+  2. Approve the staging deploy: D1 bookmark, `npm run db:migrate:staging`,
+     `npm run deploy:staging`, then `BASE_URL=… npm run smoke`.
+  3. Real-iPhone checks: the mini-player above the tab bar (safe area), Join
+     Listen Together pausing and "Back to my music" resuming your music, the
+     compact chat strip and Expand, the agenda side-by-side columns at phone
+     width, Date Jar invite/answer between two phones, Our Rhythm on both
+     calendars, light/dark on the Together widgets.
+  4. People with a saved Together layout add Ours, Weekend, Date Jar, Our
+     rhythm and Timeline by hand (Home › Dashboard).
+- Known gaps: rhythm/jar use UTC "today"; Ours misses repeating events whose
+  first day is outside the window; the side-by-side column says "Partner";
+  the who-sees-it picker is only in Notes among the personal kinds; journal
+  entries have no create hook; no browser e2e step for the new flows.
+- Working tree: clean after the M8 commit.
+
+### Earlier (M3 slice 1 entry, base 8c644f4)
 - Status: M1 and M2 are committed and pushed (0e1e0f7, 5efe635, c23ce66,
   434e256, 532a49f). M3 slice 1 (couple calendar filter, anonymous busy
   blocks, sessions count as busy) is 8c644f4. Smoke passes at every slice.
