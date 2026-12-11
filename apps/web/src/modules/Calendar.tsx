@@ -11,9 +11,9 @@ import { Button } from "../components/ui";
 import { useHashParam } from "../hooks/useHashParam";
 import { usePlanner, type Spot } from "../hooks/usePlanner";
 import { useReminders } from "../hooks/useReminders";
-import { api, type Busy, type SharedItem } from "../lib/api";
+import { api, type Busy, type Rhythm, type SharedItem } from "../lib/api";
 import { addDays, monthGrid } from "../lib/calendar";
-import { byWho, partnerItems, type Who } from "../lib/couple";
+import { byWho, partnerItems, rhythmItems, type Who } from "../lib/couple";
 import { readDevice, useDevice } from "../lib/device";
 import { monthLabel, monthOf, shiftMonth } from "../lib/journal";
 import { ALL_FILTERS, applyFilters, buildItems, daySummary, unscheduled, weekDates, type CalItem, type Filters, type InboxSort } from "../lib/planner";
@@ -131,7 +131,7 @@ export function Calendar({ online }: ModuleProps) {
   );
   // D-063: the partner's shared events and anonymous busy time; your joint events are marked.
   const [who, setWho] = useLocal<{ who: Who }>("planner:who", { who: "all" });
-  const [couple, setCouple] = useState<{ shared: SharedItem[]; busy: Busy[] }>();
+  const [couple, setCouple] = useState<{ shared: SharedItem[]; busy: Busy[]; rhythm?: Rhythm }>();
   useEffect(() => {
     if (!online) return;
     let live = true;
@@ -139,7 +139,8 @@ export function Calendar({ online }: ModuleProps) {
       const o = await api.together().catch(() => undefined);
       if (!o?.partner) return live && setCouple(undefined);
       const busy = await api.partnerBusy(from, to).then((b) => b.busy, () => [] as Busy[]);
-      if (live) setCouple({ shared: o.shared, busy });
+      const rhythm = await api.rhythm().catch(() => undefined);
+      if (live) setCouple({ shared: o.shared, busy, rhythm });
     })();
     return () => {
       live = false;
@@ -149,7 +150,7 @@ export function Calendar({ online }: ModuleProps) {
     if (!couple) return applyFilters(allItems, filters);
     const joint = new Set(couple.shared.filter((s) => s.kind === "event" && s.mine && s.level === "together").map((s) => s.item_id));
     const mine = allItems.map((i): CalItem => (i.kind === "event" && joint.has(i.id) ? { ...i, who: "together" } : i));
-    return byWho(applyFilters([...mine, ...partnerItems(couple.shared, couple.busy, from, to, planner.zone)], filters), who.who);
+    return byWho(applyFilters([...mine, ...partnerItems(couple.shared, couple.busy, from, to, planner.zone), ...(couple.rhythm ? rhythmItems(couple.rhythm, from, to) : [])], filters), who.who);
   }, [allItems, filters, couple, who.who, from, to, planner.zone]);
   // Suggestions look ahead from today, whatever is on screen.
   const ahead = useMemo(
@@ -181,7 +182,8 @@ export function Calendar({ online }: ModuleProps) {
   // A reminder opens in Reminders; everything else in the side panel.
   const select = (i: CalItem) => {
     if (i.busy) return;
-    if (i.theirs) location.hash = `/together?thread=event:${encodeURIComponent(i.id)}`;
+    if (i.id === "rhythm") location.hash = "/together";
+    else if (i.theirs) location.hash = `/together?thread=event:${encodeURIComponent(i.id)}`;
     else if (i.kind === "reminder") location.hash = `/reminders?reminder=${i.id}`;
     else setPanel({ kind: "item", key: i.key });
   };

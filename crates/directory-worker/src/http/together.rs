@@ -27,6 +27,7 @@ use directory_core::reminders::{ReminderError, ReminderService};
 use directory_core::tasks::Filter as TaskFilter;
 use directory_core::tasks::{NewTask, TaskError, TaskPatch, TaskService};
 use directory_core::together::privacy;
+use directory_core::together::rhythm::Rhythm;
 use directory_core::together::slots::{self, Busy, Person};
 use directory_core::together::{
     Action, ItemError, Items, JointEdit, Kind, Level, LevelChange, LevelOutcome, NewProposal,
@@ -1066,4 +1067,74 @@ pub async fn apply_level(env: &Env, p: &Principal, kind: Kind, id: &str, raw: &V
     if let Err(e) = c.service().after_create(p, kind, id, level, assignee).await {
         worker::console_error!("visibility for new {}: {e:?}", kind.as_str());
     }
+}
+
+/// `GET /api/v1/together/rhythm`: the household's rhythm, a finished pause dropped.
+pub async fn rhythm(req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let h = match c.service().household(&c.principal).await {
+        Ok(h) => h,
+        Err(e) => return together_error(e),
+    };
+    #[derive(serde::Deserialize)]
+    struct Row {
+        body: String,
+    }
+    let Ok(db) = c.items.db() else {
+        return error(502, "backend_unavailable");
+    };
+    let row = match crate::d1::stmt(
+        &db,
+        "SELECT body FROM household_rhythm WHERE household_id = ?1",
+        &[crate::d1::text(&h.id)],
+    ) {
+        Ok(s) => s.first::<Row>(None).await.ok().flatten(),
+        Err(_) => return error(502, "backend_unavailable"),
+    };
+    let stored: Rhythm = row
+        .and_then(|r| serde_json::from_str(&r.body).ok())
+        .unwrap_or_default();
+    json(200, &stored.as_of(&utc_today(c.now)))
+}
+
+/// `PUT /api/v1/together/rhythm`: either partner changes it at once (routine).
+pub async fn set_rhythm(mut req: Request, rc: RouteContext<()>) -> Result<Response> {
+    let c = try_or_respond!(ctx(&req, &rc).await?);
+    let input: Rhythm = try_or_respond!(read_json(&mut req).await?);
+    // shortcut: "today" is the UTC date, so a pause can end a few hours early or late; use the caller's zone if partners notice.
+    let rhythm = match input.validate(&utc_today(c.now)) {
+        Ok(r) => r,
+        Err((field, why)) => return error_with(400, "invalid_input", format!("{field}: {why}")),
+    };
+    let h = match c.service().household(&c.principal).await {
+        Ok(h) => h,
+        Err(e) => return together_error(e),
+    };
+    let Ok(db) = c.items.db() else {
+        return error(502, "backend_unavailable");
+    };
+    let body =
+        serde_json::to_string(&rhythm).map_err(|e| worker::Error::RustError(e.to_string()))?;
+    let saved = match crate::d1::stmt(
+        &db,
+        "INSERT INTO household_rhythm (household_id, body, updated_by, updated_at) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT (household_id) DO UPDATE SET body = ?2, updated_by = ?3, updated_at = ?4",
+        &[
+            crate::d1::text(&h.id),
+            crate::d1::text(&body),
+            crate::d1::text(&c.principal.user_id),
+            crate::d1::int(c.now),
+        ],
+    ) {
+        Ok(s) => s.run().await.is_ok(),
+        Err(_) => false,
+    };
+    if !saved {
+        return error(502, "backend_unavailable");
+    }
+    json(200, &rhythm)
+}
+
+fn utc_today(now: i64) -> String {
+    validate::civil_from_days(now.div_euclid(86_400_000))
 }

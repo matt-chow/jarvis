@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SharedItem } from "./api";
-import { byWho, partnerItems } from "./couple";
+import { byWho, partnerItems, rhythmItems } from "./couple";
 
 const ev = (id: string, level: "visible" | "together", start: string, end: string): SharedItem =>
   ({
@@ -41,5 +41,17 @@ describe("partnerItems", () => {
     expect(byWho(all, "me").map((i) => i.key)).toEqual(["m", items[1].key]);
     expect(byWho(all, "partner")).toHaveLength(3);
     expect(byWho(all, "together").map((i) => i.title)).toEqual(["T2"]);
+  });
+});
+
+describe("rhythmItems", () => {
+  const r = { slots: [{ day: 4, start: "19:00", end: "22:00", label: "Date night" }], paused_until: null };
+  it("marks each Friday, and skips the paused ones", () => {
+    // 2026-12-11 and 2026-12-18 are Fridays.
+    expect(rhythmItems(r, "2026-12-07", "2026-12-20").map((i) => [i.date, i.start, i.title])).toEqual([
+      ["2026-12-11", 1140, "Date night"],
+      ["2026-12-18", 1140, "Date night"],
+    ]);
+    expect(rhythmItems({ ...r, paused_until: "2026-12-11" }, "2026-12-07", "2026-12-20").map((i) => i.date)).toEqual(["2026-12-18"]);
   });
 });

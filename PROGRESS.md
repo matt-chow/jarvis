@@ -218,6 +218,17 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2, M3 slice 3: Our Rhythm (D-063)
+- Migration 0039 (schema v39): `household_rhythm`, one JSON row per
+  household. `GET/PUT /api/v1/together/rhythm`: up to 14 weekly times
+  (day, start, end, label) and `paused_until` (today to 92 days ahead), set
+  by either partner at once. A pause that has ended is dropped on read.
+  Core `together::rhythm` validates (tested).
+- Together › Free time has an Our rhythm editor (add, remove, pause for a
+  week, resume). The calendar shows rhythm times as soft joint markers that
+  never block time or count as busy; tapping one opens Together.
+  Smoke: set, partner reads, bad times and long pauses refused.
+
 ### 2026-12-11 — Together v2, M3 slice 2: Find a Time options (D-063)
 - Find a time takes a preferred window (any, mornings, afternoons,
   evenings; in each partner's own zone), a buffer around busy time (0–120

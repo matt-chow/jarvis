@@ -14,6 +14,7 @@
 //!   only propose.
 
 pub mod privacy;
+pub mod rhythm;
 pub mod slots;
 
 #[cfg(test)]

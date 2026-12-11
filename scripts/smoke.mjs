@@ -1304,6 +1304,13 @@ async function local() {
       const slots = await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-03-05&minutes=90`);
       expect(slots.status === 200 && slots.json.slots.length > 0 && slots.json.slots[0].local.length === 2, `slots ${slots.text}`);
       expect((await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-06-04`)).status === 400, "range capped");
+      // Our Rhythm: either partner sets it at once; a backwards time or a long pause is refused.
+      const fri = { slots: [{ day: 4, start: "19:00", end: "22:00", label: "Date night" }], paused_until: null };
+      expect((await api.req("PUT", `${t}/rhythm`, { body: fri })).status === 200, "rhythm set");
+      const seenRhythm = await partner.req("GET", `${t}/rhythm`);
+      expect(seenRhythm.json.slots?.[0]?.label === "Date night", `partner sees rhythm → ${seenRhythm.text}`);
+      expect((await partner.req("PUT", `${t}/rhythm`, { body: { ...fri, slots: [{ ...fri.slots[0], end: "18:00" }] } })).status === 400, "rhythm end before start");
+      expect((await partner.req("PUT", `${t}/rhythm`, { body: { ...fri, paused_until: "2099-01-01" } })).status === 400, "pause capped");
       // Evenings only, outside work hours, with a buffer: every slot starts at 17:00 or later in each zone.
       const eve = await partner.req("GET", `${t}/slots?from=2031-03-04&to=2031-03-05&minutes=60&after=17:00&before=22:00&buffer=30&work=avoid`);
       expect(eve.status === 200 && eve.json.slots.length > 0 && eve.json.slots.every((s) => s.local.every((l) => l.time >= "17:00")), `evening slots ${eve.text}`);

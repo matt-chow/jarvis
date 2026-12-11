@@ -232,6 +232,12 @@ export interface Busy {
   all_day: boolean;
 }
 
+/** Our Rhythm (D-063): recurring time together, never a booking; `day` 0 = Monday. */
+export interface Rhythm {
+  slots: { day: number; start: string; end: string; label: string }[];
+  paused_until: string | null;
+}
+
 /** A time both partners are free, with each partner's local start. */
 export interface Slot {
   start: number;
@@ -486,6 +492,8 @@ export class Api {
   settle = (s: { id: string; amount: number; date: string; note: string }) => this.call<Settlement>("POST", "/api/v1/together/settlements", s);
   partnerBusy = (from: string, to: string) =>
     this.call<{ timezone: string; busy: Busy[] }>("GET", `/api/v1/together/busy?${new URLSearchParams({ from, to, minutes: "30" })}`);
+  rhythm = () => this.call<Rhythm>("GET", "/api/v1/together/rhythm");
+  setRhythm = (r: Rhythm) => this.call<Rhythm>("PUT", "/api/v1/together/rhythm", r);
   /** Free times for both; `after`/`before` (HH:MM) in each partner's zone, a buffer around busy time, and optionally outside work hours. */
   togetherSlots = async (from: string, to: string, minutes: number, opts: { buffer?: number; after?: string; before?: string; avoidWork?: boolean } = {}) => {
     const q = new URLSearchParams({ from, to, minutes: String(minutes) });

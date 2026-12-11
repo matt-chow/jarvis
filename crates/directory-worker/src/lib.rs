@@ -250,6 +250,8 @@ pub async fn route(req: Request, env: Env) -> Result<Response> {
         .put_async("/api/v1/together/timezone", together::set_timezone)
         .get_async("/api/v1/together/busy", together::busy)
         .get_async("/api/v1/together/slots", together::find_slots)
+        .get_async("/api/v1/together/rhythm", together::rhythm)
+        .put_async("/api/v1/together/rhythm", together::set_rhythm)
         .get_async("/api/v1/together/ledger", together::ledger)
         .post_async("/api/v1/together/settlements", together::settle)
         .put_async(

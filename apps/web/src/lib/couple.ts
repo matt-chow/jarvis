@@ -1,9 +1,9 @@
 // The couple calendar (D-063, M3): the partner's shared events, their
 // private time as anonymous busy blocks, and the All/Me/Partner/Together filter.
-import type { Busy, SharedItem } from "./api";
-import type { CalendarEvent } from "./calendar";
+import type { Busy, Rhythm, SharedItem } from "./api";
+import { addDays, type CalendarEvent } from "./calendar";
 import { buildItems, type CalItem } from "./planner";
-import { wallClock } from "./time";
+import { toMinutes, wallClock } from "./time";
 
 export type Who = "all" | "me" | "partner" | "together";
 
@@ -45,4 +45,21 @@ export function partnerItems(shared: SharedItem[], busy: Busy[], from: string, t
 export function byWho(items: CalItem[], who: Who): CalItem[] {
   if (who === "all") return items;
   return items.filter((i) => (who === "me" ? i.who !== "partner" : who === "partner" ? i.who !== undefined : i.who === "together"));
+}
+
+/** Our Rhythm as soft markers on each matching day (not while paused). Never busy time. */
+export function rhythmItems(r: Rhythm, from: string, to: string): CalItem[] {
+  const out: CalItem[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    if (r.paused_until && d <= r.paused_until) continue;
+    const day = (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;
+    for (const s of r.slots.filter((s) => s.day === day)) {
+      out.push({
+        key: `rhythm:${d}:${s.start}`, kind: "event", id: "rhythm", title: s.label || "Our rhythm", date: d,
+        start: toMinutes(s.start), end: toMinutes(s.end), fixed: false, repeating: true, done: false, skipped: false,
+        taskId: null, projectId: null, fromPrev: false, toNext: false, who: "together", theirs: true,
+      });
+    }
+  }
+  return out;
 }

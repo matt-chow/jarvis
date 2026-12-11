@@ -7,7 +7,7 @@ import { useHashParam } from "../hooks/useHashParam";
 import { usePreferences } from "../hooks/usePreferences";
 import { reportIfUnauthorized } from "../hooks/useSession";
 import { useUnread } from "../hooks/useUnread";
-import { api, ApiError, isNetworkError, type Busy, type Ledger, type Member, type Proposal, type Share, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
+import { api, ApiError, isNetworkError, type Busy, type Ledger, type Member, type Proposal, type Rhythm, type Share, type SharedItem, type Slot, type TogetherOverview } from "../lib/api";
 import { DEFAULT_CURRENCY, formatMoney, parseMoney, toDecimal, type BudgetData } from "../lib/budget";
 import type { CalendarEvent } from "../lib/calendar";
 import type { FileEntry } from "../lib/files";
@@ -208,6 +208,7 @@ export function Together({ online }: { online: boolean }) {
     free: (
       <div className="flex flex-col gap-[var(--gap-grid)]">
         <FindTime myZone={myZone} partnerName={partnerName} busy={busy || !online} run={run} />
+        <OurRhythm online={online} />
         <Panel title="Your time zone">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <StatusChip tone={myZone ? "ok" : "warn"} label="Home zone" value={myZone ?? "not set"} />
@@ -812,6 +813,79 @@ function FindTime({ myZone, partnerName, busy, run }: { myZone: string | null; p
           )}
         </div>
       )}
+    </Panel>
+  );
+}
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** Our Rhythm (D-063): recurring time together. Either partner edits it; it never books or blocks time. */
+function OurRhythm({ online }: { online: boolean }) {
+  const [r, setR] = useState<Rhythm>();
+  const [error, setError] = useState<string>();
+  const [saved, setSaved] = useState<string>();
+  useEffect(() => {
+    if (!online) return;
+    api.rhythm().then(setR, (e) => {
+      reportIfUnauthorized(e);
+      setError(describe(e));
+    });
+  }, [online]);
+  const save = async (next: Rhythm, ok: string) => {
+    setError(undefined);
+    setSaved(undefined);
+    try {
+      setR(await api.setRhythm(next));
+      setSaved(ok);
+    } catch (e) {
+      reportIfUnauthorized(e);
+      setError(describe(e));
+    }
+  };
+  if (!r) return error ? <Panel title="Our rhythm"><p role="alert" className="text-sm text-bad">{error}</p></Panel> : null;
+  const edit = (i: number, patch: Partial<Rhythm["slots"][number]>) => setR({ ...r, slots: r.slots.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
+  const nextWeek = addDays(localDate(), 7);
+  return (
+    <Panel title="Our rhythm">
+      <p className="mb-2 text-xs text-muted">Time you both like to keep for each other. It shows on the calendar and never books anything.</p>
+      <ul className="flex flex-col gap-2">
+        {r.slots.map((s, i) => (
+          <li key={i} className="flex flex-wrap items-center gap-2">
+            <select aria-label="Day" className={inputClass} value={s.day} onChange={(e) => edit(i, { day: Number(e.target.value) })}>
+              {DAYS.map((d, n) => (
+                <option key={d} value={n}>
+                  {d}
+                </option>
+              ))}
+            </select>
+            <input aria-label="From" type="time" className={inputClass} value={s.start} onChange={(e) => edit(i, { start: e.target.value })} />
+            <input aria-label="Until" type="time" className={inputClass} value={s.end} onChange={(e) => edit(i, { end: e.target.value })} />
+            <input aria-label="What" className={`${inputClass} min-w-0 flex-1`} maxLength={60} placeholder="Date night" value={s.label} onChange={(e) => edit(i, { label: e.target.value })} />
+            <Button aria-label={`Remove ${DAYS[s.day]} ${s.start}`} onClick={() => setR({ ...r, slots: r.slots.filter((_, j) => j !== i) })}>
+              Remove
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button disabled={r.slots.length >= 14} onClick={() => setR({ ...r, slots: [...r.slots, { day: 4, start: "19:00", end: "22:00", label: "" }] })}>
+          + Add time
+        </Button>
+        <Button variant="primary" disabled={!online} onClick={() => void save(r, "Saved.")}>
+          Save
+        </Button>
+        {r.paused_until ? (
+          <Button disabled={!online} onClick={() => void save({ ...r, paused_until: null }, "Resumed.")}>
+            Resume (paused through {r.paused_until})
+          </Button>
+        ) : (
+          <Button disabled={!online || !r.slots.length} onClick={() => void save({ ...r, paused_until: nextWeek }, `Paused through ${nextWeek}.`)}>
+            Pause for a week
+          </Button>
+        )}
+      </div>
+      {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
+      {saved && <p role="status" className="mt-2 text-sm text-ok">{saved}</p>}
     </Panel>
   );
 }
