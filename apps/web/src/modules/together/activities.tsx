@@ -59,7 +59,7 @@ export function Activities({ data, partnerName, currency, busy, run }: { data: T
                 role="radio"
                 aria-checked={view === v}
                 onClick={() => setView(v)}
-                className={`min-h-8 rounded-full border-2 px-3 text-xs font-bold ${view === v ? "border-edge bg-accent text-accent-ink" : "border-line text-muted hover:border-edge"}`}
+                className={`min-h-8 rounded-full border-2 px-3 text-xs font-bold ${view === v ? "border-edge bg-accent text-accent-ink" : "border-edge text-ink hover:bg-sunken"}`}
               >
                 {label}
               </button>

@@ -43,7 +43,7 @@ export function Memories({ items, shared, busy, run }: { items: JarItem[]; share
                 role="radio"
                 aria-checked={mode === m}
                 onClick={() => setMode(m)}
-                className={`min-h-8 rounded-full border-2 px-3 text-xs font-bold capitalize ${mode === m ? "border-edge bg-accent text-accent-ink" : "border-line text-muted hover:border-edge"}`}
+                className={`min-h-8 rounded-full border-2 px-3 text-xs font-bold capitalize ${mode === m ? "border-edge bg-accent text-accent-ink" : "border-edge text-ink hover:bg-sunken"}`}
               >
                 {m}
               </button>
@@ -77,7 +77,7 @@ export function Memories({ items, shared, busy, run }: { items: JarItem[]; share
             {list.map((i) => (
               <li key={i.id} className="relative pb-4">
                 <span aria-hidden className="absolute -left-[1.72rem] top-1.5 size-3 rounded-full border-2 border-edge bg-accent" />
-                <p className="font-mono text-xs text-muted">{i.date}</p>
+                <p className="font-mono text-xs text-muted">{i.date && pretty(i.date)}</p>
                 <div className="flex flex-wrap items-baseline gap-2">
                   <p className="min-w-0 flex-1 font-semibold">{i.title}</p>
                   {remove(i)}
@@ -114,7 +114,7 @@ export function Memories({ items, shared, busy, run }: { items: JarItem[]; share
                 <li key={e.id} className="flex items-center gap-2 py-2">
                   <span className="min-w-0 flex-1">
                     {e.title}
-                    <span className="block font-mono text-xs text-muted">{e.date}</span>
+                    <span className="block font-mono text-xs text-muted">{pretty(e.date)}</span>
                   </span>
                   <Button className="min-h-8 px-3 text-xs" disabled={busy} onClick={() => void keep(e.title, e.date)}>
                     Keep

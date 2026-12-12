@@ -114,3 +114,27 @@ agenda under it, then Next together and Decisions. Bottom bar.
 5. Subpages: Activities, Finances, Datebook, Memories, Chat, Music, Settings.
 6. Art direction pass.
 7. QA: rendered review in both themes, tests, docs, staging.
+
+## 7. After (2026-12-12, M7)
+
+Same tour and seed, after M2–M6. Vertical overflow of `<main>` in px
+(0 = fits one viewport). Horizontal overflow is 0 on every route and size.
+
+| Route | 1366×768 | 1440×900 | 390×844 |
+|---|---|---|---|
+| Overview (`#/together`) | 0 (was 3,236) | 0 (was 3,104) | 413 (was 5,275) |
+| Calendar | 626 | 533 | 1,376 |
+| Chat | 0 | 0 | 63 |
+| Activities | 0 | 0 | 117 |
+| Finances | 222 | 90 | 552 |
+| Datebook | 66 | 0 | 861 |
+| Memories | 0 | 0 | 313 |
+| Music | 0 | 0 | 0 |
+| Settings | 1,301 | 1,169 | 2,720 |
+
+Settings is long by design: it holds the full shared list and the share
+form. Calendar scrolls inside its time grid.
+
+Deviations from this plan: no ruled-line background (DESIGN.md forbids the
+ruled pad, D-059); the phone bar is Overview, Calendar, Chat, Activities,
+More (Datebook moved into More). See D-064.

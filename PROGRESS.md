@@ -218,6 +218,27 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M7: QA, review fixes and docs (D-064)
+- Full tour of every Together section and Tasks at 1366×768, 1440×900 and
+  390×844, light and night (60 captures): horizontal overflow 0 everywhere.
+  Before/after table in docs/TOGETHER_V21.md §7; Overview went from 3,236 px
+  of scroll at 1366×768 to 0.
+- Independent reviewer (agent, screenshots only) fixes taken:
+  unselected filter pills looked disabled (now ink outline, ink text);
+  raw ISO dates in Activities, ledger, invitations and memories now use the
+  short date (`shortDate`, now exported from lib/tasks); a Visible task row
+  showed a "TASK" caps label in the checkbox column (now a disabled checkbox
+  that says who can check it off); the active phone tab had yellow without
+  an ink outline.
+- Not taken (by design or left for later): the Together phone bar replaces
+  the app tab bar (plan §2; More has "Back to Directory" and "All
+  modules"); calendar Propose chip size and the clipped "8 a.m." label, week
+  title clamping, mixed time formats, `scrollbar-gutter`, the dock covering
+  the left column on long pages.
+- `npm run test:browser`: all steps passed (on the M6 build); web unit tests
+  260 passed after the fixes.
+- D-064 recorded in docs/DECISIONS.md. No real-device testing was done.
+
 ### 2026-12-12 — Together v2.1, M6: art direction against DESIGN.md (D-064)
 - Section headlines lose the "Together" caps eyebrow (DESIGN.md › Don't):
   the section name is the underlined word (`mark`) with "Together with

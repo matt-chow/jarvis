@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button, Empty, inputClass, Panel } from "../../components/ui";
 import { Icon } from "../../components/icons";
 import { api, type JarItem, type JarStep, type Rhythm, type SharedItem } from "../../lib/api";
-import { localDate } from "../../lib/tasks";
+import { localDate, shortDate } from "../../lib/tasks";
 import { jarView } from "../../lib/together";
 import { addDays, Weekend, type Run } from "./parts";
 
@@ -124,7 +124,7 @@ export function Datebook({ items, shared, rhythm, me, partnerName, busy, run }: 
               role="radio"
               aria-checked={filter === f}
               onClick={() => setFilter(f)}
-              className={`min-h-8 rounded-full border-2 px-3 text-xs font-bold ${filter === f ? "border-edge bg-accent text-accent-ink" : "border-line text-muted hover:border-edge"}`}
+              className={`min-h-8 rounded-full border-2 px-3 text-xs font-bold ${filter === f ? "border-edge bg-accent text-accent-ink" : "border-edge text-ink hover:bg-sunken"}`}
             >
               {label}
             </button>
@@ -166,7 +166,7 @@ export function Datebook({ items, shared, rhythm, me, partnerName, busy, run }: 
               {v.forMe.map((i) => (
                 <li key={i.id} className="rounded-sm border-2 border-edge bg-sunken p-3">
                   <p>
-                    <span className="font-semibold">{i.title}</span> <span className="font-mono text-xs text-muted">{partnerName} asks · {i.date}</span>
+                    <span className="font-semibold">{i.title}</span> <span className="font-mono text-xs text-muted">{partnerName} asks · {i.date && shortDate(i.date)}</span>
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Button variant="primary" disabled={busy} onClick={() => void step(i, { action: "yes" }, "You're in.")}>
@@ -181,7 +181,7 @@ export function Datebook({ items, shared, rhythm, me, partnerName, busy, run }: 
               {v.planned.map((i) => (
                 <li key={i.id} className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1">
-                    {i.title} <span className="font-mono text-xs text-muted">you're both in · {i.date}</span>
+                    {i.title} <span className="font-mono text-xs text-muted">you're both in · {i.date && shortDate(i.date)}</span>
                   </span>
                   <Button className="min-h-8 px-3 text-xs" disabled={busy} onClick={() => void step(i, { action: "done" }, "On your timeline.")}>
                     It happened
@@ -194,7 +194,7 @@ export function Datebook({ items, shared, rhythm, me, partnerName, busy, run }: 
               {v.asked.map((i) => (
                 <li key={i.id} className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1">
-                    {i.title} <span className="font-mono text-xs text-muted">asked {partnerName} · {i.date}</span>
+                    {i.title} <span className="font-mono text-xs text-muted">asked {partnerName} · {i.date && shortDate(i.date)}</span>
                   </span>
                   <Button variant="ghost" className="min-h-8 px-2 text-xs" disabled={busy} onClick={() => void step(i, { action: "reopen" }, "Invitation withdrawn.")}>
                     Withdraw

@@ -14,6 +14,15 @@
         "value": "geist mono",
         "createdAt": "2026-12-09T02:24:58.049Z",
         "reason": "owner brief for the notebook redesign (D-059): Geist family is kept"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "apps/web/src/modules/Together.tsx"
+        ],
+        "createdAt": "2026-12-12T06:38:54.111Z",
+        "reason": "Claude triage: L219 is the phone More bottom sheet, rounded-t-xl with border-t-2 border-edge (ink edge per DESIGN.md sheets), not an accent stripe"
       }
     ]
   }

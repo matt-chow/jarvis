@@ -1725,3 +1725,34 @@ mutual decisions only.
 - **Known limits.** Rhythm and jar dates use UTC "today"; the Ours widget
   misses repeating events whose first day is outside the window; the
   side-by-side column says "Partner", not the name.
+
+## D-064 — Together v2.1: a workspace with sections, not one long page
+**Status:** accepted (owner goal "Directory Together v2.1", 2026-12-12).
+A UI and information-architecture overhaul of D-063; the data model,
+permissions, proposals, MCP, offline, chat, budgets and music are unchanged.
+Plan, audit and before/after: docs/TOGETHER_V21.md.
+
+- **Sections.** Together is a sub-directory with routes
+  `#/together/<section>`: Overview, Calendar, Chat, Activities, Finances,
+  Datebook, Memories, Music, Settings. Old links redirect (`?thread=` to
+  Chat, `?share=` to Settings). Each partner orders and hides sections
+  (`preferences.together_nav`, same shape as a dashboard layout); hidden
+  sections still open from links.
+- **Section rail.** On wide screens Together has its own section list left
+  of the content; on a phone a Together bottom bar (Overview, Calendar, Chat,
+  Activities, More). This is a nav inside one module, not the app sidebar
+  D-059 removed; the header tiles stay the app's navigation.
+- **Calendar first.** Overview is a week of both schedules with mutual free
+  time and one-tap propose, fitting 1366×768. Owner colours (you, partner,
+  together) are chosen per device and always paired with a text label.
+- **Chat everywhere.** Together › Chat lists the partner chat and every
+  commented shared item, unread first; a corner dock opens the chat from
+  any other screen on wide displays. Phones use the Together tab.
+- **Art direction.** DESIGN.md wins over the v2.1 plan where they differ:
+  no ruled-paper background (D-059), no caps eyebrow over headlines, every
+  chart has a table, icons are drawn. Illustration (Date Jar, turntable,
+  scrapbook tape) is CSS/SVG with the house tokens; all motion stops under
+  reduced motion.
+- **Known limits.** Datebook favourites are per device (localStorage). The
+  chat dock is wide-screen only. No real-device testing in this goal;
+  phone checks are at 390×844 in headless Chrome.

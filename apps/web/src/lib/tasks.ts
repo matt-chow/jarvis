@@ -93,7 +93,7 @@ export function dueInfo(due: string | null, today: string): { label: string; ton
   return { label: shortDate(due), tone: due <= addDays(today, 7) ? "soon" : "later" };
 }
 
-function shortDate(date: string): string {
+export function shortDate(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString([], { month: "short", day: "numeric" });
 }

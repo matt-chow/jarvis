@@ -9,7 +9,7 @@ import type { FileEntry } from "../../lib/files";
 import { trackTitle } from "../../lib/music";
 import { threadOf } from "../../lib/messages";
 import { clientId } from "../../lib/sync";
-import { localDate, type Task } from "../../lib/tasks";
+import { localDate, shortDate, type Task } from "../../lib/tasks";
 import { COUNTER_FIELDS, MONEY_FIELDS, describeProposal, doneByLine, eventFromSlot, jarView, ours, slotLabel, togetherMessage, weekendOf, type SharedKind } from "../../lib/together";
 
 // The pieces of Together (D-052, D-063), composed into sections by Together.tsx (D-064).
@@ -201,9 +201,9 @@ export function SharedRow({
     (s.kind === "habit"
       ? `${Number(item.streak ?? 0)}-day streak${Array.isArray(item.checkins) ? ` · ${item.checkins.length} of the last 30 days` : ""}`
       : s.kind === "event"
-      ? `${String(item.start_date ?? "")}${item.start_time ? ` ${String(item.start_time)}` : ""}${item.timezone ? ` (${String(item.timezone)})` : ""}`
+      ? `${item.start_date ? shortDate(String(item.start_date)) : ""}${item.start_time ? ` ${String(item.start_time)}` : ""}${item.timezone ? ` (${String(item.timezone)})` : ""}`
       : item.due_date
-        ? `Due ${String(item.due_date)}`
+        ? `Due ${shortDate(String(item.due_date))}`
         : "");
   return (
     <li className="flex flex-wrap items-center gap-3 py-2 text-sm">
@@ -217,9 +217,8 @@ export function SharedRow({
           onChange={() => void run(() => api.sharedTaskStatus(s.item_id, checked ? "todo" : "done"), checked ? "Reopened." : "Checked off.")}
         />
       ) : s.kind === "task" ? (
-        <span aria-hidden className="font-mono text-xs text-muted">
-          {done ? "DONE" : "TASK"}
-        </span>
+        // Visible, not joint: only the owner checks it off, in their own Tasks.
+        <input type="checkbox" className="size-5" disabled checked={done} title={s.mine ? "Check it off in Tasks" : `Only ${partnerName} can check this off`} aria-label={`${title}, ${done ? "done" : "open"} (${s.mine ? "check it off in Tasks" : `only ${partnerName} can check it off`})`} />
       ) : (
         <span aria-hidden className="font-mono text-xs text-muted">{isBudget ? "$" : (MARK[s.kind] ?? "EVT")}</span>
       )}

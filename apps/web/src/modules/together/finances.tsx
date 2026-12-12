@@ -3,7 +3,7 @@ import { api, type Ledger, type TogetherOverview } from "../../lib/api";
 import { formatMoney } from "../../lib/budget";
 import { ownerName, SWATCH_FILL, useOwners } from "../../lib/owners";
 import { clientId } from "../../lib/sync";
-import { localDate } from "../../lib/tasks";
+import { localDate, shortDate } from "../../lib/tasks";
 import { ledgerMonths, ledgerRows } from "../../lib/together";
 import type { Run } from "./parts";
 
@@ -134,7 +134,7 @@ export function Finances({ data, ledger, partnerName, currency, busy, run }: { d
             <tbody className="divide-y divide-line">
               {rows.map((r) => (
                 <tr key={`${r.type}:${r.id}`} className={r.type === "settle" ? "text-muted" : ""}>
-                  <td className="whitespace-nowrap py-2 pr-3 align-top font-mono text-xs">{r.date}</td>
+                  <td className="whitespace-nowrap py-2 pr-3 align-top font-mono text-xs">{shortDate(r.date)}</td>
                   <td className="py-2 pr-3">
                     {r.type === "settle" ? (
                       <span>{r.who === me ? "You paid back" : `${partnerName} paid back`}</span>

@@ -245,7 +245,7 @@ function BottomNav({ nav, section, badge }: { nav: Section[]; section: Section; 
         <ul className="mx-auto flex max-w-md items-stretch px-1 pt-1.5 pb-1">
           {main.map((id) => (
             <li key={id} className="flex flex-1">
-              <a href={href(id)} aria-current={id === section ? "page" : undefined} className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-sm aria-[current=page]:bg-accent aria-[current=page]:text-accent-ink">
+              <a href={href(id)} aria-current={id === section ? "page" : undefined} className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-sm border-2 border-transparent aria-[current=page]:border-edge aria-[current=page]:bg-accent aria-[current=page]:text-accent-ink">
                 <Icon name={ICON[id]} size={20} />
                 <span className="font-display text-[10px] font-extrabold tracking-[0.06em] uppercase">{label(id)}</span>
                 {badge(id) > 0 && <span aria-label={`${badge(id)} ${badgeLabel(id)}`} className="absolute top-1 right-[calc(50%-1.25rem)] size-2.5 rounded-full bg-pink ring-2 ring-canvas" />}
@@ -253,7 +253,7 @@ function BottomNav({ nav, section, badge }: { nav: Section[]; section: Section; 
             </li>
           ))}
           <li className="flex flex-1">
-            <button type="button" aria-expanded={more} aria-haspopup="dialog" onClick={() => setMore((v) => !v)} className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-sm ${rest.includes(section) ? "bg-accent text-accent-ink" : ""}`}>
+            <button type="button" aria-expanded={more} aria-haspopup="dialog" onClick={() => setMore((v) => !v)} className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-sm border-2 ${rest.includes(section) ? "border-edge bg-accent text-accent-ink" : "border-transparent"}`}>
               <Icon name="more" size={20} />
               <span className="font-display text-[10px] font-extrabold tracking-[0.06em] uppercase">More</span>
               {restBadge > 0 && <span aria-hidden className="absolute top-1 right-[calc(50%-1.25rem)] size-2.5 rounded-full bg-pink ring-2 ring-canvas" />}
