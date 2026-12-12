@@ -13,6 +13,14 @@ import { startDevServer } from "./lib/devserver.mjs";
 
 const SHOTS = process.env.SCREENSHOT_DIR; // optional: save screenshots for design review
 const shot = async (name, opts) => SHOTS && page.screenshot(join(SHOTS, `${name}.png`), opts);
+// Tasks: Create opens the new-task editor; Add saves. Exact label, because the
+// header's "Quick add task" also contains "add task".
+const addTask = async (title) => {
+  await page.fill("New task", title);
+  await page.click("create");
+  await page.waitForText("Default for its category");
+  await page.evaluate(`document.querySelector('button[aria-label="Add task"]').click()`);
+};
 
 /** The browser's local date (YYYY-MM-DD), as the journal uses it. */
 const localToday = () => {
@@ -273,9 +281,7 @@ try {
   await step("Tasks: quick add, subtask, complete, filters", async () => {
     await page.hash("/tasks");
     await page.waitForText("Add a task");
-    await page.fill("New task", "Write the quarterly report");
-    await page.click("create");
-    await page.click("Add task");
+    await addTask("Write the quarterly report");
     await page.waitForText("Write the quarterly report");
     await page.click("Write the quarterly report");
     await page.fill("New subtask", "Gather numbers");
@@ -303,8 +309,7 @@ try {
     await page.click("Close task details");
     await page.evaluate(`[...document.querySelectorAll("[role=tab]")].find((t) => t.innerText.trim().toLowerCase() === "open").click()`);
     await page.waitForText("Nothing open");
-    await page.fill("New task", "Plan e2e quick");
-    await page.click("add");
+    await addTask("Plan e2e quick");
     await page.waitForText("Plan e2e quick");
     await page.click("Plan e2e quick");
     await page.fill("estimate (minutes)", "15");
@@ -341,8 +346,7 @@ try {
         el.dispatchEvent(new Event("change", { bubbles: true }));
       })()`);
     await page.hash("/tasks");
-    await page.fill("New task", "Essay draft");
-    await page.click("add");
+    await addTask("Essay draft");
     await page.waitForText("Essay draft");
     await page.click("categories");
     await page.waitForText("No categories yet");
@@ -414,8 +418,7 @@ try {
     await net(true);
     await waitFor("browser offline", () => page.evaluate("!navigator.onLine"));
     await page.waitForText("changes are saved on this device");
-    await page.fill("New task", "Written offline");
-    await page.click("add");
+    await addTask("Written offline");
     await page.waitForText("Written offline");
     await page.waitForText("1 pending");
     await page.hash("/inbox");
@@ -1416,7 +1419,7 @@ ${today},Cafe,-4.00
       await page.click("Edit layout");
       await page.click("Hide Find a time");
       await page.click("Done");
-      await waitFor("together layout saved", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).together?.widgets.join() === "approvals,partner,shared,costs");
+      await waitFor("together layout saved", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).together?.widgets.join() === "approvals,ours,weekend,jar,rhythm,partner,shared,costs,timeline");
       await waitFor("mine untouched", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).dashboard === undefined);
       await page.hash("/home");
       await page.waitForText("RECENT NOTES");

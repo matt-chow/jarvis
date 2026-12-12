@@ -218,6 +218,13 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — `npm run ci` after Together v2 (owner asked)
+- verify ✅ (core 269, Vitest 252, handoff 50, deploy dry run), smoke ✅,
+  browser e2e 41/41 ✅ after fixing the script: task steps clicked "add",
+  which also matches the header's "Quick add task" and predates the
+  Create → Add editor (new `addTask` helper with the exact label); the
+  Together layout check now expects the D-063 default widgets.
+
 ### 2026-12-11 — Together v2, M8: docs, tests, handover (D-063)
 - docs/ARCHITECTURE.md: the D-063 routes (visibility, assign, joint edits,
   privacy move and bulk, rhythm, jar, the slot finder's buffer/window/work
