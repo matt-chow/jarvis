@@ -218,6 +218,16 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-11 — Together v2 on staging (owner approved)
+- Restore point before migrating: bookmark
+  `0000005d-00000000-0000513f-d3b23266a46b86ebcb70fdd596e26c50`.
+- Migrations 0037–0040 applied; Worker version
+  4d15e05c-46e0-4d0c-a3d5-21bcaba51d5e deployed. Health reports schema v40;
+  rhythm, jar, privacy bulk and messages refuse anonymous callers (401); the
+  CSP header is unchanged.
+- Owner next: the signed-in staging smoke (`BASE_URL=… DIRECTORY_API_TOKEN=dir_…
+  npm run smoke`) and the iPhone checks in HANDOVER.md.
+
 ### 2026-12-11 — `npm run ci` after Together v2 (owner asked)
 - verify ✅ (core 269, Vitest 252, handoff 50, deploy dry run), smoke ✅,
   browser e2e 41/41 ✅ after fixing the script: task steps clicked "add",

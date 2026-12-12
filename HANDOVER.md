@@ -9,13 +9,13 @@ Updated: 2026-12-11
   6eb847b), M4 73caf0b, M5 audit + M6 4ef2020, M7 6b29ba1 and c8c553c, M8
   docs (ARCHITECTURE routes, D-063 addendum) in the commit after. Smoke,
   core tests (269), core/worker clippy and web typecheck pass.
-  **Not deployed**: staging needs migrations 0037–0040 (schema v40).
+  **On staging** (2026-12-11): migrations 0037–0040, version 4d15e05c,
+  bookmark 0000005d-00000000-0000513f-d3b23266a46b86ebcb70fdd596e26c50.
 - In progress: nothing.
 - Next steps (owner):
-  1. Run `npm run ci` (verify + smoke + browser e2e); not run in this goal
-     because AGENTS.md reserves it for the owner.
-  2. Approve the staging deploy: D1 bookmark, `npm run db:migrate:staging`,
-     `npm run deploy:staging`, then `BASE_URL=… npm run smoke`.
+  1. Done: `npm run ci` is green (8d9a98b).
+  2. Done: staging deploy. Still to do: the signed-in staging smoke
+     (`BASE_URL=… DIRECTORY_API_TOKEN=dir_… npm run smoke`).
   3. Real-iPhone checks: the mini-player above the tab bar (safe area), Join
      Listen Together pausing and "Back to my music" resuming your music, the
      compact chat strip and Expand, the agenda side-by-side columns at phone
