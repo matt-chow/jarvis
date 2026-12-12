@@ -7,13 +7,13 @@
         "rule": "overused-font",
         "value": "geist",
         "createdAt": "2026-12-09T02:24:57.810Z",
-        "reason": "owner brief for the notebook redesign (D-059): Geist is kept"
+        "reason": "Claude triage: DESIGN.md specifies Geist as the body face (Overview, Do's)"
       },
       {
         "rule": "overused-font",
         "value": "geist mono",
         "createdAt": "2026-12-09T02:24:58.049Z",
-        "reason": "owner brief for the notebook redesign (D-059): Geist family is kept"
+        "reason": "Claude triage: DESIGN.md specifies Geist Mono for code via font-code"
       },
       {
         "rule": "border-accent-on-rounded",
