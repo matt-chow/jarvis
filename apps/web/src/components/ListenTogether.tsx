@@ -6,6 +6,7 @@ import { trackTitle } from "../lib/music";
 import { useDevice } from "../lib/device";
 import { Button, inputClass, Panel } from "./ui";
 import { usePlayer } from "./Player";
+import { Turntable } from "./Turntable";
 
 // Listen Together (D-058): one queue of shared audio, one clock. Each device
 // plays its own copy and steers it towards the shared position.
@@ -139,7 +140,13 @@ export function ListenTogether({
       {!session ? (
         <p className="text-sm text-muted">{error ?? "Loading…"}</p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col items-start gap-3">
+          <Turntable playing={!!current && session.playing} progress={0} label={current ? name(current) : ""} size={260} />
+          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-edge px-2.5 py-1 text-xs font-bold">
+            <span aria-hidden className={`size-2 rounded-full border border-edge ${joined ? "bg-mint" : "bg-sunken"}`} />
+            {joined ? `In sync with ${partnerName}` : "Solo · not listening here"}
+          </span>
           <p className="text-sm" aria-live="polite">
             {current ? (
               <>
@@ -192,10 +199,13 @@ export function ListenTogether({
               <input type="range" min={0} max={1} step={0.05} value={device.volume} onChange={(e) => setDevice({ volume: Number(e.target.value) })} className="accent-ink" />
             </label>
           )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-3">
+          <p className="label">Up next · {session.queue.length}</p>
           {session.queue.length > 0 && (
-            <ol aria-label="Shared queue" className="flex flex-col gap-1 text-sm">
+            <ol aria-label="Shared queue" className="flex flex-col divide-y divide-line text-sm">
               {session.queue.map((id, i) => (
-                <li key={`${id}-${i}`} className="flex items-center gap-2">
+                <li key={`${id}-${i}`} className="flex items-center gap-2 py-1.5">
                   <span className={`min-w-0 flex-1 truncate ${i === session.track ? "text-link" : ""}`}>
                     {i + 1}. {name(id)}
                   </span>
@@ -217,7 +227,7 @@ export function ListenTogether({
             </ol>
           )}
           {songs.length === 0 ? (
-            <p className="text-sm text-muted">Share a song from Music (Share… on a track) and once {partnerName} accepts it can go in the queue.</p>
+            <p className="text-sm text-muted">Share a song from <a className="text-link underline" href="#/music">Music</a> (Share… on a track) and once {partnerName} accepts it can go in the queue.</p>
           ) : (
             <form
               className="flex gap-2"
@@ -245,6 +255,7 @@ export function ListenTogether({
             </p>
           )}
           <p className="text-xs text-muted">Each of you streams your own copy; Directory keeps you within a second of each other.</p>
+        </div>
         </div>
       )}
     </Panel>

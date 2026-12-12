@@ -218,6 +218,13 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M5f: Music (D-064)
+- Together › Music is a listening room: the turntable (spins only while the
+  shared session plays, still under reduced motion), a Solo / In sync chip,
+  the transport (Join, Play/Pause for both, Previous, Next, device volume) and
+  an "Up next" queue beside it. Sync, queue and solo switching are unchanged.
+- Checks: typecheck, tour (no overflow at laptop/desktop/phone).
+
 ### 2026-12-12 — Together v2.1, M5e: Chat (D-064)
 - Together › Chat: a conversations list (partner chat plus every shared
   item with comments, unread first with counts; chips across the top on a
