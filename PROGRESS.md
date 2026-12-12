@@ -218,6 +218,16 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M5c: Datebook (D-064)
+- Together › Datebook: an original SVG Date Jar (a slip per idea) that shakes
+  and lets a paper slip rise and unfold with the drawn idea and an Invite
+  button; reduced motion skips both. Filters (All, Favourites, Never tried,
+  Not this time) narrow the list and the draw. Favourites are per device
+  (localStorage) — the jar has no shared favourite field yet.
+- Side column: Invitations (answer, it happened, put back, withdraw), Our
+  weekend, and Rituals (Our rhythm slots, edited in Calendar).
+- Checks: typecheck, tour (no horizontal overflow).
+
 ### 2026-12-12 — Together v2.1, M5b: Finances (D-064)
 - Together › Finances: a large balance statement with "{partner} paid me
   back", a six-month stacked bar chart of who paid split expenses (owner

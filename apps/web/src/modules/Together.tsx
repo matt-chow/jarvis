@@ -20,6 +20,7 @@ const Calendar = lazy(() => import("./Calendar").then((m) => ({ default: m.Calen
 import { DateJar, FindTime, OurRhythm, Ours, PartnerToday, ProposalRow, SharedCosts, SharedRow, ShareSomething, Timeline, Weekend, describe, deviceZone, type Run } from "./together/parts";
 import { Activities } from "./together/activities";
 import { Finances } from "./together/finances";
+import { Datebook } from "./together/datebook";
 
 // Together (D-052, D-063, D-064): a sub-directory inside Directory. Each section
 // has its own route (#/together/<section>); the data loads once here and every
@@ -309,12 +310,7 @@ function SectionBody(p: SectionProps) {
     case "finances":
       return p.ledger ? <Finances data={data} ledger={p.ledger} partnerName={partnerName} currency={currency} busy={busy} run={run} /> : <p className="text-sm text-muted">Loading…</p>;
     case "datebook":
-      return (
-        <div className="grid gap-[var(--gap-grid)] lg:grid-cols-2">
-          {p.jarItems && <DateJar items={p.jarItems} me={data.me} partnerName={partnerName} busy={busy} run={run} />}
-          <Weekend shared={data.shared} jar={p.jarItems ?? []} rhythm={p.rhythm} />
-        </div>
-      );
+      return p.jarItems ? <Datebook items={p.jarItems} shared={data.shared} rhythm={p.rhythm} me={data.me} partnerName={partnerName} busy={busy} run={run} /> : <p className="text-sm text-muted">Loading…</p>;
     case "memories":
       return p.jarItems ? <Timeline items={p.jarItems} busy={busy} run={run} /> : <p className="text-sm text-muted">Loading…</p>;
     case "music":

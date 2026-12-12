@@ -438,10 +438,42 @@ dialog[open] {
   transition: transform 600ms var(--ease-in-out);
 }
 
+/* Date Jar (D-064): a short shake, then the slip rises out and unfolds. */
+@keyframes jar-shake {
+  20%,
+  60% {
+    transform: rotate(-5deg);
+  }
+  40%,
+  80% {
+    transform: rotate(5deg);
+  }
+}
+.jar-shake {
+  transform-origin: 50% 90%;
+  animation: jar-shake 480ms var(--ease-in-out);
+}
+@keyframes slip-draw {
+  from {
+    transform: translateY(70px) scaleY(0.2) rotate(-6deg);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-6px) scaleY(0.35) rotate(2deg);
+    opacity: 1;
+  }
+}
+.slip-draw {
+  transform-origin: 50% 0;
+  animation: slip-draw 620ms var(--ease-out) 420ms both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cursor::after,
   .settle,
   .land,
+  .jar-shake,
+  .slip-draw,
   .turntable-record {
     animation: none;
   }
