@@ -99,7 +99,7 @@ try {
   for (const [title, o] of [["First apartment keys", -320], ["Lisbon, rainy and perfect", -140], ["Hosted Friendsgiving", -20]]) await A("POST", "/api/v1/together/jar", { kind: "memory", title, date: day(o) });
 
   // A split expense shared without its note.
-  const acct = (await A("GET", "/api/v1/budget")).accounts[0];
+  const acct = (await A("GET", "/api/v1/budget")).accounts[0] ?? (await A("POST", "/api/v1/budget/accounts", { name: "Checking", opening_balance: 500000 }));
   if (acct) {
     for (const [payee, amount, split, o] of [["Groceries", 8640, 4320, -1], ["Dinner out", 6400, 3200, -4], ["Electric bill", 11200, 5600, -9]]) {
       const tx = await A("POST", "/api/v1/budget/transactions", { kind: "expense", account_id: acct.id, amount, split, date: day(o), payee, note: "" });

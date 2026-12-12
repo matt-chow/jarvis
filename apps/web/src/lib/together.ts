@@ -1,6 +1,6 @@
 // Together (D-052): what the partner sees, what waits for whom, and free time
 // in both zones. Pure helpers, unit-tested; the screen is modules/Together.tsx.
-import type { JarItem, Level, Proposal, ShareKind, SharedItem, Slot, TogetherOverview } from "./api";
+import type { JarItem, Ledger, Level, Proposal, ShareKind, SharedItem, Slot, TogetherOverview } from "./api";
 
 export type SharedKind = "task" | "event" | "file" | "budget_category" | "budget_transaction" | "budget_goal";
 
@@ -195,6 +195,28 @@ export function activities(shared: SharedItem[], tab: ActivityTab, view: Activit
       ? { value: list.reduce((n, s) => n + num(s.item.saved), 0), of: list.reduce((n, s) => n + num(s.item.target), 0) }
       : { value: list.filter(done).length, of: list.length };
   return { list, progress, done };
+}
+
+/** Shared spending per month for the last `n` months up to `today`: what each partner paid on split expenses. */
+export function ledgerMonths(ledger: Ledger, me: string, today: string, n = 6) {
+  const [y, m] = today.split("-").map(Number);
+  const months = Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - (n - 1 - i), 1));
+    return { month: d.toISOString().slice(0, 7), mine: 0, theirs: 0 };
+  });
+  for (const l of ledger.splits) {
+    const row = months.find((x) => x.month === l.date.slice(0, 7));
+    if (row) row[l.paid_by === me ? "mine" : "theirs"] += l.amount;
+  }
+  return months;
+}
+
+/** Splits and settlements as one ledger, newest first. */
+export function ledgerRows(ledger: Ledger) {
+  return [
+    ...ledger.splits.map((l) => ({ type: "split" as const, id: l.item_id, date: l.date, who: l.paid_by, amount: l.amount, share: l.split })),
+    ...ledger.settlements.map((s) => ({ type: "settle" as const, id: s.id, date: s.date, who: s.from_id, amount: s.amount, share: 0, note: s.note })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** Date Jar items by place (D-063, M6): still in the jar, invitations, and the timeline (newest first). */

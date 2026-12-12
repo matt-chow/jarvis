@@ -218,6 +218,16 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M5b: Finances (D-064)
+- Together › Finances: a large balance statement with "{partner} paid me
+  back", a six-month stacked bar chart of who paid split expenses (owner
+  colours), shared budget categories and goals with progress bars (over
+  budget in red), and the ledger as a dated table of splits and payments
+  with payee names.
+- `ledgerMonths()` and `ledgerRows()` in lib/together.ts, tested. The tour
+  seed creates a budget account so the split expenses exist.
+- Checks: typecheck, Vitest (together: 18), tour (no horizontal overflow).
+
 ### 2026-12-12 — Together v2.1, M5a: Activities (D-064)
 - Together › Activities has notebook tabs (Tasks, Habits, Goals, Projects,
   with counts), a Whose filter (Everything, Ours, Mine, partner) and a

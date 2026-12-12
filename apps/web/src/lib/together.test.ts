@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { JarItem, Proposal, SharedItem, TogetherOverview } from "./api";
-import { activities, categoryLevel, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, jarView, levelMessage, navOf, ours, sectionFromHash, togetherMessage, weekendOf } from "./together";
+import type { JarItem, Ledger, Proposal, SharedItem, TogetherOverview } from "./api";
+import { activities, categoryLevel, ledgerMonths, ledgerRows, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, jarView, levelMessage, navOf, ours, sectionFromHash, togetherMessage, weekendOf } from "./together";
 
 const p = (over: Partial<Proposal>): Proposal => ({
   id: "p",
@@ -185,5 +185,29 @@ describe("activities", () => {
   it("sums goal money", () => {
     expect(activities(all, "goals", "all").progress).toEqual({ value: 50, of: 200 });
     expect(activities(all, "projects", "all").list).toEqual([]);
+  });
+});
+
+describe("ledger", () => {
+  const ledger: Ledger = {
+    balance: 0,
+    splits: [
+      { item_id: "t1", paid_by: "me", amount: 40, split: 20, date: "2026-12-03" },
+      { item_id: "t2", paid_by: "p", amount: 30, split: 15, date: "2026-11-20" },
+      { item_id: "t3", paid_by: "me", amount: 99, split: 50, date: "2025-01-01" },
+    ],
+    settlements: [{ id: "s1", from_id: "p", to_id: "me", amount: 5, date: "2026-12-05", note: "", created_at: 0 }],
+  };
+  it("totals the last months by payer, across a year boundary", () => {
+    const m = ledgerMonths(ledger, "me", "2026-12-12", 3);
+    expect(m).toEqual([
+      { month: "2026-10", mine: 0, theirs: 0 },
+      { month: "2026-11", mine: 0, theirs: 30 },
+      { month: "2026-12", mine: 40, theirs: 0 },
+    ]);
+    expect(ledgerMonths(ledger, "me", "2026-01-15", 2)[0].month).toBe("2025-12");
+  });
+  it("merges splits and settlements newest first", () => {
+    expect(ledgerRows(ledger).map((r) => r.id)).toEqual(["s1", "t1", "t2", "t3"]);
   });
 });
