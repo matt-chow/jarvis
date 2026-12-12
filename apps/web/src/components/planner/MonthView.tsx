@@ -17,6 +17,7 @@ export function MonthView(props: {
   onSelectDate: (date: string) => void;
   onOpenDay: (date: string) => void;
   onSelect: (item: CalItem) => void;
+  tone?: (item: CalItem) => string;
 }) {
   const grid = monthGrid(props.month);
   return (
@@ -53,7 +54,7 @@ export function MonthView(props: {
                 type="button"
                 onClick={() => props.onSelect(i)}
                 aria-label={`${i.title}, ${i.start !== null ? `${clockLabel(i.start)}, ` : ""}${itemKindLabel(i)}${i.done ? ", done" : ""}`}
-                className={`truncate rounded-sm px-1 text-left text-[10px] leading-4 ${itemTone(i)} ${props.selectedKey === i.key ? "outline-2 outline-ink" : ""} ${i.skipped ? "opacity-50" : ""}`}
+                className={`truncate rounded-sm px-1 text-left text-[10px] leading-4 ${(props.tone ?? itemTone)(i)}${props.selectedKey === i.key ? "outline-2 outline-ink" : ""} ${i.skipped ? "opacity-50" : ""}`}
               >
                 <span className={i.done ? "line-through" : ""}>
                   {i.start !== null ? `${clockLabel(i.start)} ` : itemMark(i)}

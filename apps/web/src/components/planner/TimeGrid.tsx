@@ -31,6 +31,11 @@ export interface TimeGridProps {
   onPlace: (date: string, start: number) => void;
   onOpenDay: (date: string) => void;
   onToggleDone: (item: CalItem) => void;
+  /** Colour classes per item; the kind colours by default, owner colours with a partner (D-064). */
+  tone?: (item: CalItem) => string;
+  /** Times you're both free, per date, shaded with a one-tap Propose (D-064). */
+  free?: Map<string, [number, number][]>;
+  onPropose?: (date: string, start: number, end: number) => void;
 }
 
 interface Drag {
@@ -69,7 +74,7 @@ export function TimeGrid(props: TimeGridProps) {
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const at = days.includes(now.date) ? now.minutes - 90 : 8 * 60;
+    const at = days.includes(now.date) && now.minutes >= 6 * 60 ? now.minutes - 90 : 8 * 60;
     el.scrollTop = Math.max(0, (at - range[0]) * ppm);
     // Only when the shown days or zoom change, not every minute.
   }, [first, days.length, ppm, range[0]]);
@@ -237,7 +242,7 @@ export function TimeGrid(props: TimeGridProps) {
                     type="button"
                     onClick={() => props.onSelect(x)}
                     aria-label={`${x.title}, ${itemKindLabel(x)}${x.done ? ", done" : ""}`}
-                    className={`block w-full truncate rounded-sm px-1.5 py-0.5 text-left text-[11px] leading-4 ${itemTone(x)} ${props.selectedKey === x.key ? "outline-2 outline-ink" : ""}`}
+                    className={`block w-full truncate rounded-sm px-1.5 py-0.5 text-left text-[11px] leading-4 ${(props.tone ?? itemTone)(x)} ${props.selectedKey === x.key ? "outline-2 outline-ink" : ""}`}
                   >
                     {itemMark(x)}
                     <span className={x.done ? "line-through" : ""}>{x.title}</span>
@@ -301,6 +306,30 @@ export function TimeGrid(props: TimeGridProps) {
                   />
                 )}
 
+                {props.free?.get(d)?.map(([a, b]) => {
+                  const top = (Math.max(a, range[0]) - range[0]) * ppm;
+                  const h = (Math.min(b, range[1]) - Math.max(a, range[0])) * ppm;
+                  if (h <= 0) return null;
+                  return (
+                    <div key={a} className="free-wash pointer-events-none absolute inset-x-0" style={{ top, height: h }} title={`Both free ${clockLabel(a)}–${clockLabel(b)}`}>
+                      {props.onPropose && h >= 28 && (
+                        <button
+                          type="button"
+                          aria-label={`Propose time together ${longDay(d)} at ${clockLabel(a)}`}
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            props.onPropose!(d, a, b);
+                          }}
+                          className="pointer-events-auto absolute top-1 right-1 rounded-full border-2 border-edge bg-panel px-1.5 font-display text-[10px] font-bold text-ink hover:bg-mint"
+                        >
+                          + Propose
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+
                 {placed[day].map(({ item, col, cols: n }) => {
                   if (item.end <= range[0] || item.start >= range[1]) return null;
                   const top = (Math.max(item.start, range[0]) - range[0]) * ppm;
@@ -311,6 +340,7 @@ export function TimeGrid(props: TimeGridProps) {
                     <GridItem
                       key={item.key}
                       item={item}
+                      tone={(props.tone ?? itemTone)(item)}
                       style={{ top, height: h, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - 4px)` }}
                       selected={selected}
                       faded={dragging}
@@ -357,6 +387,7 @@ export function TimeGrid(props: TimeGridProps) {
 
 function GridItem(props: {
   item: CalItem & { start: number; end: number };
+  tone: string;
   style: React.CSSProperties;
   selected: boolean;
   faded: boolean;
@@ -381,7 +412,7 @@ function GridItem(props: {
   const label = `${item.title}, ${time}, ${itemKindLabel(item)}${item.done ? ", done" : ""}${item.skipped ? ", skipped" : ""}${item.zone ? `, set in ${item.zone}` : ""}`;
   return (
     <div
-      className={`absolute z-[1] overflow-hidden rounded-sm text-[11px] leading-tight select-none ${itemTone(item)} ${props.selected ? "z-[5] shadow-md ring-2 ring-ink" : ""} ${
+      className={`absolute z-[1] overflow-hidden rounded-sm text-[11px] leading-tight select-none ${props.tone} ${props.selected ? "z-[5] shadow-md ring-2 ring-ink" : ""} ${
         props.faded ? "opacity-40" : ""
       } ${item.done ? "opacity-70" : ""} ${item.skipped ? "opacity-45" : ""}`}
       style={props.style}

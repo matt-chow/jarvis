@@ -2,7 +2,7 @@ import { Icon } from "../components/icons";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ModuleProps } from "../App";
 import { AgendaView, DayAgenda, EntryForm, ItemDetails, PlannerSettings, ScheduleTask, type EntryKind } from "../components/planner/Details";
-import { longDay, shortDate } from "../components/planner/format";
+import { coupleTone, longDay, shortDate } from "../components/planner/format";
 import { MonthView } from "../components/planner/MonthView";
 import { SplitTasks } from "../components/planner/SplitTasks";
 import { TimeGrid } from "../components/planner/TimeGrid";
@@ -13,7 +13,8 @@ import { usePlanner, type Spot } from "../hooks/usePlanner";
 import { useReminders } from "../hooks/useReminders";
 import { api, type Busy, type Rhythm, type SharedItem } from "../lib/api";
 import { addDays, monthGrid } from "../lib/calendar";
-import { byWho, coupleItems, type Who } from "../lib/couple";
+import { byWho, coupleItems, freeTogether, type Who } from "../lib/couple";
+import { ownerName, useOwners } from "../lib/owners";
 import { readDevice, useDevice } from "../lib/device";
 import { monthLabel, monthOf, shiftMonth } from "../lib/journal";
 import { ALL_FILTERS, applyFilters, buildItems, daySummary, unscheduled, weekDates, type CalItem, type Filters, type InboxSort } from "../lib/planner";
@@ -84,7 +85,7 @@ function useNow(zone: string) {
   return now;
 }
 
-export function Calendar({ online }: ModuleProps) {
+export function Calendar({ online }: Pick<ModuleProps, "online">) {
   const planner = usePlanner(online);
   const { events, blocks, tasks } = planner;
   const { reminders } = useReminders(online);
@@ -131,7 +132,7 @@ export function Calendar({ online }: ModuleProps) {
   );
   // D-063: the partner's shared events and anonymous busy time; your joint events are marked.
   const [who, setWho] = useLocal<{ who: Who }>("planner:who", { who: "all" });
-  const [couple, setCouple] = useState<{ shared: SharedItem[]; busy: Busy[]; rhythm?: Rhythm }>();
+  const [couple, setCouple] = useState<{ shared: SharedItem[]; busy: Busy[]; rhythm?: Rhythm; partnerName: string }>();
   useEffect(() => {
     if (!online) return;
     let live = true;
@@ -140,16 +141,26 @@ export function Calendar({ online }: ModuleProps) {
       if (!o?.partner) return live && setCouple(undefined);
       const busy = await api.partnerBusy(from, to).then((b) => b.busy, () => [] as Busy[]);
       const rhythm = await api.rhythm().catch(() => undefined);
-      if (live) setCouple({ shared: o.shared, busy, rhythm });
+      const members = await api.members().catch(() => []);
+      const partnerName = members.find((m) => m.id === o.partner)?.display_name || "Partner";
+      if (live) setCouple({ shared: o.shared, busy, rhythm, partnerName });
     })();
     return () => {
       live = false;
     };
   }, [online, from, to]);
-  const shown = useMemo(() => {
-    if (!couple) return applyFilters(allItems, filters);
-    return byWho(applyFilters(coupleItems(allItems, couple.shared, couple.busy, couple.rhythm, from, to, planner.zone), filters), who.who);
-  }, [allItems, filters, couple, who.who, from, to, planner.zone]);
+  // D-064: owner colours, and mutual free time (from both whole calendars, not the filtered view).
+  const [owners] = useOwners();
+  const both = useMemo(() => (couple ? coupleItems(allItems, couple.shared, couple.busy, couple.rhythm, from, to, planner.zone) : undefined), [allItems, couple, from, to, planner.zone]);
+  const shown = useMemo(() => (both ? byWho(applyFilters(both, filters), who.who) : applyFilters(allItems, filters)), [both, allItems, filters, who.who]);
+  const free = useMemo(() => (both && who.who === "all" ? new Map(days.filter((d) => d >= today).map((d) => [d, freeTogether(both.filter((i) => i.date === d), d)])) : undefined), [both, who.who, days, today]);
+  const propose = (date: string, a: number, b: number) =>
+    void api
+      .propose({ action: "create", kind: "event", item: { title: "Time together", start_date: date, end_date: date, start_time: fromMinutes(a), end_time: fromMinutes(Math.min(b, a + 120)), timezone: planner.zone } })
+      .then(
+        () => planner.show(`Proposed to ${couple?.partnerName ?? "your partner"}.`),
+        (e: unknown) => planner.show(e instanceof Error ? e.message : "Couldn't propose.", "bad"),
+      );
   // Suggestions look ahead from today, whatever is on screen.
   const ahead = useMemo(
     () => (panel?.kind === "schedule" ? buildItems({ ...sources, from: today, to: addDays(today, 62), zone: planner.zone }) : []),
@@ -519,7 +530,7 @@ export function Calendar({ online }: ModuleProps) {
               </Button>
             </div>
           ) : view === "agenda" ? (
-            <AgendaView days={days} items={shown} today={today} partner={couple && who.who === "all" ? "Partner" : undefined} onSelect={select} onOpenDay={openDay} />
+            <AgendaView days={days} items={shown} today={today} partner={couple && who.who === "all" ? ownerName(owners, "partner", couple.partnerName) : undefined} onSelect={select} onOpenDay={openDay} />
           ) : view === "month" ? (
             <MonthView
               month={month}
@@ -533,11 +544,15 @@ export function Calendar({ online }: ModuleProps) {
               }}
               onOpenDay={openDay}
               onSelect={select}
+              tone={couple ? coupleTone(owners) : undefined}
             />
           ) : (
             <TimeGrid
               days={days}
               items={shown}
+              tone={couple ? coupleTone(owners) : undefined}
+              free={free}
+              onPropose={online ? propose : undefined}
               range={visible.range}
               now={now}
               rich={view === "day"}

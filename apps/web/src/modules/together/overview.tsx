@@ -7,6 +7,7 @@ import { useEvents } from "../../hooks/useEvents";
 import { api, type Busy, type Ledger, type Rhythm, type SharedItem, type TogetherOverview } from "../../lib/api";
 import { addDays } from "../../lib/calendar";
 import { coupleItems, freeTogether } from "../../lib/couple";
+import { ownerName, SWATCH_FILL, useOwners } from "../../lib/owners";
 import { formatMoney } from "../../lib/budget";
 import { buildItems, layoutDay, weekDates, type CalItem } from "../../lib/planner";
 import { clockLabel, fromMinutes, wallClock } from "../../lib/time";
@@ -89,6 +90,7 @@ export function OverviewTop({
   name: (id: string | null | undefined) => string;
 }) {
   const zone = useMemo(deviceZone, []);
+  const [owners] = useOwners();
   const now = useClock(zone);
   const [anchor, setAnchor] = useState(now.date);
   const days = useMemo(() => weekDates(anchor), [anchor]);
@@ -112,13 +114,13 @@ export function OverviewTop({
       <section aria-label="This week" className="card flex min-w-0 flex-col p-3 md:p-4">
         <div className="mb-2 grid gap-2 sm:grid-cols-2">
           <p className="flex min-w-0 items-center gap-2 text-sm">
-            <span aria-hidden className="size-3 shrink-0 rounded-full border-2 border-edge bg-accent" />
+            <span aria-hidden className={`size-3 shrink-0 rounded-full border-2 border-edge ${SWATCH_FILL[owners.colour.me]}`} />
             <span className="shrink-0 font-semibold whitespace-nowrap">{myName}</span>
             <span className="truncate text-muted">{meNow}</span>
           </p>
           <p className="flex min-w-0 items-center gap-2 text-sm">
-            <span aria-hidden className="size-3 shrink-0 rounded-full border-2 border-edge bg-pink" />
-            <span className="shrink-0 font-semibold whitespace-nowrap">{partnerName} today</span>
+            <span aria-hidden className={`size-3 shrink-0 rounded-full border-2 border-edge ${SWATCH_FILL[owners.colour.partner]}`} />
+            <span className="shrink-0 font-semibold whitespace-nowrap">{ownerName(owners, "partner", partnerName)} today</span>
             <span className="truncate text-muted">{partnerNow}</span>
           </p>
         </div>
@@ -153,6 +155,7 @@ const END = 23 * 60;
 
 /** Seven columns, time-positioned; tap a day to select it, a block to inspect it. */
 function WeekGrid({ days, items, now, day, picked, onDay, onPick, partnerName }: { days: string[]; items: CalItem[]; now: { date: string; minutes: number }; day: string; picked?: string; onDay: (d: string) => void; onPick: (i: CalItem) => void; partnerName: string }) {
+  const [owners] = useOwners();
   const timed = items.filter((i) => i.start !== null);
   const lo = Math.min(START, ...timed.map((i) => Math.floor(i.start! / 60) * 60));
   const hi = Math.max(END, ...timed.map((i) => Math.ceil((i.end ?? i.start! + 30) / 60) * 60));
@@ -179,7 +182,7 @@ function WeekGrid({ days, items, now, day, picked, onDay, onPick, partnerName }:
               <span className={`font-mono text-sm font-bold ${d === now.date && d !== day ? "underline decoration-2 underline-offset-2" : ""}`}>{Number(d.slice(8))}</span>
               <span aria-hidden className="flex h-1.5 gap-0.5 md:hidden">
                 {(["me", "partner", "together"] as const).filter((w) => whos.has(w)).map((w) => (
-                  <span key={w} className={`size-1.5 rounded-full ${w === "me" ? "bg-accent ring-1 ring-edge" : w === "partner" ? "bg-pink" : "bg-mint ring-1 ring-edge"}`} />
+                  <span key={w} className={`size-1.5 rounded-full ring-1 ring-edge ${SWATCH_FILL[owners.colour[w]]}`} />
                 ))}
               </span>
             </button>
@@ -211,8 +214,8 @@ function WeekGrid({ days, items, now, day, picked, onDay, onPick, partnerName }:
                     key={item.key}
                     type="button"
                     onClick={() => onPick(item)}
-                    aria-label={`${item.busy ? "Busy" : item.title}, ${ownerLabel(item, partnerName)}, ${clockLabel(item.start)}–${clockLabel(item.end)}`}
-                    className={`absolute overflow-hidden rounded-[3px] px-0.5 text-left text-[10px] leading-tight font-semibold ${ownerTone(item)} ${item.key === picked ? "outline-2 outline-offset-1 outline-ink" : ""}`}
+                    aria-label={`${item.busy ? "Busy" : item.title}, ${ownerLabel(item, partnerName, owners)}, ${clockLabel(item.start)}–${clockLabel(item.end)}`}
+                    className={`absolute overflow-hidden rounded-[3px] px-0.5 text-left text-[10px] leading-tight font-semibold ${ownerTone(item, owners)} ${item.key === picked ? "outline-2 outline-offset-1 outline-ink" : ""}`}
                     style={{ top: pct(item.start), height: `max(${((item.end - item.start) / span) * 100}%, 0.9rem)`, left: `${(col / cols) * 100}%`, width: `${100 / cols}%` }}
                   >
                     <span className="block truncate">{item.busy ? "Busy" : item.title}</span>
@@ -229,10 +232,9 @@ function WeekGrid({ days, items, now, day, picked, onDay, onPick, partnerName }:
 }
 
 function Legend({ partnerName }: { partnerName: string }) {
+  const [owners] = useOwners();
   const keys = [
-    ["bg-accent border-2 border-edge", "You"],
-    ["bg-pink border-2 border-edge", partnerName],
-    ["bg-mint border-2 border-edge", "Together"],
+    ...(["me", "partner", "together"] as const).map((w) => [`${SWATCH_FILL[owners.colour[w]]} border-2 border-edge`, ownerName(owners, w, partnerName)]),
     ["hatch border-2 border-edge/60", "Busy (private)"],
     ["free-wash", "Both free"],
   ];
@@ -252,6 +254,7 @@ const href = (i: CalItem) => (i.who === "partner" || i.id === "rhythm" || i.busy
 
 /** The selected day: what's on, the picked item, and free time you can propose. */
 function DayPanel({ day, items, picked, onPick, partnerName, zone, busy, run, past }: { day: string; items: CalItem[]; picked?: string; onPick: (k?: string) => void; partnerName: string; zone: string; busy: boolean; run: Run; past: boolean }) {
+  const [owners] = useOwners();
   const list = items.filter((i) => i.kind !== "reminder").sort((a, b) => (a.start ?? -1) - (b.start ?? -1));
   const free = freeTogether(items, day);
   const pick = list.find((i) => i.key === picked);
@@ -274,9 +277,9 @@ function DayPanel({ day, items, picked, onPick, partnerName, zone, busy, run, pa
               <li key={i.key}>
                 <button type="button" aria-expanded={i.key === picked} onClick={() => onPick(i.key === picked ? undefined : i.key)} className="flex w-full items-center gap-2 rounded-sm px-1 py-0.5 text-left text-sm hover:bg-sunken">
                   <span className="w-16 shrink-0 font-mono text-xs whitespace-nowrap text-muted">{i.start === null ? "all day" : clockLabel(i.start)}</span>
-                  <span aria-hidden className={`size-2.5 shrink-0 rounded-[2px] ${ownerTone(i)}`} />
+                  <span aria-hidden className={`size-2.5 shrink-0 rounded-[2px] ${ownerTone(i, owners)}`} />
                   <span className="min-w-0 flex-1 truncate">{i.busy ? "Busy" : i.title}</span>
-                  <span className="shrink-0 text-xs text-muted">{ownerLabel(i, partnerName)}</span>
+                  <span className="shrink-0 text-xs text-muted">{ownerLabel(i, partnerName, owners)}</span>
                 </button>
               </li>
             ))}
@@ -286,7 +289,7 @@ function DayPanel({ day, items, picked, onPick, partnerName, zone, busy, run, pa
           <div role="region" aria-label="Selected item" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm border-2 border-edge bg-panel px-2 py-1.5 text-sm">
             <span className="font-semibold">{pick.busy ? `${partnerName} is busy` : pick.title}</span>
             <span className="font-mono text-xs">{pick.start === null ? "All day" : `${clockLabel(pick.start)}–${clockLabel(pick.end ?? pick.start)}`}</span>
-            <span className="text-xs text-muted">{ownerLabel(pick, partnerName)}</span>
+            <span className="text-xs text-muted">{ownerLabel(pick, partnerName, owners)}</span>
             <span className="ml-auto flex gap-3 text-xs">
               {pick.who !== undefined && pick.id && pick.id !== "rhythm" && (
                 <a className="text-link underline" href={`#/together/chat?thread=event:${encodeURIComponent(pick.id)}`}>

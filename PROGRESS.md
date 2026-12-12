@@ -218,6 +218,20 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M4: shared calendar (D-064)
+- Together › Calendar runs the flagship engine (day/week/month/agenda,
+  create/edit, recurrence, zones, All/Me/Partner/Together) above Find a time
+  and Our rhythm.
+- With a partner, the Calendar colours shared time by owner (your own items
+  keep their kind colours; joint mint, partner pink, busy hatched) and shades
+  mutual free time in week/day with a one-tap "+ Propose". The agenda's
+  side-by-side column uses the partner's name.
+- Colours and labels per owner are a per-device choice (`lib/owners.ts`,
+  Together › Settings › Calendar colours), also used by the Overview.
+- The grid opens at 8:00 before 6 a.m. instead of at midnight.
+- Checks: typecheck, Vitest (owners, couple, planner: 28), tour (no
+  horizontal overflow on 4 routes × 3 sizes).
+
 ### 2026-12-12 — Together v2.1, M3: calendar-first Overview (D-064)
 - `modules/together/overview.tsx`: partner status (now/next for both), an
   interactive week (prev/this/next), both schedules time-placed with

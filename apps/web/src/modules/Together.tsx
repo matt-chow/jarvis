@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Controls, EditLayoutButton, LayoutPanel } from "../components/LayoutEditor";
 import { ListenTogether } from "../components/ListenTogether";
 import { MessageThread } from "../components/MessageThread";
@@ -14,6 +14,9 @@ import { CHAT, isThread, threadOf, unreadFor } from "../lib/messages";
 import { moveWidget, TOGETHER_WIDGETS, togetherLayoutOf, type Layout, type TogetherWidgetId } from "../lib/preferences";
 import { SECTIONS, describeProposal, inbox, navOf, sectionFromHash, type Section } from "../lib/together";
 import { OverviewTop } from "./together/overview";
+import { OwnerColours } from "./together/owners";
+
+const Calendar = lazy(() => import("./Calendar").then((m) => ({ default: m.Calendar })));
 import { DateJar, FindTime, OurRhythm, Ours, PartnerToday, ProposalRow, SharedCosts, SharedRow, ShareSomething, Timeline, Weekend, describe, deviceZone, type Run } from "./together/parts";
 
 // Together (D-052, D-063, D-064): a sub-directory inside Directory. Each section
@@ -286,9 +289,15 @@ function SectionBody(p: SectionProps) {
       return <Overview {...p} partnerName={partnerName} name={name} currency={currency} myZone={myZone} />;
     case "calendar":
       return (
-        <div className="grid gap-[var(--gap-grid)] lg:grid-cols-2">
-          <FindTime myZone={myZone} partnerName={partnerName} busy={busy} run={run} />
-          <OurRhythm online={online} />
+        <div className="flex flex-col gap-[var(--gap-grid)]">
+          {/* The flagship calendar engine (D-047) with both schedules, owner colours and mutual free time (D-064). */}
+          <Suspense fallback={<p className="text-sm text-muted">Loading the calendar…</p>}>
+            <Calendar online={online} />
+          </Suspense>
+          <div className="grid gap-[var(--gap-grid)] lg:grid-cols-2">
+            <FindTime myZone={myZone} partnerName={partnerName} busy={busy} run={run} />
+            <OurRhythm online={online} />
+          </div>
         </div>
       );
     case "chat":
@@ -485,6 +494,7 @@ function Settings(p: SectionProps & More) {
           </Button>
         </div>
       </Panel>
+      <OwnerColours partnerName={partnerName} />
       <Panel title="Your time zone">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <StatusChip tone={myZone ? "ok" : "warn"} label="Home zone" value={myZone ?? "not set"} />
