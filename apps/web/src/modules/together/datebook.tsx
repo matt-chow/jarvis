@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Empty, inputClass, Panel } from "../../components/ui";
+import { Icon } from "../../components/icons";
 import { api, type JarItem, type JarStep, type Rhythm, type SharedItem } from "../../lib/api";
 import { localDate } from "../../lib/tasks";
 import { jarView } from "../../lib/together";
@@ -67,7 +68,7 @@ export function Datebook({ items, shared, rhythm, me, partnerName, busy, run }: 
   );
   const filters: [Filter, string][] = [
     ["all", `All ${v.jar.length}`],
-    ["fav", "★ Favourites"],
+    ["fav", "Favourites"],
     ["fresh", "Never tried"],
     ["later", "Not this time"],
   ];
@@ -99,7 +100,7 @@ export function Datebook({ items, shared, rhythm, me, partnerName, busy, run }: 
               <p className="text-sm text-muted">{v.jar.length ? `${v.jar.length} ideas inside. Shake it and draw one.` : "The jar is empty. Add an idea either of you would enjoy."}</p>
             )}
             <Button disabled={!shown.length} onClick={draw}>
-              Shake & draw{filter !== "all" ? ` (${filters.find((f) => f[0] === filter)![1].replace(/^★ /, "").toLowerCase()})` : ""}
+              Shake & draw{filter !== "all" ? ` (${filters.find((f) => f[0] === filter)![1].toLowerCase()})` : ""}
             </Button>
           </div>
         </div>
@@ -135,8 +136,8 @@ export function Datebook({ items, shared, rhythm, me, partnerName, busy, run }: 
           <ul className="mt-2 flex flex-col divide-y divide-line">
             {shown.map((i) => (
               <li key={i.id} className={`flex flex-wrap items-center gap-2 py-2 text-sm ${pick?.id === i.id ? "bg-sunken" : ""}`}>
-                <button type="button" aria-pressed={favs.includes(i.id)} aria-label={`Favourite ${i.title}`} onClick={() => toggleFav(i.id)} className={`grid size-8 place-items-center rounded-sm text-lg ${favs.includes(i.id) ? "text-ink" : "text-line hover:text-muted"}`}>
-                  ★
+                <button type="button" aria-pressed={favs.includes(i.id)} aria-label={`Favourite ${i.title}`} onClick={() => toggleFav(i.id)} className={`grid size-8 place-items-center rounded-sm ${favs.includes(i.id) ? "text-ink" : "text-muted hover:text-ink"}`}>
+                  <Icon name="star" size={18} className={favs.includes(i.id) ? "fill-accent" : ""} />
                 </button>
                 <span className="min-w-0 flex-1 max-sm:basis-2/3">
                   {i.title}

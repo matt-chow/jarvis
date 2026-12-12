@@ -62,6 +62,27 @@ export function Finances({ data, ledger, partnerName, currency, busy, run }: { d
               <span className="inline-flex items-center gap-1.5"><span aria-hidden className={`size-3 rounded-sm border-2 border-edge ${SWATCH_FILL[owners.colour.me]}`} />{youName} paid</span>
               <span className="inline-flex items-center gap-1.5"><span aria-hidden className={`size-3 rounded-sm border-2 border-edge ${SWATCH_FILL[owners.colour.partner]}`} />{theirName} paid</span>
             </figcaption>
+            <details className="mt-2 text-sm">
+              <summary className="cursor-pointer text-xs text-muted hover:text-ink">Show as a table</summary>
+              <table className="mt-2 w-full text-sm">
+                <thead>
+                  <tr>
+                    <th className="py-1 pr-3 text-left text-xs font-normal text-muted">Month</th>
+                    <th className="py-1 pr-3 text-right text-xs font-normal text-muted">{youName} paid</th>
+                    <th className="py-1 text-right text-xs font-normal text-muted">{theirName} paid</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {months.map((m) => (
+                    <tr key={m.month} className="border-t border-line">
+                      <td className="py-1 pr-3">{monthName(m.month)}</td>
+                      <td className="py-1 pr-3 text-right font-mono">{money(m.mine)}</td>
+                      <td className="py-1 text-right font-mono">{money(m.theirs)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
           </figure>
           )}
         </Panel>

@@ -113,6 +113,7 @@ export function Together({ online }: { online: boolean }) {
   }, [section]);
 
   const nav = navOf(prefs.prefs?.together_nav?.widgets);
+  const partner = data?.partner ? members.find((m) => m.id === data.partner)?.display_name : undefined;
   const decisions = data ? inbox(data).forMe.length : 0;
   const badge = (s: Section) => (s === "chat" ? (unread?.total ?? 0) : s === "overview" ? decisions : 0);
 
@@ -145,11 +146,11 @@ export function Together({ online }: { online: boolean }) {
       <div className="min-w-0">
         <header className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <p className="label text-muted">Together</p>
             <h1 className="display text-[26px] md:text-[30px]">
-              {title}
+              <span className="mark">{title}</span>
               <span aria-hidden>.</span>
             </h1>
+            {partner && <p className="mt-1 text-sm text-muted">Together with {partner}</p>}
           </div>
         </header>
         {(error || done || prefs.error) && data && (

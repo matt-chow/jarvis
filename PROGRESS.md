@@ -218,6 +218,19 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M6: art direction against DESIGN.md (D-064)
+- Section headlines lose the "Together" caps eyebrow (DESIGN.md › Don't):
+  the section name is the underlined word (`mark`) with "Together with
+  {partner}" beneath.
+- Finances' six-month chart gets "Show as a table" (every chart has a table
+  equivalent), the same `<details>` pattern as Budget.
+- Datebook favourites use a drawn `star` icon instead of the ★ glyph, and
+  the unstarred state moves from `text-line` to `text-muted` for contrast.
+- Paper texture: not added; DESIGN.md rules out gradients and soft effects,
+  and cream/ink-black paper with hard shadows is the texture.
+- Checks: typecheck, web component + together tests (18), tour (no
+  horizontal overflow, light and night).
+
 ### 2026-12-12 — Together v2.1, M5g: Settings (D-064)
 - Together › Settings: Navigation on the left; Calendar colours and Your time
   zone stacked on the right (no stretched panels); Share something and the
