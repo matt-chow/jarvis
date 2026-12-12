@@ -6,6 +6,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Icon } from "./components/icons";
 import { installGlobalErrorReporting } from "./hooks/reportError";
 import { api } from "./lib/api";
+import { ChatDock } from "./components/ChatDock";
 import { MiniPlayer, PlayerProvider } from "./components/Player";
 import { QuickTask } from "./components/QuickTask";
 import { ShortcutsDialog } from "./components/shell/ShortcutsDialog";
@@ -303,6 +304,7 @@ export function App() {
         </main>
 
         {active !== "music" && <MiniPlayer />}
+        {status.kind === "signed-in" && active !== "together" && <ChatDock me={status.user.id} online={online} />}
 
         {/* Tab bar (phone): the same tiles along the bottom edge. Ask is the ink tile in the middle. Together has its own (D-064). */}
         <nav aria-label="Tabs" className={`pb-safe fixed inset-x-0 bottom-0 z-20 border-t-2 border-edge bg-canvas lg:hidden ${active === "together" ? "hidden" : ""}`}>

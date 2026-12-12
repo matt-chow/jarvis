@@ -333,7 +333,39 @@ function Chat({ data, partnerName, online }: { data: TogetherOverview; partnerNa
     const s = data.shared.find((x) => threadOf(x.kind, x.item_id) === thread);
     title = `Comments · ${s && typeof s.item.title === "string" ? s.item.title : "shared item"}`;
   }
-  return <MessageThread key={thread} thread={thread} title={title} me={data.me} partnerName={partnerName} online={online} />;
+  const unread = useUnread();
+  const threads = [
+    { id: CHAT, label: partnerName, sub: "Chat" },
+    ...data.shared.filter((s) => s.comments).map((s) => ({ id: threadOf(s.kind, s.item_id), label: String(s.item.title ?? s.item.name ?? s.item.payee ?? "Shared item"), sub: `Comments · ${s.kind.replace("budget_", "")}` }))
+      .sort((a, b) => unreadFor(unread, b.id) - unreadFor(unread, a.id)),
+  ];
+  return (
+    <div className="grid gap-[var(--gap-grid)] lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <nav aria-label="Conversations" className="min-w-0">
+        <ul className="flex gap-1.5 overflow-x-auto pb-1 lg:max-h-[calc(100dvh-15rem)] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto">
+          {threads.map((t) => {
+            const n = unreadFor(unread, t.id);
+            return (
+              <li key={t.id} className="shrink-0">
+                <a
+                  href={`#/together/chat?thread=${t.id}`}
+                  aria-current={t.id === thread ? "page" : undefined}
+                  className={`flex max-w-64 items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm ${t.id === thread ? "border-edge bg-panel shadow-[2px_2px_0_var(--edge)]" : "border-transparent hover:border-line"}`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{t.label}</span>
+                    <span className="block truncate text-xs text-muted">{t.sub}</span>
+                  </span>
+                  {n > 0 && <span className="rounded-full bg-pink px-1.5 font-mono text-xs text-ink">{n}</span>}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <MessageThread key={thread} thread={thread} title={title} me={data.me} partnerName={partnerName} online={online} full />
+    </div>
+  );
 }
 
 type More = { partnerName: string; currency: string; myZone: string | null };

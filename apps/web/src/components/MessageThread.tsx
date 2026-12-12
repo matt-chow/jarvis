@@ -26,12 +26,15 @@ export function MessageThread({
   me,
   partnerName,
   online,
+  full = false,
 }: {
   thread: string;
   title: string;
   me: string;
   partnerName: string;
   online: boolean;
+  /** Fills the screen (Together › Chat) instead of the compact strip. */
+  full?: boolean;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [pending, setPending] = useState<NewMessage[]>([]);
@@ -131,17 +134,17 @@ export function MessageThread({
     <Panel
       title={title}
       actions={
-        thread === CHAT ? (
+        thread === CHAT ? (full ? undefined : (
           <button type="button" className="text-sm text-link underline" aria-expanded={tall} onClick={() => setTall(!tall)}>
             {tall ? "Compact" : "Expand"}
-          </button>
+          </button>)
         ) : (
           <a className="text-sm text-link underline" href="#/together/chat?thread=chat">Back to chat</a>
         )
       }
     >
       {/* Compact chat (D-063, M7): a short strip by default, so the dashboard stays in view. */}
-      <ol aria-label={title} aria-live="polite" className={`flex ${tall ? "max-h-96" : "max-h-44"} flex-col gap-2 overflow-y-auto`}>
+      <ol aria-label={title} aria-live="polite" className={`flex ${full ? "h-[max(16rem,calc(100dvh-30rem))] lg:h-[max(18rem,calc(100dvh-25.5rem))]" : tall ? "max-h-96" : "max-h-44"} flex-col gap-2 overflow-y-auto`}>
         {!loaded && online && <li className="text-sm text-muted">Loading…</li>}
         {loaded && messages.length === 0 && pending.length === 0 && !error && (
           <li className="text-sm text-muted">{thread === CHAT ? `No messages yet. Say hi to ${partnerName}.` : "No comments yet."}</li>

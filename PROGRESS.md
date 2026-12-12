@@ -218,6 +218,16 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M5e: Chat (D-064)
+- Together › Chat: a conversations list (partner chat plus every shared
+  item with comments, unread first with counts; chips across the top on a
+  phone) and the open thread at full height (`MessageThread full`), with
+  Seen, offline queueing and "Back to chat" unchanged.
+- Global chat dock (`components/ChatDock.tsx`): on wide screens outside
+  Together, a corner button "Chat with {partner}" with the unread count opens
+  the compact thread. Phones keep the Together tab and its badge.
+- Checks: typecheck, tour (no overflow at laptop/desktop; phone scroll 56).
+
 ### 2026-12-12 — Together v2.1, M5d: Memories (D-064)
 - Together › Memories: a scrapbook (taped, slightly tilted cards grouped by
   year; tilt eases off on hover unless reduced motion) or a timeline, with
