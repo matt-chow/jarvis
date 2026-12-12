@@ -291,7 +291,7 @@ export function App() {
               <p className="mt-2 hidden max-w-2xl text-[15px] text-muted md:block">{current.summary}</p>
             </div>
           )}
-          <div className={active === "home" ? "" : "mx-auto max-w-[84rem] px-4 pt-5 pb-40 md:px-8 md:pt-8 lg:pb-24"}>
+          <div className={active === "home" ? "" : `mx-auto max-w-[84rem] px-4 pt-5 pb-40 md:px-8 md:pt-8 ${active === "together" ? "lg:pb-8" : "lg:pb-24"}`}>
             {active === "home" && <h1 className="sr-only">Home</h1>}
             {/* A crash stays inside the module; switching modules starts fresh. */}
             <ErrorBoundary key={active} module={active}>

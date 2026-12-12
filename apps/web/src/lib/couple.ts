@@ -63,3 +63,37 @@ export function rhythmItems(r: Rhythm, from: string, to: string): CalItem[] {
   }
   return out;
 }
+
+/** Your items with joint events marked, then the partner's and Our Rhythm: the couple calendar's full set. */
+export function coupleItems(mine: CalItem[], shared: SharedItem[], busy: Busy[], rhythm: Rhythm | undefined, from: string, to: string, zone: string): CalItem[] {
+  const joint = new Set(shared.filter((s) => s.kind === "event" && s.mine && s.level === "together").map((s) => s.item_id));
+  const marked = mine.map((i): CalItem => (i.kind === "event" && joint.has(i.id) ? { ...i, who: "together" } : i));
+  return [...marked, ...partnerItems(shared, busy, from, to, zone), ...(rhythm ? rhythmItems(rhythm, from, to) : [])];
+}
+
+/**
+ * Stretches of `date` inside `window` (minutes) when neither of you has anything
+ * timed, at least `min` minutes long. An all-day busy block fills the day;
+ * other all-day items, rhythm markers, deadlines and skipped sessions don't count.
+ */
+export function freeTogether(items: CalItem[], date: string, window: [number, number] = [8 * 60, 22 * 60], min = 60): [number, number][] {
+  const taken: [number, number][] = [];
+  for (const i of items) {
+    if (i.date !== date || i.id === "rhythm" || i.skipped || i.kind === "deadline" || i.kind === "reminder") continue;
+    if (i.start === null) {
+      if (i.busy) return [];
+      continue;
+    }
+    taken.push([i.start, i.end ?? i.start + 30]);
+  }
+  taken.sort((a, b) => a[0] - b[0]);
+  const out: [number, number][] = [];
+  let at = window[0];
+  for (const [a, b] of taken) {
+    if (a - at >= min) out.push([at, Math.min(a, window[1])]);
+    at = Math.max(at, b);
+    if (at >= window[1]) break;
+  }
+  if (window[1] - at >= min) out.push([at, window[1]]);
+  return out.filter(([a, b]) => b - a >= min);
+}

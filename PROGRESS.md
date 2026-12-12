@@ -218,6 +218,24 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M3: calendar-first Overview (D-064)
+- `modules/together/overview.tsx`: partner status (now/next for both), an
+  interactive week (prev/this/next), both schedules time-placed with
+  ownership colours (you accent, partner pink, together mint, private busy
+  hatched, rhythm dashed), mutual free time shaded, and a selected day with
+  item detail (Comments, Open in calendar) and one-tap Propose on free
+  windows. The rail has the next joint plan (fixed: `level === "together"`
+  only), decisions with Accept/Decline/withdraw, joint-task progress with
+  check-off, and the balance. Phone gets a day strip with owner dots.
+- `lib/couple.ts`: `coupleItems` (also used by Calendar) and `freeTogether`,
+  with tests. The extra layout widgets default to none (`week` removed from
+  core and web); Edit layout still adds them below.
+- Tour: scroll 0 at 1366×768 and 1440×900, no horizontal overflow; phone
+  406px. Checks: core preferences tests (10), clippy, typecheck, Vitest
+  (couple, preferences, together, modules: 30). The e2e moved check-off and
+  comments to Settings, settle to Finances, and the layout step adds Find a
+  time; not run yet (M7).
+
 ### 2026-12-12 — Together v2.1, M1–M2: audit and workspace (D-064)
 - M1: docs/TOGETHER_V21.md (audit, IA, wireframe, plan) and
   `scripts/together-tour.mjs` (two seeded partners, screenshots at

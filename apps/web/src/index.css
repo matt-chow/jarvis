@@ -475,3 +475,13 @@ dialog[open] {
   border-radius: var(--radius-lg);
   background-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
+
+/* Together (D-064): a partner's private time, and time you're both free. */
+@utility hatch {
+  background-color: var(--sunken);
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in oklab, var(--edge) 22%, transparent) 5px 6.5px);
+}
+
+@utility free-wash {
+  background-color: color-mix(in oklab, var(--mint) 28%, transparent);
+}

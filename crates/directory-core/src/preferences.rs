@@ -32,7 +32,6 @@ pub const TOGETHER_WIDGETS: &[&str] = &[
     "jar",
     "timeline",
     "weekend",
-    "week",
 ];
 
 /// Together sections (D-064): the sub-navigation each partner can reorder or hide.

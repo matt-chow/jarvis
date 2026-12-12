@@ -13,7 +13,7 @@ import { usePlanner, type Spot } from "../hooks/usePlanner";
 import { useReminders } from "../hooks/useReminders";
 import { api, type Busy, type Rhythm, type SharedItem } from "../lib/api";
 import { addDays, monthGrid } from "../lib/calendar";
-import { byWho, partnerItems, rhythmItems, type Who } from "../lib/couple";
+import { byWho, coupleItems, type Who } from "../lib/couple";
 import { readDevice, useDevice } from "../lib/device";
 import { monthLabel, monthOf, shiftMonth } from "../lib/journal";
 import { ALL_FILTERS, applyFilters, buildItems, daySummary, unscheduled, weekDates, type CalItem, type Filters, type InboxSort } from "../lib/planner";
@@ -148,9 +148,7 @@ export function Calendar({ online }: ModuleProps) {
   }, [online, from, to]);
   const shown = useMemo(() => {
     if (!couple) return applyFilters(allItems, filters);
-    const joint = new Set(couple.shared.filter((s) => s.kind === "event" && s.mine && s.level === "together").map((s) => s.item_id));
-    const mine = allItems.map((i): CalItem => (i.kind === "event" && joint.has(i.id) ? { ...i, who: "together" } : i));
-    return byWho(applyFilters([...mine, ...partnerItems(couple.shared, couple.busy, from, to, planner.zone), ...(couple.rhythm ? rhythmItems(couple.rhythm, from, to) : [])], filters), who.who);
+    return byWho(applyFilters(coupleItems(allItems, couple.shared, couple.busy, couple.rhythm, from, to, planner.zone), filters), who.who);
   }, [allItems, filters, couple, who.who, from, to, planner.zone]);
   // Suggestions look ahead from today, whatever is on screen.
   const ahead = useMemo(

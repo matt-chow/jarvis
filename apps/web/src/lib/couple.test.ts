@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SharedItem } from "./api";
-import { byWho, partnerItems, rhythmItems } from "./couple";
+import { byWho, coupleItems, freeTogether, partnerItems, rhythmItems } from "./couple";
 
 const ev = (id: string, level: "visible" | "together", start: string, end: string): SharedItem =>
   ({
@@ -53,5 +53,37 @@ describe("rhythmItems", () => {
       ["2026-12-18", 1140, "Date night"],
     ]);
     expect(rhythmItems({ ...r, paused_until: "2026-12-11" }, "2026-12-07", "2026-12-20").map((i) => i.date)).toEqual(["2026-12-18"]);
+  });
+});
+
+describe("freeTogether", () => {
+  const busy = partnerItems([], [{ start: at("13:00"), end: at("14:30"), all_day: false }], "2031-03-04", "2031-03-04", "UTC");
+  const mine = partnerItems([ev("9", "visible", "08:30", "10:00")], [], "2031-03-04", "2031-03-04", "UTC").map((i) => ({ ...i, who: undefined, theirs: undefined }));
+
+  it("finds the gaps both of you have, inside waking hours", () => {
+    expect(freeTogether([...busy, ...mine], "2031-03-04")).toEqual([
+      [600, 780],
+      [870, 1320],
+    ]);
+  });
+  it("drops gaps shorter than the minimum and ignores rhythm markers", () => {
+    const rhythm = rhythmItems({ slots: [{ day: 1, start: "10:00", end: "12:00", label: "" }], paused_until: null }, "2031-03-04", "2031-03-04");
+    expect(freeTogether([...busy, ...mine, ...rhythm], "2031-03-04", [600, 800], 30)).toEqual([[600, 780]]);
+  });
+  it("has nothing free on an all-day busy day", () => {
+    const allDay = partnerItems([], [{ start: at("00:00"), end: at("23:59"), all_day: true }], "2031-03-04", "2031-03-04", "UTC");
+    expect(freeTogether(allDay, "2031-03-04")).toEqual([]);
+  });
+});
+
+describe("coupleItems", () => {
+  it("marks your joint events and adds the partner's", () => {
+    const mine = partnerItems([ev("5", "visible", "08:00", "09:00")], [], "2031-03-04", "2031-03-04", "UTC").map((i) => ({ ...i, who: undefined, theirs: undefined }));
+    const shared = [{ ...ev("5", "together", "08:00", "09:00"), mine: true }, ev("6", "visible", "12:00", "13:00")];
+    const all = coupleItems(mine, shared, [], undefined, "2031-03-04", "2031-03-04", "UTC");
+    expect(all.map((i) => [i.id, i.who])).toEqual([
+      ["5", "together"],
+      ["6", "partner"],
+    ]);
   });
 });

@@ -12,8 +12,8 @@ import { api, type Ledger, type Member, type JarItem, type Rhythm, type Together
 import { DEFAULT_CURRENCY, type BudgetData } from "../lib/budget";
 import { CHAT, isThread, threadOf, unreadFor } from "../lib/messages";
 import { moveWidget, TOGETHER_WIDGETS, togetherLayoutOf, type Layout, type TogetherWidgetId } from "../lib/preferences";
-import { localDate } from "../lib/tasks";
 import { SECTIONS, describeProposal, inbox, navOf, sectionFromHash, type Section } from "../lib/together";
+import { OverviewTop } from "./together/overview";
 import { DateJar, FindTime, OurRhythm, Ours, PartnerToday, ProposalRow, SharedCosts, SharedRow, ShareSomething, Timeline, Weekend, describe, deviceZone, type Run } from "./together/parts";
 
 // Together (D-052, D-063, D-064): a sub-directory inside Directory. Each section
@@ -136,10 +136,10 @@ export function Together({ online }: { online: boolean }) {
     <div className="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
       <SideNav nav={nav} section={section} badge={badge} />
       <div className="min-w-0">
-        <header className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <header className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="label text-muted">Together</p>
-            <h1 className="display text-[28px] md:text-[36px]">
+            <h1 className="display text-[26px] md:text-[30px]">
               {title}
               <span aria-hidden>.</span>
             </h1>
@@ -341,7 +341,6 @@ function Overview(p: SectionProps & More & { name: (id: string | null | undefine
   const unread = useUnread();
 
   const sections: Record<TogetherWidgetId, ReactNode> = {
-    week: null,
     approvals: (
       <div className="flex flex-col gap-[var(--gap-grid)]">
         <Panel title={`Waiting for you · ${forMe.length}`}>
@@ -396,31 +395,12 @@ function Overview(p: SectionProps & More & { name: (id: string | null | undefine
     costs: p.ledger ? <SharedCosts ledger={p.ledger} me={data.me} partnerName={partnerName} currency={currency} busy={busy} run={run} /> : null,
     free: <FindTime myZone={p.myZone} partnerName={partnerName} busy={busy} run={run} />,
   };
-  const today = localDate();
-  const plans = data.shared
-    .filter((x) => x.kind === "event" && typeof x.item.start_date === "string" && x.item.start_date >= today)
-    .sort((a, b) => `${String(a.item.start_date)} ${String(a.item.start_time ?? "")}`.localeCompare(`${String(b.item.start_date)} ${String(b.item.start_time ?? "")}`));
-  const next = plans[0];
-
   return (
-    <div className="grid gap-[var(--gap-grid)] lg:grid-cols-2">
-      <div className="flex justify-end lg:col-span-2">
+    <div className="flex flex-col gap-[var(--gap-grid)]">
+      <OverviewTop data={data} partnerName={partnerName} myName={p.members.find((m) => m.id === data.me)?.display_name ?? "You"} ledger={p.ledger} rhythm={p.rhythm} currency={currency} online={p.online} busy={busy} run={run} name={name}>
         <EditLayoutButton editing={editing} disabled={!prefs.prefs} onToggle={() => setEditing((v) => !v)} />
-      </div>
-      <Panel title="Next together" raised className="lg:col-span-2">
-        {next ? (
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <span className="hl text-xl font-extrabold tracking-[-0.02em]">{typeof next.item.title === "string" ? next.item.title : "Shared plan"}</span>
-            <span className="font-mono text-sm">
-              {String(next.item.start_date)}
-              {next.item.start_time ? ` · ${String(next.item.start_time)}` : ""}
-            </span>
-            {plans.length > 1 && <span className="text-sm text-muted">then {plans.length - 1} more shared plan{plans.length > 2 ? "s" : ""}</span>}
-          </div>
-        ) : (
-          <p className="text-sm text-muted">No shared plans coming up. Find a time you're both free, or share an event.</p>
-        )}
-      </Panel>
+      </OverviewTop>
+      <div className="grid gap-[var(--gap-grid)] empty:hidden lg:grid-cols-2">
       {editing && (
         <div className="lg:col-span-2">
           <LayoutPanel meta={TOGETHER_WIDGETS} layout={layout} save={save} reset={() => void prefs.update({ together: null })} />
@@ -441,6 +421,7 @@ function Overview(p: SectionProps & More & { name: (id: string | null | undefine
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

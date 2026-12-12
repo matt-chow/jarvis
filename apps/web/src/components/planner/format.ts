@@ -46,3 +46,21 @@ export function itemTone(i: CalItem): string {
   if (i.kind === "event") return i.fixed ? "border-2 border-edge bg-accent text-accent-ink" : "border-2 border-dashed border-edge bg-panel text-ink";
   return i.fixed ? "border-2 border-edge bg-pink text-[#111111]" : "border-2 border-dashed border-pink bg-panel text-ink";
 }
+
+/** Ownership colour (D-064): you, your partner, together, and anonymous busy time. Text always says who too. */
+export function ownerTone(i: CalItem): string {
+  if (i.busy) return "hatch border-2 border-edge/60 text-muted";
+  if (i.id === "rhythm") return "border-2 border-dashed border-edge bg-mint/40 text-ink";
+  if (i.who === "together") return "border-2 border-edge bg-mint text-[#111111]";
+  if (i.who === "partner") return "border-2 border-edge bg-pink text-[#111111]";
+  return i.fixed ? "border-2 border-edge bg-accent text-accent-ink" : "border-2 border-dashed border-edge bg-accent/50 text-ink";
+}
+
+/** Who an item belongs to, in words. */
+export function ownerLabel(i: CalItem, partnerName: string): string {
+  if (i.busy) return `${partnerName} · busy`;
+  if (i.id === "rhythm") return "Our rhythm";
+  if (i.who === "together") return "Together";
+  if (i.who === "partner") return partnerName;
+  return "You";
+}

@@ -10,7 +10,7 @@ export interface Layout<W extends string = WidgetId> {
   wide?: W[];
 }
 
-export type TogetherWidgetId = "week" | "approvals" | "shared" | "costs" | "free" | "partner" | "ours" | "rhythm" | "jar" | "timeline" | "weekend";
+export type TogetherWidgetId = "approvals" | "shared" | "costs" | "free" | "partner" | "ours" | "rhythm" | "jar" | "timeline" | "weekend";
 
 export interface Preferences {
   dashboard?: Layout;
@@ -121,8 +121,9 @@ export const TOGETHER_WIDGETS: readonly { id: TogetherWidgetId; label: string; s
   { id: "timeline", label: "Our timeline", summary: "Dates that happened, and memories." },
 ];
 
-export const DEFAULT_TOGETHER: TogetherWidgetId[] = ["approvals", "ours", "weekend", "jar", "free", "rhythm", "partner", "shared", "costs", "timeline"];
-export const DEFAULT_TOGETHER_WIDE: TogetherWidgetId[] = ["approvals"];
+/** Below the calendar-first Overview (D-064): nothing by default, so it fits one screen; add widgets in Edit layout. */
+export const DEFAULT_TOGETHER: TogetherWidgetId[] = [];
+export const DEFAULT_TOGETHER_WIDE: TogetherWidgetId[] = [];
 
 export const togetherLayoutOf = (p: Preferences | undefined): Required<Layout<TogetherWidgetId>> => ({
   widgets: p?.together?.widgets ?? DEFAULT_TOGETHER,

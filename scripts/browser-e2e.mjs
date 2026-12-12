@@ -1315,6 +1315,7 @@ ${today},Cafe,-4.00
       await second.page.click("Accept");
       await second.page.waitForText("Accepted.");
       if ((await second.page.text()).includes("secret budget")) throw new Error("partner sees omitted notes");
+      await second.page.hash("/together/settings");
       await waitFor("partner's shared task", () => second.page.evaluate(`!!document.querySelector('input[aria-label="Check off Plan the trip"]')`));
       await second.page.evaluate(`document.querySelector('input[aria-label="Check off Plan the trip"]').click()`);
       await second.page.waitForText("Checked off.");
@@ -1347,7 +1348,7 @@ ${today},Cafe,-4.00
       await page.evaluate(`document.querySelector('textarea[aria-label="Add a comment"]').form.requestSubmit()`);
       await page.waitForText("Booked the hotel");
       await second.page.hash("/home");
-      await second.page.hash("/together");
+      await second.page.hash("/together/settings");
       await waitFor("partner sees the comment as unread", () => second.page.evaluate(`!!document.querySelector('a[aria-label="Comments on Plan the trip, 1 unread"]')`), 15_000);
       await second.page.click("Comments on Plan the trip");
       await second.page.waitForText("Booked the hotel");
@@ -1410,7 +1411,7 @@ ${today},Cafe,-4.00
       await second.page.waitForText("You owe Browser Owner");
       if ((await second.page.text()).includes("private note")) throw new Error("partner sees the omitted note");
       await page.hash("/home");
-      await page.hash("/together");
+      await page.hash("/together/finances");
       await page.click("Browser Partner paid me back");
       await page.waitForText("You're even");
       // The old Home link opens the Together page (D-059); its layout is saved per partner (D-054).
@@ -1419,9 +1420,9 @@ ${today},Cafe,-4.00
       await page.waitForText("You're even");
       await shot("home-together");
       await page.click("Edit layout");
-      await page.click("Hide Find a time");
+      await page.click("Find a time");
       await page.click("Done");
-      await waitFor("together layout saved", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).together?.widgets.join() === "approvals,ours,weekend,jar,rhythm,partner,shared,costs,timeline");
+      await waitFor("together layout saved", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).together?.widgets.join() === "free");
       await waitFor("mine untouched", async () => (await page.evaluate(`fetch("/api/v1/preferences").then((r) => r.json())`)).dashboard === undefined);
       await page.hash("/home");
       await page.waitForText("RECENT NOTES");
