@@ -1,8 +1,25 @@
 # Handover
 
-Base commit: c8c553c (plus the M8 docs commit on top)
+Base commit: 6e63df2
 From: claude → To: (either; no handoff in progress)
-Updated: 2026-12-11
+Updated: 2026-12-12
+
+## Directory Together v2.1, M1–M7 done (2026-12-12; D-064)
+- Status: M1 8758711, M2 4675878, M3 40de908, M4 c556960, M5a–g 218b5d1..efad8e1,
+  M6 3370833, M7 6e63df2; all pushed. Browser e2e all passed (M6 build), web
+  unit tests 260, smoke passed locally and against staging (anonymous).
+  **On staging** 2026-12-12: version 6ac5995a-ee78-4cd5-8a93-0ecc7f7c6240,
+  schema v40 (no new migrations).
+- In progress: nothing.
+- Next steps (owner):
+  1. Signed-in staging smoke ().
+  2. Real-iPhone pass on the Together sections (bottom bar, More sheet, chat,
+     Date Jar draw, music room). Not done by the agent.
+  3. Reviewer items left open: calendar Propose chip tap size and clipped
+     first hour label, week title clamping, one time format, scrollbar-gutter,
+     chat dock covering the left column on long pages.
+- Known gaps: Datebook favourites are per device; chat dock wide-screen only.
+- Working tree: clean.
 
 ## Directory Together v2.0, M1–M8 code complete (2026-12-11; D-063)
 - Status: every milestone is committed and pushed: M3 (6943153, dce52b1,
