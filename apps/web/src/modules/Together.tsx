@@ -21,6 +21,7 @@ import { DateJar, FindTime, OurRhythm, Ours, PartnerToday, ProposalRow, SharedCo
 import { Activities } from "./together/activities";
 import { Finances } from "./together/finances";
 import { Datebook } from "./together/datebook";
+import { Memories } from "./together/memories";
 
 // Together (D-052, D-063, D-064): a sub-directory inside Directory. Each section
 // has its own route (#/together/<section>); the data loads once here and every
@@ -312,7 +313,7 @@ function SectionBody(p: SectionProps) {
     case "datebook":
       return p.jarItems ? <Datebook items={p.jarItems} shared={data.shared} rhythm={p.rhythm} me={data.me} partnerName={partnerName} busy={busy} run={run} /> : <p className="text-sm text-muted">Loading…</p>;
     case "memories":
-      return p.jarItems ? <Timeline items={p.jarItems} busy={busy} run={run} /> : <p className="text-sm text-muted">Loading…</p>;
+      return p.jarItems ? <Memories items={p.jarItems} shared={data.shared} busy={busy} run={run} /> : <p className="text-sm text-muted">Loading…</p>;
     case "music":
       return (
         <div id="listen">

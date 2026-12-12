@@ -77,7 +77,7 @@ try {
     if (level !== "private") await B("PUT", `/api/v1/together/visibility/event/${ev.id}`, { level });
   }
   // Joint plans.
-  for (const [t, o, s, e] of [["Dinner at Lupa", 2, "19:30", "21:30"], ["Farmers market", 5, "09:30", "11:00"]]) {
+  for (const [t, o, s, e] of [["Dinner at Lupa", 2, "19:30", "21:30"], ["Farmers market", 5, "09:30", "11:00"], ["Jazz at the Blue Room", -6, "20:00", "22:30"]]) {
     const ev = await event(A, t, o, s, e);
     await joint("event", ev.id);
   }

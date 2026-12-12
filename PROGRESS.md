@@ -218,6 +218,14 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M5d: Memories (D-064)
+- Together › Memories: a scrapbook (taped, slightly tilted cards grouped by
+  year; tilt eases off on hover unless reduced motion) or a timeline, with
+  add and remove. "From your calendar" lists past Together events not yet
+  kept and turns one into a memory with Keep.
+- The tour seeds a past joint event.
+- Checks: typecheck, tour (no horizontal overflow).
+
 ### 2026-12-12 — Together v2.1, M5c: Datebook (D-064)
 - Together › Datebook: an original SVG Date Jar (a slip per idea) that shakes
   and lets a paper slip rise and unfold with the drawn idea and an Invite
