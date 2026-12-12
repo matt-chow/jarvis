@@ -171,6 +171,32 @@ export function ours(shared: SharedItem[], today: string): { tasks: SharedItem[]
   };
 }
 
+export const ACTIVITY_TABS = [
+  { id: "tasks", label: "Tasks", kind: "task" },
+  { id: "habits", label: "Habits", kind: "habit" },
+  { id: "goals", label: "Goals", kind: "budget_goal" },
+  { id: "projects", label: "Projects", kind: "project" },
+] as const;
+export type ActivityTab = (typeof ACTIVITY_TABS)[number]["id"];
+export type ActivityView = "all" | "mine" | "partner" | "ours";
+
+/** Activities (D-064 M5): one tab's shared items for a view, with progress (done of total; goals sum saved of target). */
+export function activities(shared: SharedItem[], tab: ActivityTab, view: ActivityView) {
+  const kind = ACTIVITY_TABS.find((t) => t.id === tab)!.kind;
+  const num = (v: unknown) => (typeof v === "number" ? v : 0);
+  const list = shared.filter(
+    (s) => s.kind === kind && (view === "all" || (view === "ours" ? s.level === "together" : s.level !== "together" && s.mine === (view === "mine"))),
+  );
+  const done = (s: SharedItem) => s.item.status === "done" || s.item.status === "archived" || (kind === "budget_goal" && num(s.item.saved) >= num(s.item.target) && num(s.item.target) > 0);
+  // Open first, then by due date; finished items sink.
+  list.sort((a, b) => Number(done(a)) - Number(done(b)) || String(a.item.due_date ?? "9").localeCompare(String(b.item.due_date ?? "9")));
+  const progress =
+    kind === "budget_goal"
+      ? { value: list.reduce((n, s) => n + num(s.item.saved), 0), of: list.reduce((n, s) => n + num(s.item.target), 0) }
+      : { value: list.filter(done).length, of: list.length };
+  return { list, progress, done };
+}
+
 /** Date Jar items by place (D-063, M6): still in the jar, invitations, and the timeline (newest first). */
 export function jarView(items: JarItem[], me: string) {
   return {

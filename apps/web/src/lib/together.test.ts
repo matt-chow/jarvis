@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JarItem, Proposal, SharedItem, TogetherOverview } from "./api";
-import { categoryLevel, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, jarView, levelMessage, navOf, ours, sectionFromHash, togetherMessage, weekendOf } from "./together";
+import { activities, categoryLevel, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, jarView, levelMessage, navOf, ours, sectionFromHash, togetherMessage, weekendOf } from "./together";
 
 const p = (over: Partial<Proposal>): Proposal => ({
   id: "p",
@@ -161,5 +161,29 @@ describe("Together sections (D-064)", () => {
     expect(navOf(undefined)[0]).toBe("overview");
     expect(navOf(["chat", "bogus", "overview"])).toEqual(["chat", "overview", "settings"]);
     expect(navOf(["settings", "chat"])).toEqual(["settings", "chat"]);
+  });
+});
+
+describe("activities", () => {
+  const s = (kind: string, id: string, level: "visible" | "together", mine: boolean, item: Record<string, unknown>) => ({ kind, item_id: id, level, mine, item }) as unknown as SharedItem;
+  const all = [
+    s("task", "a", "together", true, { status: "done" }),
+    s("task", "b", "together", false, { status: "todo", due_date: "2026-12-20" }),
+    s("task", "c", "visible", true, { status: "todo" }),
+    s("task", "d", "visible", false, { status: "todo" }),
+    s("budget_goal", "g", "together", true, { saved: 50, target: 200 }),
+    s("habit", "h", "visible", true, {}),
+  ];
+  it("filters by tab and view, open first", () => {
+    const ours = activities(all, "tasks", "ours");
+    expect(ours.list.map((x) => x.item_id)).toEqual(["b", "a"]);
+    expect(ours.progress).toEqual({ value: 1, of: 2 });
+    expect(activities(all, "tasks", "mine").list.map((x) => x.item_id)).toEqual(["c"]);
+    expect(activities(all, "tasks", "partner").list.map((x) => x.item_id)).toEqual(["d"]);
+    expect(activities(all, "tasks", "all").list).toHaveLength(4);
+  });
+  it("sums goal money", () => {
+    expect(activities(all, "goals", "all").progress).toEqual({ value: 50, of: 200 });
+    expect(activities(all, "projects", "all").list).toEqual([]);
   });
 });

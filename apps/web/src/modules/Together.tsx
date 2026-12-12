@@ -18,6 +18,7 @@ import { OwnerColours } from "./together/owners";
 
 const Calendar = lazy(() => import("./Calendar").then((m) => ({ default: m.Calendar })));
 import { DateJar, FindTime, OurRhythm, Ours, PartnerToday, ProposalRow, SharedCosts, SharedRow, ShareSomething, Timeline, Weekend, describe, deviceZone, type Run } from "./together/parts";
+import { Activities } from "./together/activities";
 
 // Together (D-052, D-063, D-064): a sub-directory inside Directory. Each section
 // has its own route (#/together/<section>); the data loads once here and every
@@ -303,7 +304,7 @@ function SectionBody(p: SectionProps) {
     case "chat":
       return <Chat data={data} partnerName={partnerName} online={online} />;
     case "activities":
-      return <Ours shared={data.shared} partnerName={partnerName} />;
+      return <Activities data={data} partnerName={partnerName} currency={currency} busy={busy} run={run} />;
     case "finances":
       return p.ledger ? <SharedCosts ledger={p.ledger} me={data.me} partnerName={partnerName} currency={currency} busy={busy} run={run} /> : <p className="text-sm text-muted">Loading…</p>;
     case "datebook":

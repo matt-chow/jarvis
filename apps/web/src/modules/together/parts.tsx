@@ -223,7 +223,7 @@ export function SharedRow({
       ) : (
         <span aria-hidden className="font-mono text-xs text-muted">{isBudget ? "$" : (MARK[s.kind] ?? "EVT")}</span>
       )}
-      <span className={`flex-1 ${done ? "text-muted line-through" : ""}`}>
+      <span className={`min-w-0 flex-1 max-md:basis-3/4 ${done ? "text-muted line-through" : ""}`}>
         {title}
         {when && <span className="ml-2 font-mono text-xs text-muted">{when}</span>}
       </span>

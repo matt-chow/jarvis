@@ -218,6 +218,16 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M5a: Activities (D-064)
+- Together › Activities has notebook tabs (Tasks, Habits, Goals, Projects,
+  with counts), a Whose filter (Everything, Ours, Mine, partner) and a
+  progress bar (done of total; goals sum saved of target). Rows keep every
+  shared-item action (check off, who does it, how it counts, comments, stop
+  sharing / make private). Empty tabs link to where the item is made.
+- `activities()` in lib/together.ts, tested. Shared rows wrap cleanly at phone
+  width.
+- Checks: typecheck, Vitest (together: 16), tour (no horizontal overflow).
+
 ### 2026-12-12 — Together v2.1, M4: shared calendar (D-064)
 - Together › Calendar runs the flagship engine (day/week/month/agenda,
   create/edit, recurrence, zones, All/Me/Partner/Together) above Find a time
