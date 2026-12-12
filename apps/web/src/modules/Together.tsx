@@ -490,7 +490,7 @@ function Settings(p: SectionProps & More) {
   const hidden = SECTIONS.filter((s) => !nav.includes(s.id));
   const saveNav = (widgets: Section[]) => void prefs.update({ together_nav: { widgets } });
   return (
-    <div className="grid gap-[var(--gap-grid)] lg:grid-cols-2">
+    <div className="grid items-start gap-[var(--gap-grid)] lg:grid-cols-2">
       <Panel title="Navigation">
         <p className="mb-3 text-sm text-muted">Order and hide Together's sections. Saved to your account; {partnerName} keeps their own. Hidden sections still open from links.</p>
         <ol className="flex flex-col gap-1">
@@ -525,6 +525,7 @@ function Settings(p: SectionProps & More) {
           </Button>
         </div>
       </Panel>
+      <div className="flex flex-col gap-[var(--gap-grid)]">
       <OwnerColours partnerName={partnerName} />
       <Panel title="Your time zone">
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -537,6 +538,7 @@ function Settings(p: SectionProps & More) {
           <span className="text-muted">Free-time matching uses each partner's home zone (UTC until set).</span>
         </div>
       </Panel>
+      </div>
       <div className="lg:col-span-2">
         <ShareSomething budget={p.budget} shared={data.shared} partnerName={partnerName} busy={busy} run={run} />
       </div>

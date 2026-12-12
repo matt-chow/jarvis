@@ -218,6 +218,12 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M5g: Settings (D-064)
+- Together › Settings: Navigation on the left; Calendar colours and Your time
+  zone stacked on the right (no stretched panels); Share something and the
+  shared list below. All controls unchanged.
+- Checks: typecheck, tour (no horizontal overflow).
+
 ### 2026-12-12 — Together v2.1, M5f: Music (D-064)
 - Together › Music is a listening room: the turntable (spins only while the
   shared session plays, still under reduced motion), a Solo / In sync chip,
