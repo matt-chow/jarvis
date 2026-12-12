@@ -182,8 +182,8 @@ export function Calendar({ online }: ModuleProps) {
   // A reminder opens in Reminders; everything else in the side panel.
   const select = (i: CalItem) => {
     if (i.busy) return;
-    if (i.id === "rhythm") location.hash = "/together";
-    else if (i.theirs) location.hash = `/together?thread=event:${encodeURIComponent(i.id)}`;
+    if (i.id === "rhythm") location.hash = "/together/calendar";
+    else if (i.theirs) location.hash = `/together/chat?thread=event:${encodeURIComponent(i.id)}`;
     else if (i.kind === "reminder") location.hash = `/reminders?reminder=${i.id}`;
     else setPanel({ kind: "item", key: i.key });
   };

@@ -282,7 +282,7 @@ export function App() {
         </header>
 
         <main ref={main} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
-          {active !== "home" && (
+          {active !== "home" && active !== "together" && (
             <div className="mx-auto max-w-[84rem] px-4 pt-6 md:px-8 md:pt-10">
               <h1 className="display text-[34px] md:text-[52px]">
                 {current.label}
@@ -304,8 +304,8 @@ export function App() {
 
         {active !== "music" && <MiniPlayer />}
 
-        {/* Tab bar (phone): the same tiles along the bottom edge. Ask is the ink tile in the middle. */}
-        <nav aria-label="Tabs" className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t-2 border-edge bg-canvas lg:hidden">
+        {/* Tab bar (phone): the same tiles along the bottom edge. Ask is the ink tile in the middle. Together has its own (D-064). */}
+        <nav aria-label="Tabs" className={`pb-safe fixed inset-x-0 bottom-0 z-20 border-t-2 border-edge bg-canvas lg:hidden ${active === "together" ? "hidden" : ""}`}>
           <ul className="mx-auto flex max-w-md items-center px-1 pt-2 pb-1">
             {TABS.map((id) => {
               const m = MODULES.find((x) => x.id === id)!;

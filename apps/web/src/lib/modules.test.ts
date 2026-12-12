@@ -21,7 +21,10 @@ describe("moved links (D-059)", () => {
   it("sends the old Together dashboard to the Together page and leaves the rest", () => {
     expect(canonicalHash("#/home?view=together")).toBe("#/together");
     expect(canonicalHash("#/home")).toBe("#/home");
-    expect(canonicalHash("#/together?thread=t1")).toBe("#/together?thread=t1");
+    expect(canonicalHash("#/together?thread=t1")).toBe("#/together/chat?thread=t1");
+    expect(canonicalHash("#/together?share=task:a")).toBe("#/together/settings?share=task:a");
+    expect(canonicalHash("#/together/chat?thread=t1")).toBe("#/together/chat?thread=t1");
+    expect(canonicalHash("#/together")).toBe("#/together");
     expect(canonicalHash("#/tasks?view=together")).toBe("#/tasks?view=together");
   });
 });

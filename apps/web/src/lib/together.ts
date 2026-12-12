@@ -189,3 +189,30 @@ export function weekendOf(today: string): string[] {
   const day = (n: number) => new Date(t + n * 86_400_000).toISOString().slice(0, 10);
   return dow === 0 ? [today] : [day(6 - dow), day(7 - dow)];
 }
+
+/** Together's sections (D-064), in the default order. Settings can't be hidden. */
+export type Section = "overview" | "calendar" | "chat" | "activities" | "finances" | "datebook" | "memories" | "music" | "settings";
+export const SECTIONS: readonly { id: Section; label: string; summary: string }[] = [
+  { id: "overview", label: "Overview", summary: "This week at a glance, and what needs an answer." },
+  { id: "calendar", label: "Calendar", summary: "Both schedules, free time, and our rhythm." },
+  { id: "chat", label: "Chat", summary: "The conversation, and comments on shared items." },
+  { id: "activities", label: "Activities", summary: "Tasks, habits, goals and projects." },
+  { id: "finances", label: "Finances", summary: "Shared spending, splits and settling up." },
+  { id: "datebook", label: "Datebook", summary: "The date jar, invitations and plans." },
+  { id: "memories", label: "Memories", summary: "What you've done together." },
+  { id: "music", label: "Music", summary: "Listen together." },
+  { id: "settings", label: "Settings", summary: "Navigation, layout and sharing." },
+];
+const SECTION_IDS = SECTIONS.map((s) => s.id);
+
+/** `#/together/chat?thread=…` → "chat"; anything else in Together → "overview". */
+export function sectionFromHash(hash: string): Section {
+  const id = hash.replace(/^#?\/?together\/?/, "").split(/[/?]/)[0];
+  return SECTION_IDS.includes(id as Section) ? (id as Section) : "overview";
+}
+
+/** A partner's saved section order (unknown ids dropped); Settings is always reachable. */
+export function navOf(saved: readonly string[] | undefined): Section[] {
+  const list = (saved ?? SECTION_IDS).filter((id): id is Section => SECTION_IDS.includes(id as Section));
+  return list.includes("settings") ? list : [...list, "settings"];
+}

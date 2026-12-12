@@ -136,7 +136,7 @@ export function MessageThread({
             {tall ? "Compact" : "Expand"}
           </button>
         ) : (
-          <a className="text-sm text-link underline" href="#/together?thread=chat">Back to chat</a>
+          <a className="text-sm text-link underline" href="#/together/chat?thread=chat">Back to chat</a>
         )
       }
     >

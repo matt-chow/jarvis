@@ -1307,7 +1307,7 @@ ${today},Cafe,-4.00
         `fetch("/api/v1/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "Plan the trip", notes: "secret budget" }) }).then((r) => r.json())`,
       );
       await page.hash(`/together?share=task:${made.id}`);
-      await page.waitForText("Waiting for you");
+      await page.waitForText("Propose sharing");
       await page.click("Propose sharing");
       await page.waitForText("Sent to Browser Partner to accept");
       await second.page.hash("/together");
@@ -1324,6 +1324,7 @@ ${today},Cafe,-4.00
       // Chat and comments (D-057): the partner writes offline, the message
       // waits in the outbox and goes out on reconnect; the owner gets an
       // unread badge that clears on reading, and comments on the shared task.
+      await second.page.hash("/together/chat");
       await second.page.waitForText("Chat with Browser Owner");
       await second.page.send("Network.enable", {});
       const net2 = (offline) => second.page.send("Network.emulateNetworkConditions", { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
@@ -1337,7 +1338,7 @@ ${today},Cafe,-4.00
       await page.hash("/home");
       const badge = `!!document.querySelector('[aria-label="1 unread"]')`;
       await waitFor("owner unread badge", () => page.evaluate(badge), 15_000);
-      await page.hash("/together");
+      await page.hash("/together/chat");
       await page.waitForText("Back at 6, bringing bread");
       await waitFor("badge clears once read", async () => !(await page.evaluate(badge)), 15_000);
       await page.hash(`/together?thread=task:${made.id}`);
@@ -1370,7 +1371,8 @@ ${today},Cafe,-4.00
       await waitFor("partner sees the song proposal", async () => (await second.page.text()).includes("Accept"), 15_000);
       await second.page.click("Accept");
       await second.page.waitForText("Accepted.");
-      const pick = `document.querySelector('select[aria-label="Song to add"]')`;
+      await second.page.hash("/together/music");
+      const pick =`document.querySelector('select[aria-label="Song to add"]')`;
       await waitFor("song in the partner's picker", () => second.page.evaluate(`!!${pick}?.querySelector('option[value="${duet.id}"]')`), 15_000);
       await second.page.evaluate(`(() => {
         const s = ${pick};
@@ -1383,7 +1385,7 @@ ${today},Cafe,-4.00
       await second.page.click("Play for both");
       const playing = `(() => { const a = document.querySelector("#listen audio"); return !!a && !a.paused && a.currentTime > 0; })()`;
       await waitFor("partner's player follows", () => second.page.evaluate(playing), 20_000);
-      await page.hash("/together");
+      await page.hash("/together/music");
       await waitFor("owner sees it playing", async () => (await page.text()).includes("Playing: Duet"), 15_000);
       await page.click("Join and listen");
       await waitFor("owner's player follows", () => page.evaluate(playing), 20_000);

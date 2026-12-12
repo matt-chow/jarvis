@@ -10,12 +10,14 @@ export interface Layout<W extends string = WidgetId> {
   wide?: W[];
 }
 
-export type TogetherWidgetId = "approvals" | "shared" | "costs" | "free" | "partner" | "ours" | "rhythm" | "jar" | "timeline" | "weekend";
+export type TogetherWidgetId = "week" | "approvals" | "shared" | "costs" | "free" | "partner" | "ours" | "rhythm" | "jar" | "timeline" | "weekend";
 
 export interface Preferences {
   dashboard?: Layout;
   /** The Together dashboard (D-054). */
   together?: Layout<TogetherWidgetId>;
+  /** Together's section order; unlisted sections are hidden (D-064). */
+  together_nav?: Layout<string>;
   /** Working hours for slot suggestions (D-047). */
   planner?: Hours;
   /** How JARVIS schedules sessions (D-048). */
@@ -42,6 +44,7 @@ export interface JarvisPrefs {
 export interface PreferencesPatch {
   dashboard?: Layout | null;
   together?: Layout<TogetherWidgetId> | null;
+  together_nav?: Layout<string> | null;
   planner?: Hours | null;
   jarvis?: JarvisPrefs | null;
   privacy?: Partial<Record<ShareKind, Level>> | null;
@@ -74,6 +77,8 @@ export function applyPreferencesPatch(p: Preferences, patch: PreferencesPatch): 
   else if (patch.dashboard) next.dashboard = patch.dashboard;
   if (patch.together === null) delete next.together;
   else if (patch.together) next.together = patch.together;
+  if (patch.together_nav === null) delete next.together_nav;
+  else if (patch.together_nav) next.together_nav = patch.together_nav;
   if (patch.planner === null) delete next.planner;
   else if (patch.planner) next.planner = { ...patch.planner, work_days: [...new Set(patch.planner.work_days)].sort((a, b) => a - b) };
   if (patch.jarvis === null) delete next.jarvis;

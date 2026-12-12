@@ -218,6 +218,22 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-12 — Together v2.1, M1–M2: audit and workspace (D-064)
+- M1: docs/TOGETHER_V21.md (audit, IA, wireframe, plan) and
+  `scripts/together-tour.mjs` (two seeded partners, screenshots at
+  1366×768, 1440×900 and 390×844 in both themes, overflow metrics).
+- M2: Together is a sub-directory: `#/together/<section>` for Overview,
+  Calendar, Chat, Activities, Finances, Datebook, Memories, Music and
+  Settings. Desktop has a secondary sidebar, and the phone a bottom bar (4 + More,
+  with Back to Directory) replacing the global tab bar. Badges show unread on
+  Chat and decisions on Overview. Each partner can reorder, hide or reset
+  sections (preferences `together_nav`, validated in core). Old links
+  redirect: `?thread=` → Chat, `?share=` → Settings. Components moved to
+  `modules/together/parts.tsx`; the e2e uses the new routes.
+- Checks: core preferences tests (10), clippy, web typecheck, the Vitest
+  suites for modules, together and preferences (23), and the tour on 3 routes.
+  Sections still reuse the v2.0 widgets; M3–M5 redesign them.
+
 ### 2026-12-11 — Together v2 on staging (owner approved)
 - Restore point before migrating: bookmark
   `0000005d-00000000-0000513f-d3b23266a46b86ebcb70fdd596e26c50`.

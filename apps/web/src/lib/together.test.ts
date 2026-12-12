@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JarItem, Proposal, SharedItem, TogetherOverview } from "./api";
-import { categoryLevel, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, jarView, levelMessage, ours, togetherMessage, weekendOf } from "./together";
+import { categoryLevel, defaultLevel, describeProposal, doneByLine, eventFromSlot, inbox, jarView, levelMessage, navOf, ours, sectionFromHash, togetherMessage, weekendOf } from "./together";
 
 const p = (over: Partial<Proposal>): Proposal => ({
   id: "p",
@@ -147,5 +147,19 @@ describe("jarView and weekendOf", () => {
     expect(weekendOf("2026-12-11")).toEqual(["2026-12-12", "2026-12-13"]); // Friday
     expect(weekendOf("2026-12-12")).toEqual(["2026-12-12", "2026-12-13"]); // Saturday
     expect(weekendOf("2026-12-13")).toEqual(["2026-12-13"]); // Sunday
+  });
+});
+
+describe("Together sections (D-064)", () => {
+  it("reads the section from the hash, defaulting to the overview", () => {
+    expect(sectionFromHash("#/together")).toBe("overview");
+    expect(sectionFromHash("#/together/chat?thread=chat")).toBe("chat");
+    expect(sectionFromHash("#/together/finances")).toBe("finances");
+    expect(sectionFromHash("#/together/nope")).toBe("overview");
+  });
+  it("keeps a saved order, drops unknown ids and always keeps settings", () => {
+    expect(navOf(undefined)[0]).toBe("overview");
+    expect(navOf(["chat", "bogus", "overview"])).toEqual(["chat", "overview", "settings"]);
+    expect(navOf(["settings", "chat"])).toEqual(["settings", "chat"]);
   });
 });

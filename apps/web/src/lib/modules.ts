@@ -66,9 +66,18 @@ export function moduleFromHash(hash: string): ModuleId {
   return MODULES.find((m) => m.id === id)?.id ?? DEFAULT_MODULE;
 }
 
-/** Old links that moved (D-059): Home's Together dashboard is now the Together page. */
+/**
+ * Old links that moved: Home's Together dashboard is the Together page (D-059);
+ * Together's `?thread=` opens Chat and `?share=` opens Settings (D-064).
+ */
 export function canonicalHash(hash: string): string {
-  return moduleFromHash(hash) === "home" && hashParam(hash, "view") === "together" ? "#/together" : hash;
+  const id = moduleFromHash(hash);
+  if (id === "home" && hashParam(hash, "view") === "together") return "#/together";
+  if (id !== "together" || !/^#?\/?together(\?|$)/.test(hash)) return hash;
+  const q = hash.split("?")[1] ?? "";
+  if (hashParam(hash, "thread")) return `#/together/chat?${q}`;
+  if (hashParam(hash, "share")) return `#/together/settings?${q}`;
+  return hash;
 }
 
 /** Read a query parameter from a hash route like `#/tasks?project=abc`. */

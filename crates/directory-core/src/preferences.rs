@@ -32,6 +32,20 @@ pub const TOGETHER_WIDGETS: &[&str] = &[
     "jar",
     "timeline",
     "weekend",
+    "week",
+];
+
+/// Together sections (D-064): the sub-navigation each partner can reorder or hide.
+pub const TOGETHER_SECTIONS: &[&str] = &[
+    "overview",
+    "calendar",
+    "activities",
+    "finances",
+    "datebook",
+    "memories",
+    "chat",
+    "music",
+    "settings",
 ];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,6 +56,9 @@ pub struct Preferences {
     /// The Together dashboard; `None` = the client's default (D-054).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub together: Option<Dashboard>,
+    /// Together's section order; sections not listed are hidden (D-064).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub together_nav: Option<Dashboard>,
     /// `None` = the client's default working hours.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub planner: Option<Planner>,
@@ -107,6 +124,9 @@ pub struct PreferencesPatch {
     /// `null` resets the Together dashboard.
     #[serde(default, deserialize_with = "validate::double_option")]
     pub together: Option<Option<Dashboard>>,
+    /// `null` resets Together's navigation.
+    #[serde(default, deserialize_with = "validate::double_option")]
+    pub together_nav: Option<Option<Dashboard>>,
     /// `null` resets to the default working hours.
     #[serde(default, deserialize_with = "validate::double_option")]
     pub planner: Option<Option<Planner>>,
@@ -217,6 +237,7 @@ pub fn from_stored(data: &str) -> Preferences {
     for (d, allowed) in [
         (&mut prefs.dashboard, WIDGETS),
         (&mut prefs.together, TOGETHER_WIDGETS),
+        (&mut prefs.together_nav, TOGETHER_SECTIONS),
     ] {
         if let Some(d) = d {
             d.widgets.retain(|w| allowed.contains(&w.as_str()));
@@ -265,6 +286,11 @@ impl<'a, R: PreferencesRepository> PreferencesService<'a, R> {
         if let Some(d) = patch.together {
             prefs.together = d
                 .map(|d| check_dashboard(d, TOGETHER_WIDGETS, "together"))
+                .transpose()?;
+        }
+        if let Some(d) = patch.together_nav {
+            prefs.together_nav = d
+                .map(|d| check_dashboard(d, TOGETHER_SECTIONS, "together_nav"))
                 .transpose()?;
         }
         if let Some(p) = patch.planner {
@@ -350,6 +376,24 @@ mod tests {
         }
         block_on(svc.update(&me(), patch(r#"{"together":null}"#))).unwrap();
         assert_eq!(block_on(svc.get(&me())).unwrap().together, None);
+    }
+
+    #[test]
+    fn together_nav_keeps_known_sections_in_order() {
+        let repo = Memory::default();
+        let svc = PreferencesService::new(&repo, 1);
+        let saved = block_on(svc.update(
+            &me(),
+            patch(r#"{"together_nav":{"widgets":["chat","overview"]}}"#),
+        ))
+        .unwrap();
+        assert_eq!(saved.together_nav.unwrap().widgets, ["chat", "overview"]);
+        assert!(matches!(
+            block_on(svc.update(&me(), patch(r#"{"together_nav":{"widgets":["costs"]}}"#))),
+            Err(PreferencesError::Invalid(_, "unknown widget"))
+        ));
+        block_on(svc.update(&me(), patch(r#"{"together_nav":null}"#))).unwrap();
+        assert_eq!(block_on(svc.get(&me())).unwrap().together_nav, None);
     }
 
     #[test]

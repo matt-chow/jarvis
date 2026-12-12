@@ -93,7 +93,7 @@ export function ShareControl({ kind, id, summary }: { kind: ShareKind; id: strin
         </label>
       )}
       {level !== "private" && (
-        <a href={`#/together?thread=${kind}:${encodeURIComponent(id)}`} className="text-xs text-link underline">
+        <a href={`#/together/chat?thread=${kind}:${encodeURIComponent(id)}`} className="text-xs text-link underline">
           Comments
         </a>
       )}
