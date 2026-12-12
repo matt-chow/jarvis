@@ -12,7 +12,7 @@ Updated: 2026-12-12
   schema v40 (no new migrations).
 - In progress: nothing.
 - Next steps (owner):
-  1. Signed-in staging smoke ().
+  1. Signed-in staging smoke (`BASE_URL=… DIRECTORY_API_TOKEN=dir_… npm run smoke`).
   2. Real-iPhone pass on the Together sections (bottom bar, More sheet, chat,
      Date Jar draw, music room). Not done by the agent.
   3. Reviewer items left open: calendar Propose chip tap size and clipped
