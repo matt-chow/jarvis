@@ -218,6 +218,20 @@ Canonical implementation tracker. Newest entries first. Milestones are defined i
 
 ## Log
 
+### 2026-12-15 — Softer Night palette (DESIGN.md › Colors)
+
+- Night no longer glares: the cover yellow goes mustard (#e5c35a), pink goes
+  dusty rose (#e098b5), mint goes sage (#8cc7a3), ink steps down to #e8e2cf,
+  and outlines drop from bright cream (#e6dec2, 13.5:1 on the paper) to a
+  mid-tone (#8a836e, 4.8:1). Status colours soften to match.
+- New `--block` token for block shadows: ink in Light, #4a4539 in Night, so
+  cards no longer sit on a bright cream slab. Shadow utilities in components
+  use `var(--block)`; focus shadows keep `var(--edge)` so focus stays visible.
+- Light is unchanged. theme.test.ts adds checks that #111111 stays readable on
+  pink and mint in both themes and that Night outlines, blocks and the cover
+  stay below glare limits. Checked with the design tour (Night, home, tasks,
+  calendar). Web theme tests pass (21), web typecheck passes.
+
 ### 2026-12-12 — Together v2.1, M7: QA, review fixes and docs (D-064)
 - Full tour of every Together section and Tasks at 1366×768, 1440×900 and
   390×844, light and night (60 captures): horizontal overflow 0 everywhere.

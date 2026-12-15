@@ -351,7 +351,7 @@ function Chat({ data, partnerName, online }: { data: TogetherOverview; partnerNa
                 <a
                   href={`#/together/chat?thread=${t.id}`}
                   aria-current={t.id === thread ? "page" : undefined}
-                  className={`flex max-w-64 items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm ${t.id === thread ? "border-edge bg-panel shadow-[2px_2px_0_var(--edge)]" : "border-transparent hover:border-line"}`}
+                  className={`flex max-w-64 items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm ${t.id === thread ? "border-edge bg-panel shadow-[2px_2px_0_var(--block)]" : "border-transparent hover:border-line"}`}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{t.label}</span>

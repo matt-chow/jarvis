@@ -61,7 +61,7 @@ export function Memories({ items, shared, busy, run }: { items: JarItem[]; share
                 {list
                   .filter((i) => (i.date ?? "").startsWith(y))
                   .map((i, n) => (
-                    <li key={i.id} className={`relative rounded-sm border-2 border-edge bg-panel p-3 pt-5 shadow-[3px_3px_0_var(--edge)] motion-safe:transition-transform motion-safe:hover:rotate-0 ${TILT[n % 4]}`}>
+                    <li key={i.id} className={`relative rounded-sm border-2 border-edge bg-panel p-3 pt-5 shadow-[3px_3px_0_var(--block)] motion-safe:transition-transform motion-safe:hover:rotate-0 ${TILT[n % 4]}`}>
                       <span aria-hidden className={`absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 rotate-[-3deg] border border-edge/40 opacity-80 ${TAPE[n % 3]}`} />
                       <p className="font-mono text-[11px] uppercase tracking-wide text-muted">{i.date && pretty(i.date)}</p>
                       <p className="mt-1 font-display text-lg font-extrabold leading-tight tracking-[-0.02em]">{i.title}</p>

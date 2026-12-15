@@ -53,6 +53,21 @@ describe("notebook edges", () => {
     expect(contrast(t.edge, t.canvas)).toBeGreaterThanOrEqual(3);
     expect(contrast(t.edge, t.panel)).toBeGreaterThanOrEqual(3);
   });
+
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ])("%s pink and mint keep the fixed #111111 ink readable", (_name, t) => {
+    expect(contrast("#111111", t.pink)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#111111", t.mint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("night stays soft: outlines, blocks and the cover don't glare on the paper", () => {
+    expect(contrast(dark.edge, dark.canvas)).toBeLessThanOrEqual(6);
+    expect(contrast(dark.block, dark.canvas)).toBeLessThan(contrast(dark.edge, dark.canvas));
+    expect(contrast(dark.accent, dark.canvas)).toBeLessThanOrEqual(12);
+    expect(contrast(dark.ink, dark.panel)).toBeLessThanOrEqual(13);
+  });
 });
 
 describe("theme choice", () => {

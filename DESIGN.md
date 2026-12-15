@@ -173,7 +173,8 @@ The page is a spread. A header band of yellow icon tiles replaces any sidebar;
 Home sets the date as a headline on the left page and the yellow cover with
 its pink spine and page fore-edge on the right, then drops the rest of the
 layout onto a warm lower band. Light and a matching Night (the same notebook
-on ink-black paper, with cream blocks for shadows); a device that never chose
+on ink-black paper, turned down: mustard, dusty rose and sage, mid-tone
+outlines and dim blocks for shadows); a device that never chose
 follows the system.
 
 **Key Characteristics:**
@@ -211,15 +212,18 @@ ever appear inside an ink outline.
 - **Hairline** (line): rulings between rows inside a sticker.
 - **Status** (ok / warn / bad): status text and dots only.
 
-Night (`data-theme="night"` or the system, unless the device chose light):
-canvas #17160f, band #201e15, panel #24221a, sunken #100f0a, ink #f6f0dc,
-muted #b5ad94, edge and block shadows #e6dec2, accent stays #ffe500 with
-accent-ink #17160f, link #ffe14d, pink #ff7eb3, mint #7fdcae, ok #7fdcae,
-warn #ffc35a, bad #ff8a80.
+Night (`data-theme="night"` or the system, unless the device chose light) is
+the same notebook turned down, so nothing glows on the dark paper: canvas
+#17160f, band #1d1b15, panel #23211b, sunken #121109, ink #e8e2cf, muted
+#aaa28c, outlines (edge) #8a836e, block shadows (block) #4a4539. The loud inks
+soften but keep their roles: the cover goes mustard (accent #e5c35a,
+accent-ink #17160f), link #e2c672, dusty rose pink #e098b5, sage mint #8cc7a3,
+ok #8cc7a3, warn #e2b56c, bad #ec948a.
 
 ### Named Rules
 **The Fixed Ink Rule.** Text on pink or mint is always #111111, in both
-themes; those fills stay light at night, so they never take the theme's ink.
+themes; those fills stay light at night (dusty rose and sage, still at least
+4.5:1 with #111111), so they never take the theme's ink.
 
 **The No Yellow Text Rule.** Yellow is a fill, never text on paper. Links and
 the marked word use olive (link).
@@ -297,8 +301,10 @@ the blocks, so legacy shadow classes still come out hard.
 lifts 1px on hover (5px shadow) and travels 4px onto the paper on press with
 the shadow gone. The current nav tile stays pressed (3px in, no shadow).
 
-**The Night Block Rule.** In Night the block is the cream edge colour
-(#e6dec2), so depth still reads on dark paper.
+**The Night Block Rule.** Shadows use the `block` token (`--hard`, `--hard-sm`,
+`var(--block)`), never `edge`. In Light both are ink; in Night the block
+(#4a4539) sits a step darker than the outline (#8a836e), so depth still reads
+on dark paper without a bright slab beside every card.
 
 ## Shapes
 

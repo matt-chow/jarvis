@@ -91,55 +91,60 @@
   --warn: #8a5600;
   --bad: #b42d24;
   --edge: #111111;
-  --hard: 6px 6px 0 0 #111111;
-  --hard-sm: 4px 4px 0 0 #111111;
+  --block: #111111; /* the block shadow under stickers and hard controls */
+  --hard: 6px 6px 0 0 var(--block);
+  --hard-sm: 4px 4px 0 0 var(--block);
   color-scheme: light;
 }
 
-/* Night: the same notebook on ink-black paper. Follows the system unless this device chose. */
+/* Night: the same notebook on ink-black paper, turned down: mustard cover, dusty
+ * rose, sage, mid-tone outlines and dim block shadows, so nothing glows.
+ * Follows the system unless this device chose. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --canvas: #17160f;
-    --band: #201e15;
-    --panel: #24221a;
-    --sunken: #100f0a;
-    --line: rgb(246 240 220 / 18%);
-    --ink: #f6f0dc;
-    --muted: #b5ad94;
-    --accent: #ffe500;
+    --band: #1d1b15;
+    --panel: #23211b;
+    --sunken: #121109;
+    --line: rgb(232 226 207 / 13%);
+    --ink: #e8e2cf; /* warm cream, a step down from paper-white so text doesn't glow */
+    --muted: #aaa28c;
+    --accent: #e5c35a; /* the cover goes mustard at night: same role, no neon */
     --accent-ink: #17160f;
-    --link: #ffe14d;
-    --pink: #ff7eb3;
-    --mint: #7fdcae;
-    --ok: #7fdcae;
-    --warn: #ffc35a;
-    --bad: #ff8a80;
-    --edge: #e6dec2;
-    --hard: 6px 6px 0 0 #e6dec2;
-    --hard-sm: 4px 4px 0 0 #e6dec2;
+    --link: #e2c672;
+    --pink: #e098b5; /* dusty rose */
+    --mint: #8cc7a3; /* sage */
+    --ok: #8cc7a3;
+    --warn: #e2b56c;
+    --bad: #ec948a;
+    --edge: #8a836e; /* outlines: mid-tone ink, still 3:1 on paper */
+    --block: #4a4539; /* block shadows sit a step darker than the outline */
+    --hard: 6px 6px 0 0 var(--block);
+    --hard-sm: 4px 4px 0 0 var(--block);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="night"] {
   --canvas: #17160f;
-  --band: #201e15;
-  --panel: #24221a;
-  --sunken: #100f0a;
-  --line: rgb(246 240 220 / 18%);
-  --ink: #f6f0dc;
-  --muted: #b5ad94;
-  --accent: #ffe500;
+  --band: #1d1b15;
+  --panel: #23211b;
+  --sunken: #121109;
+  --line: rgb(232 226 207 / 13%);
+  --ink: #e8e2cf; /* warm cream, a step down from paper-white so text doesn't glow */
+  --muted: #aaa28c;
+  --accent: #e5c35a; /* the cover goes mustard at night: same role, no neon */
   --accent-ink: #17160f;
-  --link: #ffe14d;
-  --pink: #ff7eb3;
-  --mint: #7fdcae;
-  --ok: #7fdcae;
-  --warn: #ffc35a;
-  --bad: #ff8a80;
-  --edge: #e6dec2;
-  --hard: 6px 6px 0 0 #e6dec2;
-  --hard-sm: 4px 4px 0 0 #e6dec2;
+  --link: #e2c672;
+  --pink: #e098b5; /* dusty rose */
+  --mint: #8cc7a3; /* sage */
+  --ok: #8cc7a3;
+  --warn: #e2b56c;
+  --bad: #ec948a;
+  --edge: #8a836e; /* outlines: mid-tone ink, still 3:1 on paper */
+  --block: #4a4539; /* block shadows sit a step darker than the outline */
+  --hard: 6px 6px 0 0 var(--block);
+  --hard-sm: 4px 4px 0 0 var(--block);
   color-scheme: dark;
 }
 
@@ -390,7 +395,7 @@ dialog[open] {
 }
 .press.hard:hover:not(:disabled) {
   transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 0 var(--edge);
+  box-shadow: 5px 5px 0 0 var(--block);
 }
 .press.hard:active:not(:disabled) {
   transform: translate(4px, 4px);

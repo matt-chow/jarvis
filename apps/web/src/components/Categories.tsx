@@ -237,7 +237,7 @@ function Swatches({ value, disabled, onChange, label }: { value: string; disable
           title={p.label}
           disabled={disabled}
           onClick={() => onChange(p.color)}
-          className={`size-7 rounded-full border-2 border-edge disabled:opacity-50 ${p.color === value ? "shadow-[2px_2px_0_0_var(--edge)] ring-2 ring-canvas ring-inset" : "hover:-translate-y-px"}`}
+          className={`size-7 rounded-full border-2 border-edge disabled:opacity-50 ${p.color === value ? "shadow-[2px_2px_0_0_var(--block)] ring-2 ring-canvas ring-inset" : "hover:-translate-y-px"}`}
           style={{ backgroundColor: p.color }}
         />
       ))}

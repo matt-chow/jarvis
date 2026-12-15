@@ -28,10 +28,10 @@ export function TileFace({ icon, on, size = "md", tone = "accent", children }: {
     on === true
       ? PRESSED
       : on === "below-xl"
-        ? `${PRESSED} xl:bg-ink xl:text-canvas xl:translate-x-0 xl:translate-y-0 xl:shadow-[3px_3px_0_0_var(--edge)]`
+        ? `${PRESSED} xl:bg-ink xl:text-canvas xl:translate-x-0 xl:translate-y-0 xl:shadow-[3px_3px_0_0_var(--block)]`
         : tone === "ink"
-          ? "bg-ink text-canvas shadow-[3px_3px_0_0_var(--edge)]"
-          : "bg-accent text-accent-ink shadow-[3px_3px_0_0_var(--edge)]";
+          ? "bg-ink text-canvas shadow-[3px_3px_0_0_var(--block)]"
+          : "bg-accent text-accent-ink shadow-[3px_3px_0_0_var(--block)]";
   return (
     <span className={`relative grid ${box} shrink-0 place-items-center rounded-md border-[2.5px] border-edge transition-[transform,box-shadow] duration-150 ease-[var(--ease-out)] group-hover:-translate-x-px group-hover:-translate-y-px group-active:translate-x-[3px] group-active:translate-y-[3px] group-active:shadow-none ${fill}`}>
       <Icon name={icon} size={size === "md" ? 20 : 19} strokeWidth={2} />

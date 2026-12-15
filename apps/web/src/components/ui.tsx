@@ -119,7 +119,7 @@ export function PriorityTag({ priority }: { priority: "none" | "low" | "medium" 
 export function Wordmark() {
   return (
     <>
-      <span aria-hidden className="grid size-9 place-items-center rounded-md border-[2.5px] border-edge bg-pink shadow-[3px_3px_0_0_var(--edge)] transition-transform group-hover:-translate-x-px group-hover:-translate-y-px">
+      <span aria-hidden className="grid size-9 place-items-center rounded-md border-[2.5px] border-edge bg-pink shadow-[3px_3px_0_0_var(--block)] transition-transform group-hover:-translate-x-px group-hover:-translate-y-px">
         <span className="grid size-4 place-items-center rounded-[3px] border-2 border-[#111111]">
           <span className="size-1.5 rounded-[1px] bg-[#111111]" />
         </span>

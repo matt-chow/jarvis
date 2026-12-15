@@ -80,7 +80,7 @@ export function Datebook({ items, shared, rhythm, me, partnerName, busy, run }: 
           <JarArt count={v.jar.length} shaking={drawn?.n ?? 0} />
           <div className="flex w-full min-w-0 flex-1 flex-col gap-2">
             {pick ? (
-              <div key={drawn!.n} className="slip-draw relative rounded-sm border-2 border-edge bg-panel p-4 shadow-[3px_3px_0_var(--edge)]" role="status">
+              <div key={drawn!.n} className="slip-draw relative rounded-sm border-2 border-edge bg-panel p-4 shadow-[3px_3px_0_var(--block)]" role="status">
                 <span aria-hidden className="absolute inset-x-3 top-1/2 border-t border-dashed border-line" />
                 <p className="label">You drew</p>
                 <p className="font-display text-2xl font-extrabold tracking-[-0.02em]">{pick.title}</p>
