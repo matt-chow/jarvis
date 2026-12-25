@@ -196,10 +196,10 @@ export function occurrences(events: CalendarEvent[], from: string, to: string): 
 /** Whether an occurrence covers `date`. */
 export const covers = (o: Occurrence, date: string) => o.start_date <= date && date <= o.end_date;
 
-/** Monday-first weeks covering `month` (`YYYY-MM`), as dates. */
+/** Sunday-first weeks covering `month` (`YYYY-MM`), as dates. */
 export function monthGrid(month: string): string[][] {
   const first = `${month}-01`;
-  const lead = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const lead = new Date(`${first}T00:00:00Z`).getUTCDay();
   const start = addDays(first, -lead);
   const [y, m] = month.split("-").map(Number);
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();

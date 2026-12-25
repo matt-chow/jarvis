@@ -39,15 +39,15 @@ describe("calendar expansion (same cases as the server)", () => {
 });
 
 describe("month grid", () => {
-  it("covers the month in Monday-first weeks", () => {
+  it("covers the month in Sunday-first weeks", () => {
     const oct = monthGrid("2026-10"); // Oct 1st 2026 is a Thursday
-    expect(oct[0][0]).toBe("2026-09-28");
-    expect(oct[0][3]).toBe("2026-10-01");
-    expect(oct.at(-1)!.at(-1)).toBe("2026-11-01");
+    expect(oct[0][0]).toBe("2026-09-27");
+    expect(oct[0][4]).toBe("2026-10-01");
+    expect(oct.at(-1)!.at(-1)).toBe("2026-10-31");
     expect(oct).toHaveLength(5);
-    expect(monthGrid("2026-02")).toHaveLength(5); // Feb 1st 2026 is a Sunday: 6 lead days + 28
-    expect(monthGrid("2027-02")[0][0]).toBe("2027-02-01"); // a Monday: 4 exact weeks
-    expect(monthGrid("2027-02")).toHaveLength(4);
+    expect(monthGrid("2026-02")[0][0]).toBe("2026-02-01"); // a Sunday: 4 exact weeks
+    expect(monthGrid("2026-02")).toHaveLength(4);
+    expect(monthGrid("2027-02")).toHaveLength(5); // Feb 1st 2027 is a Monday: 1 lead day + 28
   });
 
   it("labels times", () => {

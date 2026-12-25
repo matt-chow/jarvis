@@ -3,7 +3,7 @@ import type { CalItem } from "../../lib/planner";
 import { clockLabel } from "../../lib/time";
 import { itemKindLabel, itemMark, itemTone, longDay } from "./format";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 /** Items listed in a cell before "+N more". */
 const CELL_ITEMS = 3;
 

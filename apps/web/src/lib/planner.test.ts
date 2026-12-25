@@ -270,8 +270,8 @@ describe("conflicts and suggestions", () => {
     expect(s).toMatchObject({ commitments: 1, commitmentMinutes: 30, sessions: 1, plannedMinutes: 60, due: 1, remainingMinutes: 120, freeMinutes: 480 - 90 });
   });
 
-  it("lays out Monday-first weeks", () => {
-    expect(weekDates("2026-11-05")).toEqual(["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08"]);
+  it("lays out Sunday-first weeks", () => {
+    expect(weekDates("2026-11-05")).toEqual(["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07"]);
   });
 });
 

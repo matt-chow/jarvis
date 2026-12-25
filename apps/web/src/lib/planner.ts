@@ -58,9 +58,9 @@ export interface CalItem {
 
 export const isTimed = (i: CalItem): i is CalItem & { start: number; end: number } => i.start !== null && i.end !== null;
 
-/** Monday-first dates of the week containing `date`. */
+/** Sunday-first dates of the week containing `date`. */
 export function weekDates(date: string): string[] {
-  const lead = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const lead = new Date(`${date}T00:00:00Z`).getUTCDay();
   return Array.from({ length: 7 }, (_, i) => addDays(date, i - lead));
 }
 

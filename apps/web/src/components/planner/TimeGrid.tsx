@@ -209,7 +209,7 @@ export function TimeGrid(props: TimeGridProps) {
   return (
     <div className="flex flex-col overflow-hidden rounded-lg border-2 border-edge">
       {/* Day headers */}
-      <div className="grid border-b border-line bg-panel" style={{ gridTemplateColumns: cols }}>
+      <div className="grid overflow-hidden border-b border-line bg-panel [scrollbar-gutter:stable]" style={{ gridTemplateColumns: cols }}>
         <div />
         {days.map((d, i) => (
           <button
@@ -230,7 +230,7 @@ export function TimeGrid(props: TimeGridProps) {
       </div>
 
       {/* All-day items and deadlines */}
-      <div className="grid border-b border-line bg-panel" style={{ gridTemplateColumns: cols }}>
+      <div className="grid overflow-hidden border-b border-line bg-panel [scrollbar-gutter:stable]" style={{ gridTemplateColumns: cols }}>
         <div className="label self-center px-1 text-[9px]">all day</div>
         {byDay.map((list, i) => (
           <ul key={days[i]} className="flex min-h-8 min-w-0 flex-col gap-0.5 border-l border-line p-0.5">
@@ -254,7 +254,7 @@ export function TimeGrid(props: TimeGridProps) {
       </div>
 
       {/* The time grid */}
-      <div ref={scroller} className="relative max-h-[min(68dvh,760px)] overflow-y-auto overscroll-contain bg-panel">
+      <div ref={scroller} className="relative max-h-[min(68dvh,760px)] overflow-y-auto overscroll-contain bg-panel [scrollbar-gutter:stable]">
         {props.placing && (
           <p role="status" className="sticky top-0 z-30 border-b border-ink bg-accent px-3 py-1.5 text-center text-xs text-accent-ink">
             Tap a time to schedule “{props.placing}”
